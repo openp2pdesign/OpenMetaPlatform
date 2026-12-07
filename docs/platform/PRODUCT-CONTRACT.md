@@ -174,7 +174,7 @@ The platform (this repo, later OpenMetaPlatform) is licensed under the AGPL-3.0.
 
 ## 10. npm dependencies
 
-They go in the platform's `app/package.json`; a product has no `package.json` of its own (the template needs none; OpenMetaDesign uses `d3`, `d3-fetch`, `leaflet`, `node-geocoder`). `bin/use-product` warns if a product has one. See `BOUNDARY-MAP.md` section 10 for what a separate one would need.
+They go in the platform's `app/package.json`; a product has no `package.json` of its own (the template needs none; OpenMetaDesign uses `d3` (v7), `leaflet`, `node-geocoder`). `bin/use-product` warns if a product has one. See `BOUNDARY-MAP.md` section 10 for what a separate one would need.
 
 ## 11. What changed from platform 0.1
 

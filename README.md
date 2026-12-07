@@ -45,6 +45,17 @@ If the app was already installed, run `bin/use-product` with `meteor run` stoppe
 
 If `app/packages/simple-chat` is empty (a clone without `--recurse-submodules`): `git submodule update --init`.
 
+### Troubleshooting: a blank page and "jQuery not found"
+
+If the app builds but the page stays blank, with `jQuery not found` (or `meteorInstall is not defined`) in the browser console, some npm packages in `app/node_modules` are links to a folder that no longer exists. `meteor npm install` then stops with `check-node-modules: npm packages with links to folders that no longer exist`. The cause seen so far: `meteor test-packages` run from a package folder inside the app (such as `app/packages/simple-chat`), which links packages of the app (`jquery`, `@babel/runtime`, `meteor-node-stubs`) into its temporary test app and then deletes it. `npm install` does not repair them. Stop `meteor run` and reinstall from scratch:
+
+```
+cd app
+meteor npm ci
+```
+
+Run a package's tests in a separate clone of the package, not inside the app.
+
 ## Production with Docker Compose
 
 `docker-compose.yml` runs what a server needs: Nginx Proxy Manager (the only service published on the host: ports 80 and 443, and its admin UI on port 81 for the host only), the app (built from `app/Dockerfile`: the Meteor 3.6.2 bundle on `node:26.13.1-trixie-slim`) and its MongoDB (`mongo/`, `mongo:7.0.48`). Optional files add LimeSurvey with MariaDB (`docker-compose.limesurvey.yml`) and Portainer (`docker-compose.portainer.yml`); `docker-compose.local.yml` publishes the app on `127.0.0.1:3000` for a test without the proxy.

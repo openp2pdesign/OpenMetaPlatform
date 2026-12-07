@@ -37,6 +37,7 @@ meteor run          # http://localhost:3000
 - Always use `meteor npm`, never a separate `npm`. Stop `meteor run` before installing packages.
 - The first user who registers becomes admin. With OMD, geocoding needs a Google API key, set on the Admin page.
 - If `app/packages/simple-chat` is empty: `git submodule update --init`.
+- Never run `meteor test-packages` inside `app/packages/...`: it replaces folders of `app/node_modules` packages (jquery, @babel/runtime, meteor-node-stubs) with links into its temporary test app, which then dangle (blank page, "jQuery not found"). Test simple-chat in its own clone (`../simple-chat`). `scripts/check-node-modules.js` (postinstall) catches it; repair with `meteor npm ci`.
 - With an empty slot the app does not build (`/imports/product/...` can't be resolved): run `bin/use-product` first.
 
 ## Rules

@@ -1,22 +1,19 @@
 // The chat's server-side checks (the rest of its configuration is in
-// lib/collections/discussions.js). A room is <projectId>-<element>: only the
-// project's editors can post in it (server/lib/permissions.js), and the
-// message is refused before it is saved. Joining, receipts and views need a
-// logged-in user, and usernames, display names and avatars come from the
-// server, not the client.
-//
-// Reading a room should need canReadProject too (publishChats below), but
-// simple-chat 0.6.2 calls publishChats without awaiting it: the promise it
-// gets is truthy, so for now every logged-in user can still read every room.
-// This becomes effective once the fork awaits publishChats (a change to
-// openp2pdesign/simple-chat, not made yet: see docs/platform/TODO.md).
+// lib/collections/discussions.js). A room is <projectId>-<element>:
+// - reading it (receiving its messages, joining it, marking its messages as
+//   received or viewed) needs canReadProject: the project's owner, its
+//   invited users and admins (simple-chat's canRead, 0.6.3; the others get an
+//   empty subscription and Meteor.Error('not-authorized'));
+// - posting in it needs canEditProject, checked before the message is saved.
+// Joining, receipts and views need a logged-in user, and usernames, display
+// names and avatars come from the server, not the client.
 import { SimpleChat } from 'meteor/cesarve:simple-chat/config';
 import { Gravatar } from 'meteor/jparker:gravatar';
 import { canEditProject, canReadProject } from './lib/permissions.js';
 
 SimpleChat.configure({
-    publishChats: function(roomId, limit) {
-        return canReadProject(this.userId, roomId.split("-")[0]);
+    canRead: function(userId, roomId) {
+        return canReadProject(userId, roomId.split("-")[0]);
     },
     canPost: function(userId, roomId) {
         return canEditProject(userId, roomId.split("-")[0]);

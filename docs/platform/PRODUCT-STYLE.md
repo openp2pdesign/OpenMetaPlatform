@@ -1,0 +1,65 @@
+# Product style and dependencies (platform 0.3)
+
+Status: **implemented** on branch `product-style` (platform, OpenMetaDesign and OpenMetaTemplate), December 2026. Goal: no product look and no product npm dependency in the platform. The rules are in `PRODUCT-CONTRACT.md` (sections 5, 10 and 11); this file keeps the reasons.
+
+## What was the product's, in the platform
+
+| Where | What | Now |
+|---|---|---|
+| `client/stylesheets/main.css` | `@import` of Google Fonts Dosis 300/700 and Fira Sans 300/400/500; `font-family: 'Fira Sans'` (body, notifications); navbar links `#337ab7` / `#23527c`; `--bs-body-font-size: 14px` | `--omp-font-body`, `--omp-color-navbar-link*`, `--omp-font-size-base`; no request to Google |
+| `client/templates/projects/viz/viz.css` | `#f57f2a`, `#ee471a` (field buttons, tab icons), `#fff` on them, `Fira Sans` (SVG, tooltips), `#6aedc7` / `#39c2c9` (legend of the edits chart) | `--omp-color-accent`, `-accent-hover`, `-on-accent`, `--omp-font-body`, `--omp-color-chart-1`, `-chart-2` |
+| `client/templates/modals/project/edit_html/edit_html.css` | `#f57f2a` (`.icon-background`, everywhere), `#fff` | `--omp-color-accent`, `-on-accent` |
+| `client/templates/home/home.css` | the tagline in `Dosis` 300, `#7c7c7c` | `--omp-font-display`, `--omp-color-muted` |
+| `client/templates/login/login.css` | Bootstrap 3 blues `#337ab7`, `#2e6da4`, `#286090` on the account forms' buttons | `--omp-color-form-button`, `-border`, `-hover` |
+| `app/package.json` | `d3`, `leaflet`, `node-geocoder` | OpenMetaDesign's own `package.json` |
+
+Left in the platform's CSS (layout, not look): the navbar brand's `max-height: 52px` and the Bootstrap 3 classes kept for `useraccounts`.
+
+## 1. Design tokens
+
+Decisions (December 2026):
+
+- `tokens.json` at the product's root, in the W3C Design Tokens Community Group format, so that the project website reads the same file from each product's repo at build time. It has the colours, the font families, the font files, the logo paths and the product's display name.
+- Each token is a CSS variable `--omp-<group>-<name>`.
+- Without tokens: plain Bootstrap 5, 16px (OpenMetaTemplate has none).
+- OpenMetaDesign gets its colours, fonts and 14px base through its own tokens, with its fonts self-hosted in its `public/fonts/` (no Google Fonts).
+
+Why the vocabulary is what it is: each token stands for exactly one value the platform's CSS used to hard-code, applied to exactly the same rules, so that OpenMetaDesign looks the same after the move. A broader token (say `color.link` mapped to `--bs-link-color`, or `color.primary` to every `.btn-primary`) would have changed OMD's other links and buttons, which were Bootstrap's own. A product that wants those changed does it in its own CSS. The design's earlier `space.unit` and `space.radius` were dropped: nothing in the platform used them.
+
+How it works:
+
+- `both.js` does `import tokens from './tokens.json'` and passes it to `defineProduct`; `lib/tokens.js` checks it at startup (unknown token, wrong `$type`, malformed value: the app stops, naming the token) and checks that its display name and logos are the brand's.
+- `server/brand.js` adds `<style id="omp-tokens">` to the head: the `@font-face` rules of `$extensions["org.openmetadesign"].fonts`, then `:root { --omp-...: ...; }`. The head's dynamic part comes after Meteor's merged stylesheet, so these override the defaults of `client/stylesheets/tokens.css` at equal specificity.
+- Values are checked against strict patterns (hex colours, `px`/`rem` dimensions, font names of letters, digits, spaces, `-` and `_`, `/product/...` font URLs, CSS unicode ranges), since they end up in a `<style>`.
+- Colours: both the format's object (`colorSpace`, `components`, `hex`; OMD uses it) and a hex string are accepted.
+- The edits chart (ECharts) still takes its lines from `--bs-primary` and `--bs-success`. Its legend uses `chart-1` and `chart-2`: by default the same colours as the lines; OMD keeps its own (`#6aedc7`, `#39c2c9`), which never matched its lines, so that nothing changes.
+
+OpenMetaDesign's fonts: the 27 WOFF2 files that Google Fonts served for the two CSS URLs the platform imported (Dosis v34 in 3 subsets × 2 weights, Fira Sans v18 in 7 subsets × 3 weights), with Google's `unicode-range` for each, so the browser picks the same file for the same character. Licence: OFL 1.1, the texts next to the files.
+
+## 2. A product's npm dependencies
+
+Decision: option C of the proposal, as recommended. Each product has its own `package.json` and `package-lock.json`. Packages the platform already has are peer dependencies.
+
+| Option | How | Why not |
+|---|---|---|
+| A. As before | product deps in the platform's `package.json` | every image carries every product's packages; adding a product is a platform commit |
+| B. `dependencies` in `product.json`, `npm install --no-save` | not locked | not reproducible |
+| **C. The product's own `package.json` + lockfile, installed in the slot** | `npm ci --omit=peer --omit=dev` in `app/imports/product/` | chosen |
+| D. npm workspaces | one lock at the platform's root | the platform's lock changes with the slot |
+
+- `app/scripts/install-product-deps.js` is run by `postinstall`, `bin/use-product` and the Dockerfile (after the product step). It refuses a `package.json` without a lockfile, a dependency the platform also has, a peer the platform hasn't, and a product package that brings one of the platform's into the slot.
+- `bin/use-product` excludes the slot's `node_modules/` from the product's git status and from a copied product's checksum; the Dockerfile's `.dockerignore` keeps a local one out of the image.
+- OpenMetaDesign: `d3` ^7.9, `leaflet` ^1.9.4, `node-geocoder` ^4.4.1; peers `moment`, `pnotify`, `deep-diff`. Its lockfile resolves the 45 packages to the versions the platform's lockfile had.
+
+## 3. Contract 0.3
+
+Platform 0.3 bundles `project-visibility` (who reads a project) and this branch. Removing `d3`, `leaflet` and `node-geocoder` from the platform's `package.json` breaks a 0.2 OMD, so this is a new minor version; the rest is additive. Both products declare `"platform": "0.3"`.
+
+## 4. What was checked
+
+See the branch's report for the details. In short:
+
+- OpenMetaDesign before and after: screenshots of 21 pages and modals compared pixel by pixel; the fonts loaded and every page's computed body font and size are the same; Google Fonts is no longer requested.
+- The template with no tokens.
+- The checkpoint.
+- Docker builds of both products from local paths.

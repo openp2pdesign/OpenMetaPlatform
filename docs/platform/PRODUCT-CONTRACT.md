@@ -1,6 +1,6 @@
-# The product contract (platform 0.2)
+# The product contract (platform 0.3)
 
-What a product must give the platform, and what it gets from it. Written from what the minimal second product, the template product (`../OpenMetaTemplate`: projects with notes), needed on branch `platform-contract` (platform 0.1), and changed on branch `platform-api` (platform 0.2, December 2026): one declaration per entry file (`defineProduct`), `editProject`, settings fields, a `public/` folder, translatable tabs, a template prefix and a licence in `product.json`. Checked against OpenMetaDesign's product (`app/imports/product/`).
+What a product must give the platform, and what it gets from it. Written from what the minimal second product, the template product (`../OpenMetaTemplate`: projects with notes), needed on branch `platform-contract` (platform 0.1), changed on branch `platform-api` (platform 0.2, December 2026): one declaration per entry file (`defineProduct`), `editProject`, settings fields, a `public/` folder, translatable tabs, a template prefix and a licence in `product.json`; and on branches `project-visibility` and `product-style` (platform 0.3, December 2026): who reads a project, design tokens, and the product's own npm dependencies (section 11). Checked against OpenMetaDesign's product (`app/imports/product/`).
 
 A product is a folder, not a Meteor package: the platform's slot `app/imports/product/`. Put one there with `bin/use-product <git URL or folder>` (see the script's header). Meteor loads nothing in `imports/` by itself: the platform imports the product's entry files.
 
@@ -9,10 +9,12 @@ A product is a folder, not a Meteor package: the platform's slot `app/imports/pr
 | File | Required | What it is | Imported by |
 |---|---|---|---|
 | `product.json` | yes | `name` (lowercase, no spaces), `title`, `description`, `version`, `platform` (the platform API version it is written for, `major.minor`), `prefix` (of its template names, a capitalised word: `Omd`, `Tpl`), `license` (section 9) | `lib/product.js` (checked at startup), `client/lib/i18n.js`, `bin/use-product` |
-| `both.js` | yes | Client and server: the product's collections and i18n files; ends with `export default defineProduct({ brand, projectFields, settingsFields })` | `lib/product.js` |
+| `both.js` | yes | Client and server: the product's collections and i18n files; ends with `export default defineProduct({ brand, tokens, projectFields, settingsFields })` | `lib/product.js` |
 | `server.js` | yes | Imports `both.js`; methods, publications; ends with `export default defineProduct({ ...server hooks })` (section 3) | `server/product.js` |
 | `client.js` | yes | Imports `both.js` and every template (`.html`, `.css`, `.js`, explicitly); ends with `export default defineProduct({ projectPage, pages })` (section 4) | `client/product.js` |
 | `brand.js` | no | The brand (section 5), usually kept apart and imported by `both.js` | `both.js` |
+| `tokens.json` | no | Design tokens: colours, fonts and their files, display name and logos (section 5) | `both.js`; the project website |
+| `package.json`, `package-lock.json` | no (both or neither) | The product's own npm dependencies (section 10) | `app/scripts/install-product-deps.js` |
 | `public/` | no | Static files, served at `/product/...` (section 6) | copied by `bin/use-product` |
 | `i18n/<lang>.i18n.json` | no | The product's texts, imported by `both.js` | `both.js` |
 | `LICENSE`, `README.md`, anything else | no | | |
@@ -28,6 +30,7 @@ Each entry file ends with `export default defineProduct({ ... })` (from `/import
 | `brand` | `both.js` | object, required (section 5) | |
 | `projectFields` | `both.js` | SimpleSchema fields, added to the project schema | `{}` |
 | `settingsFields` | `both.js` | array (section 7) | `[]` |
+| `tokens` | `both.js` | the product's `tokens.json` (section 5) | the platform's defaults: plain Bootstrap |
 | `initialProject`, `editableProjectFields`, `removeProjectData`, `discussionTarget`, `discussionAdded` | `server.js` | section 3 | section 3 |
 | `projectPage`, `pages` | `client.js` | section 4 | section 4 |
 
@@ -98,6 +101,34 @@ export const brand = {
 
 `name`, `title` and `description` are required, `logo` and `headTags` optional; no other key. All of it is in the served HTML (`server/brand.js`). Templates read it with `{{brand.*}}`. URLs of the product's own files start with `/product/` (section 6).
 
+### Design tokens (`tokens.json`)
+
+A product's colours and fonts are not in its CSS but in `tokens.json` at its root, in the [W3C Design Tokens Community Group format](https://www.designtokens.org/) (`$type`, `$value`, groups, `$extensions`), so that other tools read the same file: the project website reads each product's `tokens.json` from its repo at build time. `both.js` passes it to the platform:
+
+```js
+import tokens from './tokens.json';
+export default defineProduct({ brand, tokens, ... });
+```
+
+Without tokens (OpenMetaTemplate), the platform looks like plain Bootstrap 5: its blue, its system fonts, 16px. The platform knows a fixed set of tokens; each is a CSS variable `--omp-<group>-<name>`, whose default is in `app/client/stylesheets/tokens.css`. An unknown token, a wrong `$type` or a malformed value stops the app at startup (`lib/tokens.js`).
+
+| Token | `$type` | Default | Used for |
+|---|---|---|---|
+| `color.accent`, `color.accent-hover` | color | Bootstrap primary, `#0b5ed7` | the project page's field buttons and tab icons, the field editor's icons |
+| `color.on-accent` | color | `#fff` | icons and text on the accent |
+| `color.navbar-link`, `-hover`, `-active` | color | Bootstrap's navbar greys | the navbar's links |
+| `color.form-button`, `-border`, `-hover` | color | Bootstrap primary, `#0b5ed7` | the buttons of the account forms (login, sign-up...) |
+| `color.muted` | color | Bootstrap's secondary text | the generic home page's tagline |
+| `color.chart-1`, `color.chart-2` | color | Bootstrap primary, success | the legend of the edits chart (edits, comments) |
+| `font.body` | fontFamily | Bootstrap's system fonts | the body text, SVG, tooltips, notifications |
+| `font.display` | fontFamily | `font.body` | the generic home page's tagline (and the product's own logo text, if it uses it) |
+| `font.size-base` | dimension | `1rem` (16px) | the body text's size (`--bs-body-font-size`) |
+
+- Values: a colour is a hex string (`"#f57f2a"`) or the format's object `{ "colorSpace": "srgb", "components": [r, g, b], "hex": "#..." }` (components from 0 to 1, `hex` must match them); a dimension is `{ "value": 14, "unit": "px" }` (`px` or `rem`); a font family is a name or an array of names (`["Fira Sans", "sans-serif"]`). A group may give the `$type` of all its tokens.
+- `$extensions["org.openmetadesign"]` has what the format has no type for: `name`, the product's display name, and `logo` (`small`, `large`), which must be the brand's (checked at startup); and `fonts`, the font files, one `@font-face` each: `{ "family", "weight", "style", "src", "unicodeRange" }`, with `src` a `/product/...` URL of a `.woff2`, `.woff`, `.ttf` or `.otf` file in the product's `public/`. Self-host the fonts (OpenMetaDesign: `public/fonts/`, under the OFL): no page asks Google or another host for them.
+- The platform puts the tokens in a `<style id="omp-tokens">` in the head of every page (`server/brand.js`), after the app's stylesheet, so they override the defaults.
+- The product's own CSS may use the variables too (`color: var(--omp-color-accent)`). Bootstrap's other variables (link colour, buttons...) are not set from the tokens: a product that wants them changed does so in its own CSS.
+
 ## 6. Public files
 
 A product's `public/` folder is copied to `app/public/product/` and served at `/product/<path>`: `public/logo/OMD_logo_small.svg` is `/product/logo/OMD_logo_small.svg`. The copy is made by `app/scripts/copy-product-public.js`, which runs on `meteor npm install` (postinstall), on `meteor npm run copy-product-public`, in `bin/use-product` and in the Dockerfile; `app/public/product/` is not in git, and `app/imports/product/public/` is in `.meteorignore`. **After changing a file in the product's `public/`, run `meteor npm run copy-product-public`**: Meteor serves the copy.
@@ -134,7 +165,7 @@ The product imports platform code only from here. The **bold** names are the one
 
 | Side | Export | What |
 |---|---|---|
-| both | `platformVersion` | `'0.2'` |
+| both | `platformVersion` | `'0.3'` |
 | both | **`defineProduct`** | the declaration (section 2) |
 | both | **`Projects`**, `ProjectSchema`, **`Settings`**, `Discussions` | collections and the project schema |
 | both | **`i18n`** | universe:i18n: `i18n.__('key')`; in templates `{{_ "key"}}` |
@@ -186,9 +217,24 @@ The platform (this repo, later OpenMetaPlatform) is licensed under the AGPL-3.0.
 
 ## 10. npm dependencies
 
-They go in the platform's `app/package.json`; a product has no `package.json` of its own (the template needs none; OpenMetaDesign uses `d3` (v7), `leaflet`, `node-geocoder`). `bin/use-product` warns if a product has one. See `BOUNDARY-MAP.md` section 10 for what a separate one would need.
+A product that uses npm packages of its own has its own `package.json` and `package-lock.json` (both committed in its repo; `node_modules/` ignored). They are installed in the slot, `app/imports/product/node_modules/`, by `app/scripts/install-product-deps.js` (`npm ci --omit=peer --omit=dev`), which runs on `meteor npm install` (postinstall), on `meteor npm run install-product-deps`, in `bin/use-product` and in the Dockerfile. Meteor resolves them from the product's code, on the client and the server, and `meteor build` bundles them.
 
-## 11. What changed from platform 0.1
+- `dependencies`: only the product's own packages (OpenMetaDesign: `d3` v7, `leaflet`, `node-geocoder`).
+- `peerDependencies`: the packages it uses that the platform has (OpenMetaDesign: `moment`, `pnotify`, `deep-diff`). They are never installed in the slot: the product's code gets the platform's copy. A second copy of a shared library breaks things (a second `jquery` has none of Bootstrap's plugins, a second `moment` none of the platform's locale settings).
+- The script refuses a `package.json` without a lockfile, a dependency that is also the platform's, a peer that the platform doesn't have, and a product package that brings a platform package into the slot.
+- After changing the product's `package.json`: `meteor npm install --package-lock-only` in the product, commit both files, then `meteor npm run install-product-deps` in `app/`.
+- A product without npm packages (OpenMetaTemplate) has no `package.json`. `npm audit` runs in each repo: the platform's no longer sees the products' packages.
+
+## 11. What changed from platform 0.2
+
+A product written for 0.2 needs these changes (OpenMetaDesign's and OpenMetaTemplate's commits "platform 0.3" show them):
+
+1. `product.json`: `"platform": "0.3"`.
+2. npm packages: the platform's `app/package.json` no longer has `d3`, `leaflet` and `node-geocoder` (OpenMetaDesign's). A product that imports npm packages the platform doesn't have adds its own `package.json` and lockfile (section 10).
+3. Optional: `tokens.json` (section 5). The platform's CSS no longer has OpenMetaDesign's colours and fonts (orange, Fira Sans, Dosis from Google Fonts, 14px): a product without tokens looks like plain Bootstrap.
+4. From `project-visibility`: a product's publications of project documents go through `publishProjectDocuments`, and `discussionTarget(attachedTo, projectId)` gets the project's id (section 3 and the API).
+
+## 12. What changed from platform 0.1
 
 A product written for 0.1 needs these changes (OpenMetaTemplate's commit "Product Template 0.2.0" shows all of them):
 
@@ -203,7 +249,7 @@ A product written for 0.1 needs these changes (OpenMetaTemplate's commit "Produc
 9. Static files: in `public/`, with `/product/` URLs.
 10. `updateSettings` takes an object (`{ TOS, privacy, ... }`), not three strings.
 
-## 12. What the second product taught us (platform 0.1)
+## 13. What the second product taught us (platform 0.1)
 
 Found by running the platform with the template product (`../test-scripts`: `notes.js`, and `routes.js`, `security.js`, `permissions.js`, `chat-trace.js` with `BASE=http://localhost:3100`), and fixed on `platform-contract` or `platform-api`:
 

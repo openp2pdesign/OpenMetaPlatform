@@ -7,6 +7,7 @@ import { Projects, ProjectSchema } from './collections/projects.js';
 import { Settings, platformSettingsFields, settingsSchema } from './collections/settings.js';
 import { platformVersion } from '/imports/platform/api.js';
 import { productDefinition } from './define_product.js';
+import { checkTokensMatchBrand } from './tokens.js';
 import productInfo from '/imports/product/product.json';
 import * as both from '/imports/product/both.js';
 
@@ -26,6 +27,11 @@ const definition = productDefinition(both, 'both');
 
 // The product's brand, for server/brand.js and client/brand.js
 export const brand = definition.brand;
+
+// Its design tokens (its tokens.json), or null: the platform's defaults
+// (client/stylesheets/tokens.css). server/brand.js puts them in the head.
+export const tokens = definition.tokens || null;
+if (tokens) checkTokensMatchBrand(tokens, brand);
 
 // The settings fields: the product's first (as on the Admin page), then the
 // platform's

@@ -5,11 +5,11 @@
 }
 
 .edit-html .nav-tabs i {
-    color: #fff;
+    color: var(--omp-color-on-accent);
 }
 
 .icon-background {
-    color: #f57f2a !important;
+    color: var(--omp-color-accent) !important;
 }
 
 .edit-html label {

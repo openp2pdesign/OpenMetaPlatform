@@ -12,10 +12,10 @@ Done on `platform-api` (platform 0.2):
 
 ## Still OpenMetaDesign's, in the platform (with a proposal each)
 
-- **Brand styles.** `client/stylesheets/main.css` loads the Dosis and Fira Sans fonts from Google Fonts and sets OMD's colours (orange buttons `#f57f2a`, also in `projects/viz/viz.css`, the tab and legend icons). *Proposal:* a few CSS custom properties (`--brand-primary`, `--brand-font`, `--brand-heading-font`) set by the product's CSS, used by the platform's; the font links move to `brand.headTags`.
+- Done on `product-style` (platform 0.3): OMD's colours, fonts (now self-hosted in OMD's `public/fonts/`, no Google Fonts) and 14px base are in its `tokens.json`; the platform's CSS uses `--omp-*` variables, plain Bootstrap by default (`PRODUCT-STYLE.md`). Left in the platform's CSS, layout rather than look: the navbar brand's `max-height: 52px` (sized for OMD's square logo) and the Bootstrap 3 classes kept for `useraccounts`.
 - **Page title.** `÷÷÷Open Meta Design` (OMD's brand), a known leftover.
 - **Dockerfile and docker-compose** say OpenMetaDesign (container, image and project names): right for this app; the platform repo will need its own. Since branch `platform-compose`, `docker-compose.yml` holds only what any product's server needs (proxy, app, MongoDB, with only their variables required); LimeSurvey with MariaDB (`docker-compose.limesurvey.yml`) and Portainer (`docker-compose.portainer.yml`) are optional files, so the platform's compose file can start from the base one.
-- **`package.json`**: `leaflet`, `node-geocoder`, `d3` (v7) are OMD's (see `BOUNDARY-MAP.md` section 10).
+- Done on `product-style`: `leaflet`, `node-geocoder`, `d3` (v7) moved from the platform's `package.json` to OMD's own (contract section 10).
 
 Not OMD's, although a grep finds them: `ProjectActivityViz` (the platform's chart of edits and comments), DataTables' `processing` option, the `pre` and `.svg-button` styles (the field buttons), the field editor `EditHtml` (generic: its label is the field's id; an i18n label per field would be better).
 
@@ -45,4 +45,3 @@ Not OMD's, although a grep finds them: `ProjectActivityViz` (the platform's char
 
 - Done, on branch `platform-slot` of this repo (OpenMetaPlatform, cut from OpenMetaDesign with its history) and branch `product-only` of OpenMetaDesign (the product moved to the repo root): the slot `app/imports/product/` ships empty (`.gitkeep`, `README-SLOT.md`; git ignores the rest), `bin/use-product` takes `--ref` and defaults to OpenMetaTemplate (`PRODUCT_REPO`, `PRODUCT_REF`), and so does the Docker build.
 - Split `test-scripts` into platform checks (`routes.js`, `security.js`, `permissions.js`, `chat-trace.js`, `settings.js`, `assets.js` already run against any product) and product checks (OMD's: `methods-trace.js`, `delete-activity.js`, `activity-elements.js`, `discussion-attach.js`, ...; the template's: `notes.js`), and put them in git.
-- A product's npm dependencies (OMD's `d3`, `leaflet`, `node-geocoder`) still live in the platform's `app/package.json`: npm workspaces, or a product `package.json` merged at install time, would let the platform drop them.

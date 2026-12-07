@@ -1,6 +1,4 @@
 @import '../../../node_modules/pretty-checkbox/dist/pretty-checkbox.min.css';
-@import url('https://fonts.googleapis.com/css?family=Dosis:300,700');
-@import url('https://fonts.googleapis.com/css?family=Fira+Sans:300,400,500');
 
 /*****************************************************************************/
 /* main: Style */
@@ -56,12 +54,12 @@
     background-color: #f1f1f1;
 }
 
-/* Navbar links in Bootstrap 3's link blue (Bootstrap 5's navbar links are grey) */
+/* Navbar links: the product's colours (tokens.css; Bootstrap's by default) */
 .navbar
 {
-    --bs-navbar-color: #337ab7;
-    --bs-navbar-hover-color: #23527c;
-    --bs-navbar-active-color: #337ab7;
+    --bs-navbar-color: var(--omp-color-navbar-link);
+    --bs-navbar-hover-color: var(--omp-color-navbar-link-hover);
+    --bs-navbar-active-color: var(--omp-color-navbar-link-active);
 }
 
 /* Vertical alignment of the avatar image in the navbar */
@@ -75,13 +73,6 @@
     {
         align-items: flex-start;
     }
-}
-
-/* Body text at 14px, as with Bootstrap 3 (Bootstrap 5: 16px): the timeline's
-   SVG text inherits it and its axis labels are sized for it */
-:root
-{
-    --bs-body-font-size: 14px;
 }
 
 /* The small logo's drawing is at the top of a square SVG: show the navbar's
@@ -146,12 +137,12 @@
 
 body
 {
-    font-family: 'Fira Sans', sans-serif;
+    font-family: var(--omp-font-body);
 }
 
 .pnotify
 {
-    font-family: 'Fira Sans', sans-serif;
+    font-family: var(--omp-font-body);
     margin-top: 36px !important;
 }
 
@@ -171,6 +162,6 @@ textarea {
 }
 
 .modal-icon {
-    color: #fff;
+    color: var(--omp-color-on-accent);
     font-size: 60%;
 }

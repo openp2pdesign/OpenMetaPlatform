@@ -30,7 +30,8 @@ COPY .meteor/release .meteor/release
 RUN curl -fsSL "https://install.meteor.com/?release=$(cut -d@ -f2 .meteor/release)" | sh
 
 # scripts/ holds the postinstall scripts (they copy the vendored CSS and the
-# product's public files)
+# product's public files, and install the product's npm dependencies: none
+# yet, the product comes later)
 COPY package.json package-lock.json ./
 COPY scripts scripts
 RUN meteor npm ci
@@ -66,6 +67,10 @@ RUN set -e; \
       const v = (api.match(/^export const platformVersion = .([^\x27]*)./m) || [])[1]; \
       if (String(p.platform) !== v) { console.error("ERROR: the product " + p.name + " is written for platform " + p.platform + ", this is platform " + v + "."); process.exit(1); } \
       console.log("Product: " + p.name + " " + p.version + " (platform " + v + ", licence " + (p.license || "not given") + ")");'
+# The product's own npm dependencies, from its package-lock.json, in
+# imports/product/node_modules (none if it has no package.json; a local
+# node_modules of the slot is not copied, .dockerignore)
+RUN meteor npm run install-product-deps
 # The CSS copies are not in git, and COPY . . may bring stale local ones over
 # the postinstall's: copy them again from node_modules
 RUN meteor npm run copy-css

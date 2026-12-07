@@ -1,0 +1,37 @@
+/*****************************************************************************/
+/* The product's design tokens: their defaults                               */
+/*****************************************************************************/
+/* Every colour and font of the platform's own CSS is one of these variables.
+   Their defaults are plain Bootstrap 5 (its blue, its system fonts, 16px). A
+   product changes them with its tokens.json (docs/platform/PRODUCT-CONTRACT.md):
+   server/brand.js puts its values in a <style> in the head, after this
+   stylesheet, so they win. Bootstrap's own variables are set from them only
+   where the platform had its own value (body font size, navbar links), so a
+   product's tokens change nothing else of Bootstrap. */
+:root
+{
+    /* Icons and buttons of the project page and of the field editor */
+    --omp-color-accent: var(--bs-primary);
+    --omp-color-accent-hover: #0b5ed7;
+    --omp-color-on-accent: #fff;
+    /* The navbar's links */
+    --omp-color-navbar-link: rgba(var(--bs-emphasis-color-rgb), 0.65);
+    --omp-color-navbar-link-hover: rgba(var(--bs-emphasis-color-rgb), 0.8);
+    --omp-color-navbar-link-active: rgba(var(--bs-emphasis-color-rgb), 1);
+    /* The buttons of the account forms (login, sign-up...) */
+    --omp-color-form-button: var(--bs-primary);
+    --omp-color-form-button-border: var(--bs-primary);
+    --omp-color-form-button-hover: #0b5ed7;
+    /* Secondary text (the home page's tagline) */
+    --omp-color-muted: var(--bs-secondary-color);
+    /* The legend of the edits chart (its lines are --bs-primary and --bs-success) */
+    --omp-color-chart-1: var(--bs-primary);
+    --omp-color-chart-2: var(--bs-success);
+    /* Fonts: the body text (also SVG, tooltips, notifications), the home
+       page's tagline, and the base size */
+    --omp-font-body: var(--bs-font-sans-serif);
+    --omp-font-display: var(--omp-font-body);
+    --omp-font-size-base: 1rem;
+
+    --bs-body-font-size: var(--omp-font-size-base);
+}

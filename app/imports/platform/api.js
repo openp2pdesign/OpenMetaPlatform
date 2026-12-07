@@ -7,7 +7,7 @@ export { i18n } from 'meteor/universe:i18n';
 
 // The version of this API (major.minor). A product says which one it was
 // written for in its product.json ("platform"); lib/product.js checks it.
-export const platformVersion = '0.2';
+export const platformVersion = '0.3';
 
 // Client and server
 // The product's declaration: each entry file ends with

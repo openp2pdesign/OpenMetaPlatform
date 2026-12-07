@@ -28,3 +28,9 @@ Temporary Items
 
 # Docker Compose secrets
 .env
+
+# The product slot: a product is cloned or copied there (bin/use-product) and
+# is not part of the platform. Only the slot's own placeholder files are.
+/app/imports/product/*
+!/app/imports/product/.gitkeep
+!/app/imports/product/README-SLOT.md

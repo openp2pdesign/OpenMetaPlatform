@@ -25,10 +25,17 @@ export const saveProjectChange = server.saveProjectChange;
 export const autoValueContext = server.autoValueContext;
 export const updateProjectAsync = server.updateProjectAsync;
 export const canEditProject = server.canEditProject;
+export const canReadProject = server.canReadProject;
 export const requireLoggedIn = server.requireLoggedIn;
 export const requireProjectEditor = server.requireProjectEditor;
+export const requireProjectReader = server.requireProjectReader;
+// A publication of what belongs to projects, limited to the ones the user
+// can read: publishProjectDocuments(this, projectId => [cursors])
+export const publishProjectDocuments = server.publishProjectDocuments;
 export const requireProjectOwnerOrAdmin = server.requireProjectOwnerOrAdmin;
 export const autocompleteCursor = server.autocompleteCursor;
+// An autocomplete search among the documents of the projects the user can read
+export const publishProjectAutocomplete = server.publishProjectAutocomplete;
 
 // Client only (undefined on the server)
 const client = Meteor.isClient ? require('/client/lib/platform_api.js') : {};

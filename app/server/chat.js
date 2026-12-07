@@ -4,11 +4,20 @@
 // message is refused before it is saved. Joining, receipts and views need a
 // logged-in user, and usernames, display names and avatars come from the
 // server, not the client.
+//
+// Reading a room should need canReadProject too (publishChats below), but
+// simple-chat 0.6.2 calls publishChats without awaiting it: the promise it
+// gets is truthy, so for now every logged-in user can still read every room.
+// This becomes effective once the fork awaits publishChats (a change to
+// openp2pdesign/simple-chat, not made yet: see docs/platform/TODO.md).
 import { SimpleChat } from 'meteor/cesarve:simple-chat/config';
 import { Gravatar } from 'meteor/jparker:gravatar';
-import { canEditProject } from './lib/permissions.js';
+import { canEditProject, canReadProject } from './lib/permissions.js';
 
 SimpleChat.configure({
+    publishChats: function(roomId, limit) {
+        return canReadProject(this.userId, roomId.split("-")[0]);
+    },
     canPost: function(userId, roomId) {
         return canEditProject(userId, roomId.split("-")[0]);
     },

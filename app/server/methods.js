@@ -13,7 +13,7 @@ import { InvitedUsersToProjects } from '../lib/collections/invited_users_to_proj
 import { autoValueContext, updateProjectAsync } from './lib/auto_value_context.js';
 import { saveProjectChange, resampleStats } from './lib/save_project_change.js';
 import { editProject } from './lib/edit_project.js';
-import { requireLoggedIn, requireAdmin, requireSelfOrAdmin, requireProjectEditor, requireProjectOwnerOrAdmin } from './lib/permissions.js';
+import { requireLoggedIn, requireAdmin, requireSelfOrAdmin, requireProjectEditor, requireProjectOwnerOrAdmin, projectMemberIds } from './lib/permissions.js';
 import { initialProject, editableProjectFields as productEditableFields, removeProjectData, discussionTarget, discussionAdded } from './product.js';
 import { settingsFields } from '../lib/product.js';
 let diff = require('deep-diff');
@@ -23,15 +23,21 @@ let diff = require('deep-diff');
 const editableProjectFields = ['title', 'description', 'release', 'license'].concat(productEditableFields);
 
 Meteor.methods({
-    // Usernames starting with the given text, for the chat @-mention menu.
-    // Only usernames go to the client.
+    // Usernames starting with the given text, for the chat @-mention menu:
+    // the people who share a project with the user, and the user (an admin:
+    // everyone). Only usernames go to the client.
     'autocompleteUsernames': async function(prefix) {
         check(prefix, Match.Where(p => typeof p === 'string' && p.length <= 100));
         requireLoggedIn(this.userId);
         var escaped = prefix.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-        var users = await Meteor.users.find({
+        var selector = {
             'username': { $regex: '^' + escaped, $options: 'i' }
-        }, {
+        };
+        var members = await projectMemberIds(this.userId);
+        if (members !== null) {
+            selector._id = { $in: members };
+        }
+        var users = await Meteor.users.find(selector, {
             fields: { 'username': 1 },
             sort: { 'username': 1 },
             limit: 8
@@ -336,8 +342,8 @@ Meteor.methods({
             var attachedToDescription = "";
             var icon = "";
             // What the discussion is attached to: one of the product's
-            // elements, or else a field of the project
-            var target = await discussionTarget(attachedTo);
+            // elements of this project, or else a field of the project
+            var target = await discussionTarget(attachedTo, projectId);
             if (target) {
                 attachedToDescription = target.description;
                 icon = target.icon;

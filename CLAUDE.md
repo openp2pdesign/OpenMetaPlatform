@@ -58,14 +58,15 @@ Checked on the server in every method, first, with `this.userId` (`app/server/li
 - Delete a project, change its invited users: the owner or an admin.
 - Admin methods (`addAdmin`, `deleteAdmin`, `deleteUser`, `updateSettings`): admins only. The `updateUser*` methods: the user or an admin.
 - Settings: `updateSettings(values)` takes an object of declared settings fields (the platform's `TOS`, `privacy`; the product's `settingsFields`), strings only; an unknown key is `Meteor.Error('invalid-field')`; an empty value removes the field. The `settings` publication sends only public fields, to everyone; secret ones (OMD's `GoogleMapsAPIkey`) go to admins only, through `adminSettings`. Client writes to `Settings` are denied.
-- Reading is unchanged: everything is published to every logged-in user, except the secret settings fields (admins only).
+- Reading a project, and everything that belongs to it (discussions, stats, invitations, the product's documents, the chat): an admin, its owner or a user invited to it (`canReadProject`). Anonymous users read no project. Publications go through `publishProjectDocuments` (`app/server/lib/project_publications.js`), which follows changes of access (an uninvited user loses the project at once). Users: each user receives only the people who share a project with them and themselves (`usersList`, `autocompleteUsers`, `autocompleteUsernames`); admins receive everyone. The invite modal lists those people, and others are invited by typing their username.
+- Open gap: simple-chat 0.6.2 doesn't await `publishChats`, so `simpleChats` still sends any room's messages to anyone who asks; the fix is a change to the fork (`docs/platform/TODO.md`).
 - Product methods (OMD's activities, flows, contradictions) select their documents by id and project id, so that an editor of one project can't reach another's.
 - `project.createdByID` and `createdBy` are set on insert only: no update changes them (an explicit `$set` is stripped).
 - `editProjectField` changes only `title`, `description`, `release`, `license` and the product's `editableProjectFields` (OMD: `community`, `designers`); any other field is a `Meteor.Error('invalid-field')`.
 - Comments (`updateDiscussion`): the author and the date come from the server (logged-in user, server time), never from the arguments.
 - Chat (`server/chat.js`, simple-chat's `canPost`, `requireLogin`, `usernameFromUser`, `nameFromUser`, `avatarFromUser`): only the editors of the room's project can post, checked before the message is saved; joining, receipts and views need a logged-in user; usernames, display names and avatars (the Gravatar of the account's email, not the client-writable `profile.avatar`) come from the server.
 
-`../test-scripts/permissions.js` checks all of this.
+`../test-scripts/permissions.js` checks the methods, `../test-scripts/visibility.js` who reads what.
 
 ## Testing
 
@@ -93,5 +94,4 @@ OpenMetaDesign was split into this platform and products (branches `platform-spl
 ## Known leftovers
 
 - Still OMD's in the platform: the brand colours and fonts in `client/stylesheets/main.css` (see `docs/platform/TODO.md`). OMD's page title is `÷÷÷Open Meta Design` (its `brand.js`, put in the head by `server/brand.js`).
-- `Meteor.publish('projects')` sends all projects to every subscriber. Do not change that during the split: it needs a decision first.
 - (OMD) The `ActivityElements` collection is a copy of the elements embedded in the project's activities, kept in step by the activity methods. Documents written before `fix/data-bugs` may still have stale descriptions or `processId` (no rebuild script, by decision).

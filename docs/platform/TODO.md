@@ -30,7 +30,8 @@ Not OMD's, although a grep finds them: `ProjectActivityViz` (the platform's char
 ## Known bugs and leftovers (behaviour kept as it was)
 
 - `updateDiscussion` records the discussion in the project only when the discussion already existed.
-- `Meteor.publish('projects')` and the product's publications send every document to every subscriber (needs a decision).
+- Done on `project-visibility`: a project and what belongs to it are published only to its owner, invited users and admins (`publishProjectDocuments`), users only to the people who share a project with them. **Still open: the chat.** simple-chat 0.6.2 calls `publishChats` without awaiting it, so the platform's async check (`server/chat.js`) has no effect and `simpleChats` sends any room's messages to anyone, anonymous users included. Proposed change to the fork (0.6.3): `await` `publishChats` in `publications.js` (an async publication), and a `canRead(userId, roomId)` option checked by `SimpleChat.join`, `messageReceived` and `messageViewed` (today any logged-in user can join any room and mark its messages as received or viewed, if they know their ids).
+- `publishProjectDocuments` runs one observer per project and cursor. Fine for a few hundred projects; an admin of thousands would want one cursor over all projects instead (the admin case can be special-cased).
 - ActivityElements written before `fix/data-bugs` may have stale descriptions or `processId` (no rebuild script, by decision).
 - Spanish translations are missing or empty for many keys (both platform and product). The keys added on `platform-api` (settings labels, tab titles) have Spanish texts.
 - The Versions tab is not reactive: it shows the versions the project had when the page opened (`Tracker.nonreactive(currentProject)`, as it was with the old global). A new edit shows after a reload.

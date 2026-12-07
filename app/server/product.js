@@ -16,8 +16,10 @@ export const editableProjectFields = product.editableProjectFields || [];
 // Removes the product's own documents of a project (deleteProject)
 export const removeProjectData = product.removeProjectData || async function(projectId) {};
 // What a new discussion is attached to, if it is one of the product's
-// elements: { description, icon }, or undefined (updateDiscussion)
-export const discussionTarget = product.discussionTarget || async function(attachedTo) {
+// elements of this project: { description, icon }, or undefined
+// (updateDiscussion). The product must look the element up in this project
+// only, or a user could read another project's element through it.
+export const discussionTarget = product.discussionTarget || async function(attachedTo, projectId) {
     return undefined;
 };
 // Records a discussion in the product's element (updateDiscussion)

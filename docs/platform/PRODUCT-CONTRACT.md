@@ -57,7 +57,7 @@ Server hooks, all optional (`server/product.js` gives a default for each one the
 | `initialProject()` → object | `createProject`: the product's fields of a new project | `{}` |
 | `editableProjectFields` → array of field names | `editProjectField`: the product's fields the generic field editor may change, besides `title`, `description`, `release`, `license` | `[]` |
 | `async removeProjectData(projectId)` | `deleteProject`: removes the product's own documents of the project | nothing |
-| `async discussionTarget(attachedTo)` → `{ description, icon }` or undefined | `updateDiscussion`, for a new discussion: what it is attached to, if that is one of the product's elements | undefined |
+| `async discussionTarget(attachedTo, projectId)` → `{ description, icon }` or undefined | `updateDiscussion`, for a new discussion: what it is attached to, if that is one of the product's elements of this project (select by `_id` *and* `projectId`: another project's element would show its title to this project's editors) | undefined |
 | `async discussionAdded(projectId, elementId, discussionId, writeOptions)` | `updateDiscussion`, when the discussion already existed: records it in the product's element (select by `_id` *and* `projectId`) | nothing |
 
 The template uses none of them (`export default defineProduct({})`). OpenMetaDesign uses all five.
@@ -140,10 +140,12 @@ The product imports platform code only from here. The **bold** names are the one
 | both | **`i18n`** | universe:i18n: `i18n.__('key')`; in templates `{{_ "key"}}` |
 | both | `autoValueUsername` | for the product's own schemas' `createdBy` fields |
 | server | **`editProject(userId, projectId, change, options)`** | see below |
-| server | `requireProjectEditor(userId, projectId)`, `requireLoggedIn(userId)`, `requireProjectOwnerOrAdmin(userId, projectId)`, `canEditProject(userId, projectId)` | the permission rules: each throws `Meteor.Error('not-authorized')` |
+| server | `requireProjectEditor(userId, projectId)`, `requireProjectReader(userId, projectId)`, `requireLoggedIn(userId)`, `requireProjectOwnerOrAdmin(userId, projectId)`, `canEditProject(userId, projectId)`, `canReadProject(userId, projectId)` | the permission rules: the `require...` ones throw `Meteor.Error('not-authorized')` |
+| server | `publishProjectDocuments(sub, projectId => [cursors])` | a publication of what belongs to projects: only the projects the user can read, following changes of access (see "Reading" below) |
 | server | `updateProjectAsync`, `saveProjectChange` | the two halves of `editProject`, for special cases |
 | server | `autoValueContext(userId)` | write options for the product's own collections' autoValues |
-| server | `autocompleteCursor` | for autocomplete publications |
+| server | `publishProjectAutocomplete(sub, collection, selector, options, field, fields, projectField)` | an autocomplete search among the documents of the projects the user can read |
+| server | `autocompleteCursor` | an autocomplete search on any collection (not limited to readable projects: don't use it for project documents) |
 | client | **`currentProject()`**, **`currentProjectId()`** | the project of the current project page (reactive) |
 | client | **`Modal`** | `Modal.show(templateName, data)`, `Modal.hide(templateInstance)` |
 | client | `Tables`, `tabTooltips`, `inlineDateTimePicker`, `pickedDate` | the platform's tables and form helpers |
@@ -165,6 +167,16 @@ await editProject(this.userId, projectId, async (project, update) => {
     afterVersion: async (update) => { /* right after the version */ }
 });
 ```
+
+**Reading.** A project and everything that belongs to it can be read only by an admin, its owner and the users invited to it (`canReadProject`); anonymous users read no project. Every publication of a product's documents that belong to a project goes through `publishProjectDocuments`, which publishes the cursors the function returns for each project the user can read, and adds or removes them as the user is invited, removed from the invitations, made admin or not:
+
+```js
+Meteor.publish('flows', function() {
+    return publishProjectDocuments(this, projectId => [Flows.find({ projectId: projectId })]);
+});
+```
+
+The client receives the same documents and fields as from a plain cursor, for the projects it may read. A method that returns a project's data calls `requireProjectReader` first; a method that looks a document up by an id the client sends selects it by `_id` *and* `projectId` (OpenMetaDesign's `contradictionLevel`, `discussionTarget`). The template has no publication of its own (its notes are a field of the project).
 
 With a modifier object, `options` may also have `selector` (e.g. `{ 'processes.id': processId }` for a positional `$`) and `updateOptions`. `editProject` returns what the function returns. OpenMetaDesign's twelve methods and the platform's `editProjectField` use it.
 

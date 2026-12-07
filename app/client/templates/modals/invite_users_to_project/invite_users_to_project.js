@@ -100,8 +100,11 @@ Template.InviteUsersToProject.onRendered(function () {
         var originalOption = icon.element;
         return '<i class="' + $(originalOption).data('icon') + '"></i> ' + icon.text;
     }
-    // Enable select2
+    // Enable select2. The list has only the people who share a project with
+    // the user (usersList): anyone else is invited by typing their username
+    // (tags), which the server checks (updateInvitedUsersToProject).
     $('.select2-dropdown').select2({
+        tags: true,
         dropdownAutoWidth: true,
         width: '100%',
         templateSelection: optionFormatIcon,

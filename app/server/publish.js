@@ -3,27 +3,36 @@ import { Settings } from '../lib/collections/settings.js';
 import { Discussions } from '../lib/collections/discussions.js';
 import { ProjectStats } from '../lib/collections/projectstats.js';
 import { InvitedUsersToProjects } from '../lib/collections/invited_users_to_projects.js';
-import { autocompleteCursor } from './lib/autocomplete.js';
+import { autocompleteSearch, publishProjectAutocomplete } from './lib/autocomplete.js';
+import { publishProjectDocuments, publishProjectMembers } from './lib/project_publications.js';
 import { settingsFields } from '../lib/product.js';
 
+// What belongs to a project is published only for the projects the user can
+// read (owner, invited, admin: server/lib/permissions.js), and follows
+// changes of who can read them (server/lib/project_publications.js).
+// Anonymous users receive no project.
 
 // Publish projects
-Meteor.publish('projects', function(userId) {
-    return Projects.find();
+Meteor.publish('projects', function() {
+    return publishProjectDocuments(this, projectId => [Projects.find({ '_id': projectId })]);
 });
+// The user's own projects
 Meteor.publish('myprojects', function() {
+    if (!this.userId) {
+        this.ready();
+        return;
+    }
     return Projects.find({'createdByID': this.userId });
 });
 
-// Publish users (public fields only: no e-mails)
+// Publish users (public fields only: no e-mails): the people who share a
+// project with the user, and the user; an admin gets everyone
 Meteor.publish('usersList', function() {
-    return Meteor.users.find({}, {
-        fields: {
-            'username': 1,
-            'profile.firstName': 1,
-            'profile.lastName': 1,
-            'profile.bio': 1
-        }
+    return publishProjectMembers(this, {
+        'username': 1,
+        'profile.firstName': 1,
+        'profile.lastName': 1,
+        'profile.bio': 1
     });
 });
 
@@ -85,29 +94,31 @@ Meteor.publish('adminSettings', async function () {
   return Settings.find({}, { fields: secret });
 });
 
-// Publish discussions for the whole app
+// Publish the discussions of the projects the user can read
 Meteor.publish('discussions', function() {
-    return Discussions.find();
+    return publishProjectDocuments(this, projectId => [Discussions.find({ 'projectId': projectId })]);
 });
 
-// Publish projectsstats for the whole app
+// Publish the stats of the projects the user can read
 Meteor.publish('projectstats', function() {
-    return ProjectStats.find();
+    return publishProjectDocuments(this, projectId => [ProjectStats.find({ 'projectId': projectId })]);
 });
 
-// Publish projects for autocomplete forms
+// Publish projects for autocomplete forms (among the ones the user can read)
 Meteor.publish("autocompleteProjects", function(selector, options) {
-  return autocompleteCursor(Projects, selector, options,
-    'title', { 'title': 1 });
+  return publishProjectAutocomplete(this, Projects, selector, options,
+    'title', { 'title': 1 }, '_id');
 });
 
-// Publish users for autocomplete forms
+// Publish users for autocomplete forms (among the people who share a project
+// with the user, and the user)
 Meteor.publish("autocompleteUsers", function(selector, options) {
-  return autocompleteCursor(Meteor.users, selector, options,
-    'username', { 'username': 1, 'profile.firstName': 1, 'profile.lastName': 1 });
+  const search = autocompleteSearch(selector, options, 'username');
+  return publishProjectMembers(this, { 'username': 1, 'profile.firstName': 1, 'profile.lastName': 1 },
+    search.query, { sort: search.sort, limit: search.limit });
 });
 
-// Publish invited users to projects
-Meteor.publish("invitedUsersToProjects", function(selector, options) {
-  return InvitedUsersToProjects.find();
+// Publish who is invited to the projects the user can read
+Meteor.publish("invitedUsersToProjects", function() {
+  return publishProjectDocuments(this, projectId => [InvitedUsersToProjects.find({ 'projectId': projectId })]);
 });

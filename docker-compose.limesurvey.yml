@@ -10,7 +10,7 @@ services:
 
   # LIMESURVEY
   limesurvey:
-    container_name: "openmetadesign-limesurvey"
+    container_name: "${APP_NAME:-openmetaplatform}-limesurvey"
     image: martialblog/limesurvey:7.13.0-261130-apache
     restart: unless-stopped
     depends_on:
@@ -55,7 +55,7 @@ services:
 
   # MARIADB (for LimeSurvey)
   limesurvey-db:
-    container_name: "openmetadesign-limesurvey-db"
+    container_name: "${APP_NAME:-openmetaplatform}-limesurvey-db"
     image: mariadb:11.4.14
     restart: unless-stopped
     environment:

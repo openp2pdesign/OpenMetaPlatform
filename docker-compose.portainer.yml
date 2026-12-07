@@ -10,10 +10,10 @@ services:
 
   # PORTAINER (Docker web UI)
   # No published port: add a proxy host in Nginx Proxy Manager with scheme
-  # https, host openmetadesign-portainer, port 9443. Create the admin user
+  # https, host <APP_NAME>-portainer, port 9443. Create the admin user
   # within 5 minutes of the first start (see README).
   portainer:
-    container_name: "openmetadesign-portainer"
+    container_name: "${APP_NAME:-openmetaplatform}-portainer"
     image: portainer/portainer-ce:2.45.4
     restart: unless-stopped
     expose:

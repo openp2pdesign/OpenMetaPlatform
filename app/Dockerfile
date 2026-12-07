@@ -1,9 +1,16 @@
 # syntax=docker/dockerfile:1
 #
-# OpenMetaDesign (Meteor 3) production image.
-# Build from the repo root with the simple-chat submodule checked out:
+# OpenMetaPlatform (Meteor 3) production image, with one product in
+# imports/product/. Build from the repo root with the simple-chat submodule
+# checked out:
 #   git submodule update --init
 #   docker compose build meteor
+#
+# Which product (see the README):
+# - PRODUCT_REPO set (a git URL; PRODUCT_REF a branch, tag or commit, default
+#   main): cloned into imports/product/ at build time.
+# - Otherwise, the product already in app/imports/product/ (bin/use-product).
+# - Otherwise (an empty slot), the default product, OpenMetaTemplate.
 #
 # Node version: the one Meteor bundles (`meteor node -v` in app/). Update it
 # together with .meteor/release.
@@ -29,6 +36,36 @@ COPY scripts scripts
 RUN meteor npm ci
 
 COPY . .
+
+# The product (see the top of this file)
+ARG PRODUCT_REPO=
+ARG PRODUCT_REF=
+ARG DEFAULT_PRODUCT_REPO=https://github.com/openp2pdesign/OpenMetaTemplate.git
+RUN set -e; \
+    if [ -z "$PRODUCT_REPO" ] && [ -f imports/product/product.json ]; then \
+      echo "Product: the one in app/imports/product (PRODUCT_REPO is not set)"; \
+    else \
+      repo="${PRODUCT_REPO:-$DEFAULT_PRODUCT_REPO}"; ref="${PRODUCT_REF:-main}"; \
+      [ -n "$PRODUCT_REPO" ] || echo "Product: app/imports/product is empty and PRODUCT_REPO is not set: using the default product"; \
+      echo "Product: $repo at $ref"; \
+      find imports/product -mindepth 1 -maxdepth 1 ! -name .gitkeep ! -name README-SLOT.md -exec rm -rf {} +; \
+      git init -q /tmp/product; \
+      git -C /tmp/product fetch -q --depth 1 "$repo" "$ref" || { \
+        echo "ERROR: could not fetch $ref from $repo (PRODUCT_REPO, PRODUCT_REF)." >&2; exit 1; }; \
+      git -C /tmp/product checkout -q FETCH_HEAD; \
+      rm -rf /tmp/product/.git; \
+      cp -a /tmp/product/. imports/product/; \
+      rm -rf /tmp/product; \
+    fi; \
+    for f in product.json both.js server.js client.js; do \
+      test -f "imports/product/$f" || { echo "ERROR: the product has no $f (docs/platform/PRODUCT-CONTRACT.md)." >&2; exit 1; }; \
+    done; \
+    node -e ' \
+      const p = require("./imports/product/product.json"); \
+      const api = require("fs").readFileSync("imports/platform/api.js", "utf8"); \
+      const v = (api.match(/^export const platformVersion = .([^\x27]*)./m) || [])[1]; \
+      if (String(p.platform) !== v) { console.error("ERROR: the product " + p.name + " is written for platform " + p.platform + ", this is platform " + v + "."); process.exit(1); } \
+      console.log("Product: " + p.name + " " + p.version + " (platform " + v + ", licence " + (p.license || "not given") + ")");'
 # The CSS copies are not in git, and COPY . . may bring stale local ones over
 # the postinstall's: copy them again from node_modules
 RUN meteor npm run copy-css

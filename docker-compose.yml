@@ -1,7 +1,13 @@
-# OpenMetaDesign production stack: what a server needs to run the app.
+# OpenMetaPlatform production stack: what a server needs to run the app (the
+# platform with one product).
 #
 #   cp .env.example .env    # then fill in the required values
 #   docker compose up -d --build
+#
+# The product: PRODUCT_REPO and PRODUCT_REF in .env (cloned when the image is
+# built), or else the product in app/imports/product (bin/use-product), or else
+# the default product, OpenMetaTemplate. The names of the stack, its
+# containers, images and volumes start with APP_NAME (default openmetaplatform).
 #
 # Services: the reverse proxy (Nginx Proxy Manager), the app (Meteor) and its
 # MongoDB. Optional services, each in its own file, added with -f (or listed in
@@ -17,7 +23,7 @@
 # Manager (see README). For a local test without the proxy, see
 # docker-compose.local.yml.
 
-name: openmetadesign
+name: ${APP_NAME:-openmetaplatform}
 
 x-logging: &logging
   driver: json-file
@@ -29,7 +35,7 @@ services:
 
   # NGINX PROXY MANAGER (reverse proxy and Let's Encrypt certificates)
   nginx-proxy-manager:
-    container_name: "openmetadesign-npm"
+    container_name: "${APP_NAME:-openmetaplatform}-npm"
     image: jc21/nginx-proxy-manager:2.17.1
     restart: unless-stopped
     ports:
@@ -44,12 +50,15 @@ services:
       - proxy
     logging: *logging
 
-  # METEOR (OpenMetaDesign)
+  # METEOR (the platform with its product)
   meteor:
-    container_name: "openmetadesign-meteor"
+    container_name: "${APP_NAME:-openmetaplatform}-meteor"
     build:
       context: ./app
-    image: openmetadesign-meteor:local
+      args:
+        PRODUCT_REPO: ${PRODUCT_REPO:-}
+        PRODUCT_REF: ${PRODUCT_REF:-}
+    image: ${APP_NAME:-openmetaplatform}-meteor:local
     restart: unless-stopped
     depends_on:
       mongo:
@@ -70,10 +79,10 @@ services:
 
   # MONGODB (for Meteor)
   mongo:
-    container_name: "openmetadesign-mongo-meteor"
+    container_name: "${APP_NAME:-openmetaplatform}-mongo-meteor"
     build:
       context: ./mongo
-    image: openmetadesign-mongo:local
+    image: ${APP_NAME:-openmetaplatform}-mongo:local
     restart: unless-stopped
     environment:
       MONGO_INITDB_ROOT_USERNAME: ${MONGO_ROOT_USERNAME:?}

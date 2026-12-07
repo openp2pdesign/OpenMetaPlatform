@@ -92,14 +92,21 @@ Everything is optional (`client/product.js` fills in the defaults); `projectPage
 ```js
 export const brand = {
     name: 'OpenMetaTemplate',            // the product's name in texts
-    title: 'OpenMetaTemplate',           // the page title
+    mark: '◆ ',                          // optional: shown before the name and the title
+    title: 'OpenMetaTemplate',           // the page title (after the mark)
     description: '...',                  // the meta description, and the generic home's slogan
     logo: { small: url, large: url },    // the navbar's logos ({{brand.logo.small}})
     headTags: ['<link rel="icon" ...>']  // added to every page's head, after the CSS links
 };
 ```
 
-`name`, `title` and `description` are required, `logo` and `headTags` optional; no other key. All of it is in the served HTML (`server/brand.js`). Templates read it with `{{brand.*}}`. URLs of the product's own files start with `/product/` (section 6).
+`name`, `title` and `description` are required, `mark`, `logo` and `headTags` optional; no other key. All of it is in the served HTML (`server/brand.js`). Templates read it with `{{brand.*}}`. URLs of the product's own files start with `/product/` (section 6).
+
+The **mark** is a short string shown before the product's name: OpenMetaDesign's is `÷÷÷`.
+- The platform writes the mark followed by the text, with nothing in between: the page title is `mark + title` (OpenMetaDesign: `÷÷÷` + `Open Meta Design` = `÷÷÷Open Meta Design`), and the navbar brand is `mark + name`, as the logo images' text alternative, or as text when the product has no logo. The generic home page's heading is `mark + title` too. Templates get the two as `{{brand.pageTitle}}` and `{{brand.displayName}}`. Without a mark: the title and the name alone.
+- Any spacing is the product's, written in its mark: `÷÷÷` is attached to the name, while the template's example mark `◆ ` ends with the space it wants. So the mark reads the same wherever it is used (the app, the project website).
+- Plain text, checked at startup (`lib/brand_mark.js`): at most 8 characters; no markup or entity characters (`<`, `>`, `&`, quotes, backticks), control or invisible formatting characters, line breaks, tabs or double spaces; it must not start with a space; an empty string is refused (leave the key out instead).
+- A logo drawn as an image (OpenMetaDesign's SVGs) carries its own picture of the mark: the platform doesn't add text next to it.
 
 ### Design tokens (`tokens.json`)
 
@@ -125,7 +132,7 @@ Without tokens (OpenMetaTemplate), the platform looks like plain Bootstrap 5: it
 | `font.size-base` | dimension | `1rem` (16px) | the body text's size (`--bs-body-font-size`) |
 
 - Values: a colour is a hex string (`"#f57f2a"`) or the format's object `{ "colorSpace": "srgb", "components": [r, g, b], "hex": "#..." }` (components from 0 to 1, `hex` must match them); a dimension is `{ "value": 14, "unit": "px" }` (`px` or `rem`); a font family is a name or an array of names (`["Fira Sans", "sans-serif"]`). A group may give the `$type` of all its tokens.
-- `$extensions["org.openmetadesign"]` has what the format has no type for: `name`, the product's display name, and `logo` (`small`, `large`), which must be the brand's (checked at startup); and `fonts`, the font files, one `@font-face` each: `{ "family", "weight", "style", "src", "unicodeRange" }`, with `src` a `/product/...` URL of a `.woff2`, `.woff`, `.ttf` or `.otf` file in the product's `public/`. Self-host the fonts (OpenMetaDesign: `public/fonts/`, under the OFL): no page asks Google or another host for them.
+- `$extensions["org.openmetadesign"]` has what the format has no type for: `name`, the product's display name, `mark` and `logo` (`small`, `large`), which must be the brand's (checked at startup; tokens that give the `name` must also give the brand's `mark`, if it has one, so that the website writes the name as the app does); and `fonts`, the font files, one `@font-face` each: `{ "family", "weight", "style", "src", "unicodeRange" }`, with `src` a `/product/...` URL of a `.woff2`, `.woff`, `.ttf` or `.otf` file in the product's `public/`. Self-host the fonts (OpenMetaDesign: `public/fonts/`, under the OFL): no page asks Google or another host for them.
 - The platform puts the tokens in a `<style id="omp-tokens">` in the head of every page (`server/brand.js`), after the app's stylesheet, so they override the defaults.
 - The product's own CSS may use the variables too (`color: var(--omp-color-accent)`). Bootstrap's other variables (link colour, buttons...) are not set from the tokens: a product that wants them changed does so in its own CSS.
 
@@ -233,6 +240,8 @@ A product written for 0.2 needs these changes (OpenMetaDesign's and OpenMetaTemp
 2. npm packages: the platform's `app/package.json` no longer has `d3`, `leaflet` and `node-geocoder` (OpenMetaDesign's). A product that imports npm packages the platform doesn't have adds its own `package.json` and lockfile (section 10).
 3. Optional: `tokens.json` (section 5). The platform's CSS no longer has OpenMetaDesign's colours and fonts (orange, Fira Sans, Dosis from Google Fonts, 14px): a product without tokens looks like plain Bootstrap.
 4. From `project-visibility`: a product's publications of project documents go through `publishProjectDocuments`, and `discussionTarget(attachedTo, projectId)` gets the project's id (section 3 and the API).
+
+Added later within 0.3, without a version change because nothing existing changes (branch `brand-mark`): the brand's optional `mark` and its copy in `tokens.json` (section 5). A 0.3 product without a mark works and looks as before, including one that wrote its mark into `title` (as OpenMetaDesign did before it moved it to `mark`).
 
 ## 12. What changed from platform 0.1
 

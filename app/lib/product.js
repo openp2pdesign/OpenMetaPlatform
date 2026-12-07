@@ -8,6 +8,7 @@ import { Settings, platformSettingsFields, settingsSchema } from './collections/
 import { platformVersion } from '/imports/platform/api.js';
 import { productDefinition } from './define_product.js';
 import { checkTokensMatchBrand } from './tokens.js';
+import { withMark } from './brand_mark.js';
 import productInfo from '/imports/product/product.json';
 import * as both from '/imports/product/both.js';
 
@@ -27,6 +28,14 @@ const definition = productDefinition(both, 'both');
 
 // The product's brand, for server/brand.js and client/brand.js
 export const brand = definition.brand;
+
+// What the platform shows of it: the mark (if any) before the display name
+// (the navbar brand, e.g. the logo's alt text) and before the title (the
+// page title, the generic home page's heading)
+export const brandDisplay = {
+    displayName: withMark(brand.mark, brand.name),
+    pageTitle: withMark(brand.mark, brand.title)
+};
 
 // Its design tokens (its tokens.json), or null: the platform's defaults
 // (client/stylesheets/tokens.css). server/brand.js puts them in the head.

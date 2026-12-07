@@ -8,8 +8,9 @@
 // that a typo doesn't silently fall back to the default.
 //
 // $extensions["org.openmetadesign"] has what the format has no type for: the
-// product's display name and logos (equal to its brand's) and its font files
-// (@font-face rules). The documentation is docs/platform/PRODUCT-CONTRACT.md.
+// product's display name, mark and logos (equal to its brand's) and its font
+// files (@font-face rules). The documentation is docs/platform/PRODUCT-CONTRACT.md.
+import { markProblem } from './brand_mark.js';
 
 // Every token the platform knows: its group, name and $type
 export const TOKENS = {
@@ -91,8 +92,12 @@ const VALUE_CSS = { color: colorCss, dimension: dimensionCss, fontFamily: fontFa
 const checkExtension = function(extension) {
     const where = '$extensions.' + EXTENSION;
     if (!isObject(extension)) fail(where, 'must be an object { name, logo, fonts }');
-    onlyKeys(where, extension, ['name', 'logo', 'fonts']);
+    onlyKeys(where, extension, ['name', 'mark', 'logo', 'fonts']);
     if (extension.name !== undefined && typeof extension.name !== 'string') fail(where, 'name must be a string');
+    if (extension.mark !== undefined) {
+        const problem = markProblem(extension.mark);
+        if (problem) fail(where, 'mark ' + problem);
+    }
     if (extension.logo !== undefined) {
         if (!isObject(extension.logo)) fail(where, 'logo must be an object { small, large }');
         onlyKeys(where + '.logo', extension.logo, ['small', 'large']);
@@ -159,12 +164,21 @@ export const tokensCss = function(tokens) {
     return faces.concat(names.length ? [':root { ' + names.map(n => n + ': ' + variables[n] + ';').join(' ') + ' }'] : []).join('\n');
 };
 
-// The display name and logos of the tokens must be the brand's: one product,
-// one name, wherever it is read
+// The display name, mark and logos of the tokens must be the brand's: one
+// product, one name, wherever it is read. Tokens that give the name must also
+// give the mark if the brand has one (and none if it hasn't), so that the
+// website shows the name as the app does.
 export const checkTokensMatchBrand = function(tokens, brand) {
     const extension = tokenExtension(tokens);
     if (extension.name !== undefined && extension.name !== brand.name) {
         fail('$extensions.' + EXTENSION + '.name', '"' + extension.name + '" is not the brand\'s name "' + brand.name + '"');
+    }
+    if (extension.name !== undefined || extension.mark !== undefined) {
+        const own = extension.mark === undefined ? null : extension.mark;
+        const brands = brand.mark === undefined ? null : brand.mark;
+        if (own !== brands) {
+            fail('$extensions.' + EXTENSION + '.mark', (own === null ? 'missing' : '"' + own + '"') + ', but the brand\'s mark is ' + (brands === null ? 'not set' : '"' + brands + '"'));
+        }
     }
     if (extension.logo !== undefined) {
         ['small', 'large'].forEach(function(key) {

@@ -1,11 +1,11 @@
 // Puts the product's brand (imports/product/brand.js) in the head of every
-// page, on the server: the title, the description and the brand's other
+// page, on the server: the title (the mark, if any, then the brand's title), the description and the brand's other
 // head tags (favicons...), then its design tokens (tokens.json: @font-face
 // rules and --omp-* variables, lib/tokens.js). The head's dynamic part comes
 // after the app's stylesheet, so the tokens override the defaults of
 // client/stylesheets/tokens.css. client/head.html has the rest of the head.
 import { WebAppInternals } from 'meteor/webapp';
-import { brand, tokens } from '../lib/product.js';
+import { brand, brandDisplay, tokens } from '../lib/product.js';
 import { tokensCss } from '../lib/tokens.js';
 
 const escape = function(text) {
@@ -22,7 +22,7 @@ const escape = function(text) {
 
 const brandHead = [
     '<meta name="description" content="' + escape(brand.description) + '">',
-    '<title>' + escape(brand.title) + '</title>'
+    '<title>' + escape(brandDisplay.pageTitle) + '</title>'
 ].concat(brand.headTags || [], tokens ? ['<style id="omp-tokens">\n' + tokensCss(tokens) + '\n</style>'] : []).join('\n');
 
 WebAppInternals.registerBoilerplateDataCallback('platform-brand', function(request, data) {

@@ -7,6 +7,7 @@
 // platform's loaders (lib/product.js, server/product.js, client/product.js)
 // then check that each file declared only its own keys.
 import { tokenVariables } from './tokens.js';
+import { markProblem } from './brand_mark.js';
 
 const DEFINITION = Symbol('product definition');
 
@@ -40,10 +41,15 @@ const checkKeys = function(where, object, allowed, required) {
 
 const checkBrand = function(brand) {
     if (!isObject(brand)) fail('brand', 'must be an object');
-    checkKeys('brand', brand, ['name', 'title', 'description', 'logo', 'headTags'], ['name', 'title', 'description']);
+    checkKeys('brand', brand, ['name', 'title', 'description', 'mark', 'logo', 'headTags'], ['name', 'title', 'description']);
     ['name', 'title', 'description'].forEach(function(key) {
         if (!isString(brand[key])) fail('brand', key + ' must be a string');
     });
+    // The mark, shown before the name and the title (lib/brand_mark.js)
+    if (brand.mark !== undefined) {
+        const problem = markProblem(brand.mark);
+        if (problem) fail('brand', 'mark ' + problem);
+    }
     if (brand.logo !== undefined) {
         if (!isObject(brand.logo)) fail('brand', 'logo must be an object { small, large }');
         checkKeys('brand.logo', brand.logo, ['small', 'large']);

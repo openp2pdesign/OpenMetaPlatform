@@ -13,7 +13,7 @@ Done on `platform-api` (platform 0.2):
 ## Still OpenMetaDesign's, in the platform (with a proposal each)
 
 - Done on `product-style` (platform 0.3): OMD's colours, fonts (now self-hosted in OMD's `public/fonts/`, no Google Fonts) and 14px base are in its `tokens.json`; the platform's CSS uses `--omp-*` variables, plain Bootstrap by default (`PRODUCT-STYLE.md`). Left in the platform's CSS, layout rather than look: the navbar brand's `max-height: 52px` (sized for OMD's square logo) and the Bootstrap 3 classes kept for `useraccounts`.
-- **Page title.** `÷÷÷Open Meta Design` (OMD's brand), a known leftover.
+- Done on `brand-mark`: the page title `÷÷÷Open Meta Design` is built by the platform from OMD's brand: its `mark` (`÷÷÷`) and `title`. Still the product's own: the ÷÷÷ drawn in OMD's SVG logos and written by its CSS (`.logoOMD::after`, on its home, help and about pages).
 - **Dockerfile and docker-compose** say OpenMetaDesign (container, image and project names): right for this app; the platform repo will need its own. Since branch `platform-compose`, `docker-compose.yml` holds only what any product's server needs (proxy, app, MongoDB, with only their variables required); LimeSurvey with MariaDB (`docker-compose.limesurvey.yml`) and Portainer (`docker-compose.portainer.yml`) are optional files, so the platform's compose file can start from the base one.
 - Done on `product-style`: `leaflet`, `node-geocoder`, `d3` (v7) moved from the platform's `package.json` to OMD's own (contract section 10).
 

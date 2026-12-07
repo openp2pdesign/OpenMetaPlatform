@@ -93,5 +93,6 @@ OpenMetaDesign was split into this platform and products (branches `platform-spl
 
 ## Known leftovers
 
-- A product's colours and fonts come from its `tokens.json` (`--omp-*` CSS variables, defaults in `client/stylesheets/tokens.css`: plain Bootstrap; `lib/tokens.js`, put in the head by `server/brand.js`). The platform's CSS uses only the variables: never put a product's value in it. OMD's page title is `÷÷÷Open Meta Design` (its `brand.js`).
+- A product's colours and fonts come from its `tokens.json` (`--omp-*` CSS variables, defaults in `client/stylesheets/tokens.css`: plain Bootstrap; `lib/tokens.js`, put in the head by `server/brand.js`). The platform's CSS uses only the variables: never put a product's value in it.
+- A brand's optional `mark` (OMD: `÷÷÷`) is written before the name and the title, joined with nothing in between (any spacing is in the mark): page title `mark + title` (OMD: `÷÷÷Open Meta Design`), navbar brand `mark + name` (the logo's alt text, or text without a logo), `{{brand.pageTitle}}` / `{{brand.displayName}}`. Plain text, at most 8 characters (`lib/brand_mark.js`); `tokens.json` must give the same mark when it gives the name.
 - (OMD) The `ActivityElements` collection is a copy of the elements embedded in the project's activities, kept in step by the activity methods. Documents written before `fix/data-bugs` may still have stale descriptions or `processId` (no rebuild script, by decision).

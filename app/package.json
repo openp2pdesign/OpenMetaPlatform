@@ -12,9 +12,10 @@
     "private": true,
     "scripts": {
         "start": "meteor run",
-        "postinstall": "node scripts/copy-vendor-css.js && node scripts/copy-product-public.js",
+        "postinstall": "node scripts/copy-vendor-css.js && node scripts/install-product-deps.js && node scripts/copy-product-public.js",
         "copy-css": "node scripts/copy-vendor-css.js",
-        "copy-product-public": "node scripts/copy-product-public.js"
+        "copy-product-public": "node scripts/copy-product-public.js",
+        "install-product-deps": "node scripts/install-product-deps.js"
     },
     "dependencies": {
         "@babel/runtime": "^7.29.17",
@@ -23,16 +24,13 @@
         "bcrypt": "^6.0.0",
         "bootstrap": "^5.3.9",
         "buffer": "^5.7.1",
-        "d3": "^7.9.0",
         "datatables.net-bs5": "^1.13.11",
         "deep-diff": "^0.3.8",
         "echarts": "^6.1.0",
         "highlight.js": "^10.7.3",
         "jquery": "^3.8.0",
-        "leaflet": "^1.9.4",
         "meteor-node-stubs": "^1.2.32",
         "moment": "^2.31.0",
-        "node-geocoder": "^4.4.1",
         "pnotify": "^3.2.0",
         "pretty-checkbox": "^3.0.3",
         "select2": "~4.0.13",

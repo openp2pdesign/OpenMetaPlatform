@@ -26,13 +26,18 @@
 # AGPL-3.0 (the two are served together); a product without one gets a warning.
 # The product's public/ folder, if any, is copied to app/public/product/ (served
 # at /product/...; app/scripts/copy-product-public.js, also run by
-# `meteor npm install` and the Dockerfile).
+# `meteor npm install` and the Dockerfile). If the product has a package.json,
+# its npm dependencies are installed in the slot from its package-lock.json
+# (app/scripts/install-product-deps.js, also run by `meteor npm install` and
+# the Dockerfile).
+# Run `meteor npm install` in app/ first (the platform's packages): the
+# product's peer dependencies are the platform's.
 # git ignores everything in the slot but its placeholder files (the root
 # .gitignore), so the product never shows in this repo's `git status`.
 # Stop `meteor run` first: Meteor rebuilds as soon as the slot changes.
 set -euo pipefail
 
-usage() { sed -n '2,32p' "$0" | sed 's/^# \{0,1\}//'; exit 2; }
+usage() { sed -n '2,38p' "$0" | sed 's/^# \{0,1\}//'; exit 2; }
 default_repo="https://github.com/openp2pdesign/OpenMetaTemplate.git"
 copy=0; force=0; src=""; ref=""
 while [ $# -gt 0 ]; do
@@ -63,8 +68,9 @@ placeholders=".gitkeep README-SLOT.md"
 is_placeholder() { case " $placeholders " in *" $1 "*) return 0 ;; esac; return 1; }
 # What is in the slot besides the placeholders
 slot_contents() { [ -d "$slot" ] || return 0; ls -A "$slot" | while read -r e; do is_placeholder "$e" || echo "$e"; done; }
-# A checksum of a folder's files (not .git, not .use-product, not the placeholders)
-checksum() { (cd "$1" && find . -type f ! -path './.git/*' ! -name .use-product ! -path ./.gitkeep ! -path ./README-SLOT.md | LC_ALL=C sort | while read -r f; do shasum "$f"; done | shasum | cut -d' ' -f1); }
+# A checksum of a folder's files (not .git, not node_modules, not .use-product,
+# not the placeholders)
+checksum() { (cd "$1" && find . -type f ! -path './.git/*' ! -path './node_modules/*' ! -name .use-product ! -path ./.gitkeep ! -path ./README-SLOT.md | LC_ALL=C sort | while read -r f; do shasum "$f"; done | shasum | cut -d' ' -f1); }
 
 platform="$(sed -n "s/^export const platformVersion = '\([^']*\)'.*/\1/p" "$api")"
 [ -n "$platform" ] || die "no platformVersion in $api"
@@ -122,7 +128,7 @@ if [ $is_url = 1 ] || { [ $copy = 0 ] && git -C "$src" rev-parse --show-toplevel
 else
   how="copied"
   mkdir "$tmp/product"
-  (cd "$src" && tar --exclude=./.git -cf - .) | (cd "$tmp/product" && tar -xf -)
+  (cd "$src" && tar --exclude=./.git --exclude=./node_modules -cf - .) | (cd "$tmp/product" && tar -xf -)
 fi
 
 p="$tmp/product"
@@ -149,19 +155,19 @@ fi
 if [ "$how" = copied ]; then
   printf 'source %s\nchecksum %s\n' "$src" "$(checksum "$p")" > "$p/.use-product"
 else
-  # The slot's placeholders are not the product's: keep them out of its git status
-  printf '/.gitkeep\n/README-SLOT.md\n' >> "$p/.git/info/exclude"
+  # The slot's placeholders are not the product's, nor are the npm packages
+  # installed there: keep them out of its git status
+  printf '/.gitkeep\n/README-SLOT.md\n/node_modules/\n' >> "$p/.git/info/exclude"
 fi
 mkdir -p "$slot"
 (shopt -s dotglob nullglob; mv "$p"/* "$slot"/)
 echo "use-product: $name $how into app/imports/product (platform $platform)"
-# The product's public files, served at /product/...
+# The product's npm dependencies (in the slot), and its public files, served at
+# /product/...
+(cd "$root/app" && node scripts/install-product-deps.js) || die "could not install the product's npm dependencies (the product is in the slot: fix it and run \`meteor npm run install-product-deps\` in app/)"
 (cd "$root/app" && node scripts/copy-product-public.js)
 if [ "$license" = "-" ]; then
   echo "use-product: warning: product.json has no \"license\": say which licence the product is under (it is served with the AGPL-3.0 platform, so it must be compatible with it; see docs/platform/PRODUCT-CONTRACT.md)"
 else
   echo "use-product: $name is under the licence $license (served together with the platform, AGPL-3.0)"
-fi
-if [ -f "$slot/package.json" ]; then
-  echo "use-product: the product has a package.json: its npm dependencies must also be in app/package.json (see docs/platform/PRODUCT-CONTRACT.md)"
 fi

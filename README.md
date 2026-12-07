@@ -41,7 +41,7 @@ Open [http://localhost:3000/](http://localhost:3000/) and sign up: the first acc
 
 It checks the product (its files, the platform version it is written for, its template prefix), reports its licence, and copies its `public/` folder to `app/public/product/` (served at `/product/...`). A cloned product keeps its own `.git` in the slot, so you can work on it there and push it from there: git ignores everything in the slot except its placeholder files, so the product never shows in the platform's `git status`.
 
-If the app was already installed, run `bin/use-product` with `meteor run` stopped: Meteor rebuilds as soon as the slot changes. The product's npm dependencies must also be in `app/package.json` (see the contract).
+If the app was already installed, run `bin/use-product` with `meteor run` stopped: Meteor rebuilds as soon as the slot changes. If the product has npm dependencies of its own (its `package.json` and lockfile), `bin/use-product` and `meteor npm install` install them in the slot (see the contract).
 
 If `app/packages/simple-chat` is empty (a clone without `--recurse-submodules`): `git submodule update --init`.
 
@@ -84,15 +84,15 @@ Start from [OpenMetaTemplate](https://github.com/openp2pdesign/OpenMetaTemplate)
 
 A product is a folder (not a Meteor package) with:
 
-- `product.json`: `name`, `title`, `description`, `version`, `platform` (the platform API version it is written for: this is platform `0.2`), `prefix` (every template's name starts with it) and `license`;
+- `product.json`: `name`, `title`, `description`, `version`, `platform` (the platform API version it is written for: this is platform `0.3`), `prefix` (every template's name starts with it) and `license`;
 - three entry files, `both.js`, `server.js` and `client.js`, each ending with `export default defineProduct({...})`: its project fields, collections, methods and publications, the project page's tabs and visualization, its brand;
-- optionally `i18n/` (its texts), `public/` (served at `/product/...`), and anything else (a `README.md`, a `LICENSE`).
+- optionally `tokens.json`, its design tokens (colours, fonts and their files, display name and logos, in the W3C Design Tokens format; without it the platform looks like plain Bootstrap), `package.json` and `package-lock.json` (its own npm packages, installed in the slot; the platform's are peer dependencies), `i18n/` (its texts), `public/` (served at `/product/...`), and anything else (a `README.md`, a `LICENSE`).
 
 Product code reaches the platform only through `app/imports/platform/api.js`, and changes a project only with `editProject` (which checks who may edit it and records the version).
 
 ## Documentation
 
-- [docs/platform/PRODUCT-CONTRACT.md](docs/platform/PRODUCT-CONTRACT.md): what a product must provide, and what the platform gives it (platform 0.2).
+- [docs/platform/PRODUCT-CONTRACT.md](docs/platform/PRODUCT-CONTRACT.md): what a product must provide, and what the platform gives it (platform 0.3).
 - [docs/platform/TODO.md](docs/platform/TODO.md): what is left.
 - [docs/platform/BOUNDARY-MAP.md](docs/platform/BOUNDARY-MAP.md): how the platform was cut out of OpenMetaDesign.
 - [app/imports/product/README-SLOT.md](app/imports/product/README-SLOT.md): the slot.

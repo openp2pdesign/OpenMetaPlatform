@@ -12,7 +12,7 @@ pre {
 
 /* SVG: the field buttons, and the product's visualizations */
 svg {
-  font-family: "Fira Sans", sans-serif;
+  font-family: var(--omp-font-body);
 }
 
 /* UI Button */
@@ -22,19 +22,19 @@ svg {
   -moz-transition: all 0.5s ease-in-out;
   -ms-transition: all 0.5s ease-in-out;
   -o-transition: all 0.5s ease-in-out;
-  fill: #f57f2a;
+  fill: var(--omp-color-accent);
 }
 
 .svg-button:hover {
-  fill: #ee471a;
+  fill: var(--omp-color-accent-hover);
 }
 
 .svg-button text, .button-tooltip text {
-  fill: #fff;
+  fill: var(--omp-color-on-accent);
 }
 
 .tooltip {
-  font-family: "Fira Sans", sans-serif;
+  font-family: var(--omp-font-body);
 }
 
 .html-edit-button {
@@ -47,18 +47,18 @@ span.html-edit-button {
 }
 
 .viz .nav-tabs i {
-  color: #fff;
+  color: var(--omp-color-on-accent);
 }
 
 .viz .icon-background {
-  color: #f57f2a !important;
+  color: var(--omp-color-accent) !important;
 }
 
 .icon-legend-edits {
-  color: #6aedc7 !important;
+  color: var(--omp-color-chart-1) !important;
 }
 
 .icon-legend-comments {
-  color: #39c2c9 !important;
+  color: var(--omp-color-chart-2) !important;
 }
 

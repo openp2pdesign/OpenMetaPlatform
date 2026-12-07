@@ -1,4 +1,5 @@
 node_modules
+imports/product/node_modules
 .meteor/local
 packages/*/.npm
 Dockerfile

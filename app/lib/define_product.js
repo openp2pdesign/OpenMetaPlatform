@@ -6,6 +6,8 @@
 // of the wrong type throws, instead of a default silently taking over. The
 // platform's loaders (lib/product.js, server/product.js, client/product.js)
 // then check that each file declared only its own keys.
+import { tokenVariables } from './tokens.js';
+
 const DEFINITION = Symbol('product definition');
 
 const isObject = value => value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -117,6 +119,8 @@ export const PRODUCT_KEYS = {
     brand: { side: 'both', check: checkBrand },
     projectFields: { side: 'both', check: value => isObject(value) || fail('projectFields', 'must be an object of SimpleSchema fields') },
     settingsFields: { side: 'both', check: checkSettingsFields },
+    // Its design tokens (its tokens.json; lib/tokens.js), optional
+    tokens: { side: 'both', check: tokenVariables },
     // server.js
     initialProject: { side: 'server', check: value => isFunction(value) || fail('initialProject', 'must be a function') },
     editableProjectFields: { side: 'server', check: value => isArrayOf(isString)(value) || fail('editableProjectFields', 'must be an array of field names') },

@@ -1,0 +1,24 @@
+cff-version: 1.2.0
+message: "If you use OpenMetaPlatform, please cite it as below. It was extracted from OpenMetaDesign, which has its own DOI (see references)."
+type: software
+title: "OpenMetaPlatform"
+abstract: "A Meteor platform for collaborative project apps: accounts and roles, projects, permissions, discussions, version history and statistics, chat and layout, with one product (an app's own project model, pages and brand) in its product slot."
+authors:
+  - family-names: "Menichinelli"
+    given-names: "Massimo"
+version: "0.2.0"
+license: AGPL-3.0
+repository-code: "https://github.com/openp2pdesign/OpenMetaPlatform"
+keywords:
+  - meteor
+  - collaborative design
+  - platform
+references:
+  - type: software
+    title: "OpenMetaDesign"
+    authors:
+      - family-names: "Menichinelli"
+        given-names: "Massimo"
+    doi: "10.5281/zenodo.2530359"
+    repository-code: "https://github.com/openp2pdesign/OpenMetaDesign"
+    license: AGPL-3.0

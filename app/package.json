@@ -1,5 +1,14 @@
 {
-    "name": "app",
+    "name": "openmetaplatform",
+    "version": "0.2.0",
+    "description": "OpenMetaPlatform: a Meteor platform for collaborative project apps (accounts, roles, projects, discussions, versions, chat), with one product in imports/product/.",
+    "license": "AGPL-3.0",
+    "homepage": "https://github.com/openp2pdesign/OpenMetaPlatform",
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/openp2pdesign/OpenMetaPlatform.git"
+    },
+    "author": "Massimo Menichinelli (openp2pdesign)",
     "private": true,
     "scripts": {
         "start": "meteor run",

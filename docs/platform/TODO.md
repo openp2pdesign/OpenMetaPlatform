@@ -42,5 +42,6 @@ Not OMD's, although a grep finds them: `ProjectActivityViz` (the platform's char
 
 ## Then
 
-- Cut `OpenMetaPlatform` from this repo: the platform files plus `imports/platform/`, with `imports/product/` coming from each product's repo (`bin/use-product`, or a git submodule at that path), and `test-scripts` split into platform checks (`routes.js`, `security.js`, `permissions.js`, `chat-trace.js`, `settings.js`, `assets.js` already run against any product) and product checks (OMD's: `methods-trace.js`, `delete-activity.js`, `activity-elements.js`, `discussion-attach.js`, ...; the template's: `notes.js`).
-- Publish `../OpenMetaTemplate` as the OpenMetaTemplate repo on GitHub (not done: local repo only).
+- Done, on branch `platform-slot` of this repo (OpenMetaPlatform, cut from OpenMetaDesign with its history) and branch `product-only` of OpenMetaDesign (the product moved to the repo root): the slot `app/imports/product/` ships empty (`.gitkeep`, `README-SLOT.md`; git ignores the rest), `bin/use-product` takes `--ref` and defaults to OpenMetaTemplate (`PRODUCT_REPO`, `PRODUCT_REF`), and so does the Docker build.
+- Split `test-scripts` into platform checks (`routes.js`, `security.js`, `permissions.js`, `chat-trace.js`, `settings.js`, `assets.js` already run against any product) and product checks (OMD's: `methods-trace.js`, `delete-activity.js`, `activity-elements.js`, `discussion-attach.js`, ...; the template's: `notes.js`), and put them in git.
+- A product's npm dependencies (OMD's `d3`, `d3-fetch`, `leaflet`, `node-geocoder`) still live in the platform's `app/package.json`: npm workspaces, or a product `package.json` merged at install time, would let the platform drop them.

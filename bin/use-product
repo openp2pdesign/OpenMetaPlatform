@@ -1,18 +1,23 @@
 #!/usr/bin/env bash
 # Puts a product in the platform's product slot, app/imports/product/.
 #
-#   bin/use-product [--copy] [--force] <product>
+#   bin/use-product [--copy] [--force] [--ref <ref>] [<product>]
 #
 # <product> is a git URL, or the path of a product folder (a git repo or not).
+# Without it: $PRODUCT_REPO, or else the default product, OpenMetaTemplate
+# (https://github.com/openp2pdesign/OpenMetaTemplate.git), at $PRODUCT_REF, or
+# else main.
 # - A git URL, or a local git repo: cloned into the slot (git clone), so you
-#   can work on the product there and push it from there.
+#   can work on the product there and push it from there. --ref <ref> checks
+#   out a branch, tag or commit (default: the repo's default branch).
 # - A folder that is not a git repo, or any folder with --copy: copied (without
 #   its .git).
-# The slot must be empty, or --force replaces it. --force refuses if the slot
-# has changes that are not saved anywhere: a product repo in the slot with
-# uncommitted or unpushed work, a copied product edited since it was copied
-# (the .use-product file records its checksum), or uncommitted changes to the
-# files git tracks in this repo (OpenMetaDesign's product is tracked here).
+# The slot must be empty (only its placeholder files, .gitkeep and
+# README-SLOT.md, which stay), or --force replaces the product in it. --force
+# refuses if the slot has changes that are not saved anywhere: a product repo
+# in the slot with uncommitted or unpushed work, a copied product edited since
+# it was copied (the .use-product file records its checksum), or files that
+# bin/use-product didn't put there.
 # The product must have product.json, both.js, server.js and client.js;
 # product.json's "platform" must be this platform's version (platformVersion in
 # app/imports/platform/api.js), and every template the product defines must
@@ -22,32 +27,44 @@
 # The product's public/ folder, if any, is copied to app/public/product/ (served
 # at /product/...; app/scripts/copy-product-public.js, also run by
 # `meteor npm install` and the Dockerfile).
-#
-# To get OpenMetaDesign's product back, in this repo:
-#   rm -rf app/imports/product && git checkout -- app/imports/product
-#   (cd app && meteor npm run copy-product-public)
+# git ignores everything in the slot but its placeholder files (the root
+# .gitignore), so the product never shows in this repo's `git status`.
 # Stop `meteor run` first: Meteor rebuilds as soon as the slot changes.
 set -euo pipefail
 
-usage() { sed -n '2,29p' "$0" | sed 's/^# \{0,1\}//'; exit 2; }
-copy=0; force=0; src=""
-for arg in "$@"; do
-  case "$arg" in
+usage() { sed -n '2,32p' "$0" | sed 's/^# \{0,1\}//'; exit 2; }
+default_repo="https://github.com/openp2pdesign/OpenMetaTemplate.git"
+copy=0; force=0; src=""; ref=""
+while [ $# -gt 0 ]; do
+  case "$1" in
     --copy) copy=1 ;;
     --force) force=1 ;;
+    --ref) [ $# -ge 2 ] || usage; ref="$2"; shift ;;
+    --ref=*) ref="${1#--ref=}" ;;
     -h|--help) usage ;;
-    -*) echo "use-product: unknown option $arg" >&2; usage ;;
-    *) [ -z "$src" ] || usage; src="$arg" ;;
+    -*) echo "use-product: unknown option $1" >&2; usage ;;
+    *) [ -z "$src" ] || usage; src="$1" ;;
   esac
+  shift
 done
-[ -n "$src" ] || usage
+if [ -z "$src" ]; then
+  src="${PRODUCT_REPO:-$default_repo}"
+  [ -n "$ref" ] || ref="${PRODUCT_REF:-main}"
+  echo "use-product: no product given: using $src at $ref (set PRODUCT_REPO and PRODUCT_REF, or give a product)"
+fi
 
 root="$(cd "$(dirname "$0")/.." && pwd)"
 slot="$root/app/imports/product"
 api="$root/app/imports/platform/api.js"
 die() { echo "use-product: $*" >&2; exit 1; }
-# A checksum of a folder's files (not .git, not .use-product)
-checksum() { (cd "$1" && find . -type f ! -path './.git/*' ! -name .use-product | LC_ALL=C sort | while read -r f; do shasum "$f"; done | shasum | cut -d' ' -f1); }
+# The slot's own files, which belong to the platform and stay when a product
+# comes or goes
+placeholders=".gitkeep README-SLOT.md"
+is_placeholder() { case " $placeholders " in *" $1 "*) return 0 ;; esac; return 1; }
+# What is in the slot besides the placeholders
+slot_contents() { [ -d "$slot" ] || return 0; ls -A "$slot" | while read -r e; do is_placeholder "$e" || echo "$e"; done; }
+# A checksum of a folder's files (not .git, not .use-product, not the placeholders)
+checksum() { (cd "$1" && find . -type f ! -path './.git/*' ! -name .use-product ! -path ./.gitkeep ! -path ./README-SLOT.md | LC_ALL=C sort | while read -r f; do shasum "$f"; done | shasum | cut -d' ' -f1); }
 
 platform="$(sed -n "s/^export const platformVersion = '\([^']*\)'.*/\1/p" "$api")"
 [ -n "$platform" ] || die "no platformVersion in $api"
@@ -61,25 +78,32 @@ case "$src" in
      case "$src/" in "$slot/"*) die "the product is already in the slot" ;; esac ;;
 esac
 if [ $is_url = 1 ] && [ $copy = 1 ]; then die "--copy needs a local folder"; fi
+if [ -n "$ref" ] && [ $copy = 1 ]; then die "--ref needs a git repo, not --copy"; fi
 
-# The slot: empty, or replaced with --force when nothing in it would be lost
-# (removed only once the new product has passed its checks)
+# The slot: empty (but for its placeholders), or replaced with --force when
+# nothing in it would be lost (removed only once the new product has passed
+# its checks)
 replace=0
-if [ -e "$slot" ] && [ -n "$(ls -A "$slot")" ]; then
-  [ $force = 1 ] || die "the slot app/imports/product is not empty: use --force to replace it"
+if [ -n "$(slot_contents)" ]; then
+  [ $force = 1 ] || die "the slot app/imports/product already holds a product: use --force to replace it"
   if [ -d "$slot/.git" ]; then
     [ -z "$(git -C "$slot" status --porcelain)" ] || die "the product in the slot has uncommitted changes"
-    if git -C "$slot" rev-parse -q --verify '@{upstream}' > /dev/null; then
-      [ -z "$(git -C "$slot" log --oneline '@{upstream}..')" ] || die "the product in the slot has commits that are not pushed"
+    if git -C "$slot" symbolic-ref -q HEAD > /dev/null; then
+      if git -C "$slot" rev-parse -q --verify '@{upstream}' > /dev/null; then
+        [ -z "$(git -C "$slot" log --oneline '@{upstream}..')" ] || die "the product in the slot has commits that are not pushed"
+      else
+        die "the product in the slot is a git repo whose branch has no upstream: push it, or move it out of the slot"
+      fi
     else
-      die "the product in the slot is a git repo whose branch has no upstream: push it, or move it out of the slot"
+      # A tag or commit checked out (--ref): it must be on a remote branch or tagged
+      [ -n "$(git -C "$slot" branch -r --contains HEAD 2>/dev/null)$(git -C "$slot" tag --points-at HEAD)" ] || \
+        die "the product in the slot has a commit checked out that is on no remote branch and no tag: save it first"
     fi
   elif [ -f "$slot/.use-product" ]; then
     [ "$(sed -n 's/^checksum //p' "$slot/.use-product")" = "$(checksum "$slot")" ] || \
       die "the product in the slot was changed since it was copied there: save it elsewhere first"
   else
-    [ -z "$(git -C "$root" status --porcelain -- app/imports/product)" ] || \
-      die "app/imports/product has uncommitted changes in this repo (git status app/imports/product)"
+    die "the slot holds files that bin/use-product didn't put there ($(slot_contents | tr '\n' ' ')): move them out first"
   fi
   replace=1
 fi
@@ -90,7 +114,11 @@ trap 'rm -rf "$tmp"' EXIT
 # Fetch it into a temporary folder first, check it, then move it in
 if [ $is_url = 1 ] || { [ $copy = 0 ] && git -C "$src" rev-parse --show-toplevel > /dev/null 2>&1 && [ "$(git -C "$src" rev-parse --show-toplevel)" = "$src" ]; }; then
   how="cloned"
-  git clone -q "$src" "$tmp/product"
+  git clone -q "$src" "$tmp/product" || die "could not clone $src"
+  if [ -n "$ref" ]; then
+    git -C "$tmp/product" checkout -q "$ref" 2> /dev/null || die "$src has no branch, tag or commit $ref"
+    how="cloned ($ref)"
+  fi
 else
   how="copied"
   mkdir "$tmp/product"
@@ -111,13 +139,21 @@ read -r name wants prefix license < <(node -e '
 # namespace with the platform's)
 bad="$(cd "$p" && grep -rhoE '<template name="[^"]+"' --include='*.html' . | sed 's/.*name="//; s/"$//' | grep -v "^$prefix" || true)"
 [ -z "$bad" ] || die "templates without the prefix $prefix (product.json): $(echo $bad)"
+for f in $placeholders; do
+  [ ! -e "$p/$f" ] || die "the product has a file $f at its root: that name belongs to the platform's slot, rename it"
+done
 
-[ $replace = 0 ] || rm -rf "$slot"
+if [ $replace = 1 ]; then
+  slot_contents | while read -r e; do rm -rf "${slot:?}/$e"; done
+fi
 if [ "$how" = copied ]; then
   printf 'source %s\nchecksum %s\n' "$src" "$(checksum "$p")" > "$p/.use-product"
+else
+  # The slot's placeholders are not the product's: keep them out of its git status
+  printf '/.gitkeep\n/README-SLOT.md\n' >> "$p/.git/info/exclude"
 fi
-mkdir -p "$(dirname "$slot")"
-mv "$p" "$slot"
+mkdir -p "$slot"
+(shopt -s dotglob nullglob; mv "$p"/* "$slot"/)
 echo "use-product: $name $how into app/imports/product (platform $platform)"
 # The product's public files, served at /product/...
 (cd "$root/app" && node scripts/copy-product-public.js)
@@ -128,7 +164,4 @@ else
 fi
 if [ -f "$slot/package.json" ]; then
   echo "use-product: the product has a package.json: its npm dependencies must also be in app/package.json (see docs/platform/PRODUCT-CONTRACT.md)"
-fi
-if git -C "$root" ls-files --error-unmatch app/imports/product > /dev/null 2>&1; then
-  echo "use-product: this repo tracks app/imports/product (OpenMetaDesign's product): don't commit the slot's changes"
 fi

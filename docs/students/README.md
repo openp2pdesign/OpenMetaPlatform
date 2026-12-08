@@ -54,7 +54,7 @@ When you have an empty repo of your own (on GitHub, GitLab, your university's se
 Edit these files in `my-product/` (the template's [README](https://github.com/openp2pdesign/OpenMetaTemplate#make-it-yours) explains each one):
 
 - `product.json`: `name` (lowercase, no spaces, e.g. `mytool`), `title` (e.g. `My Tool`), `description`, `version` (start at `0.1.0`).
-- `brand.js`: the same `name`, `title` and `description`. Replace the example `mark` (`'◆ '`) with your own, or delete that line.
+- `brand.js`: the same `name`, `title` and `description`. Replace the example `mark` (`'□ '`) with your own, or delete that line.
 - `public/logo-small.svg` and `public/logo-large.svg`: the navbar logo and the favicon. They are images of the template's name ("OT", "OpenMetaTemplate"): draw your own (or edit the text in the SVG files). `brand.js`'s `headTags` has the browser's theme colour.
 - `LICENSE` and `product.json`'s `license`: see the licence section of [PROTOCOL.md](PROTOCOL.md#licence).
 

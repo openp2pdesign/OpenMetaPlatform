@@ -44,7 +44,7 @@ The template has each of these in its smallest form. Grow it one step at a time,
    - *Pure logic*: functions that take data and return data (a layout, a score, a parser, a validation). They move over.
    - *Drawing*: D3 or SVG code that turns data into a picture. It moves over, with a new frame around it.
    - *Everything else*: state, storage, users, routing, the UI framework, fetch calls. It is replaced.
-2. **Write the data model** (brief section 5) as `projectFields` or collections. Load the product, create a project, look at the JSON tab.
+2. **Write the data model** (brief section 5) as `projectFields` or collections. Few, small elements can live in the project document, with no collection, no publication and fewer hooks; many, large or often-edited ones belong in collections ([contract, section 3](../platform/PRODUCT-CONTRACT.md#3-the-project), "A product's data in the project document only"). Load the product, create a project, look at the JSON tab.
 3. **Write one method per edit action** (brief section 3), each with `editProject`. Try each from the browser console (`Meteor.call('mytAddItem', projectId, {...})`) and watch the Versions tab.
 4. **Draw**: the main view, then the tabs. Read the data with `currentProject()` (or your collections), never from a variable the template filled once.
 5. **Edit from the UI**: buttons and modals that call the methods.
@@ -118,7 +118,9 @@ Template.MytView.onRendered(function() {
 - Select inside the template (`this.find`, `this.$`), never `d3.select('body')` or a global id: the page has other things on it.
 - Clicks on the drawing call methods (`Meteor.call`), they never change the data in place. The change comes back through `currentProject()` and the autorun redraws.
 - `autorun`s stop by themselves with the template; stop your own timers and window listeners in `onDestroyed`.
-- Prefix the CSS classes (`myt-`), and size your own container in your CSS.
+- Prefix the CSS classes (`myt-`), and give your container a height in your CSS: the platform fixes none, so a drawing sized from `clientHeight` gets 0 ([contract, section 4](../platform/PRODUCT-CONTRACT.md#4-client-clientjs)).
+- Saving what is not content (node positions after a drag, a zoom) with `editProject` makes a version per drag. Use `requireProjectEditor` and then `updateProjectAsync`: no version ([contract, section 8](../platform/PRODUCT-CONTRACT.md#8-platform-api-importsplatformapijs)).
+- A discussion on one of your elements: the platform's chat and its `DiscussModal` ([contract, section 3](../platform/PRODUCT-CONTRACT.md#discussions-on-the-products-elements)).
 
 ## What does not move over
 
@@ -140,4 +142,7 @@ Template.MytView.onRendered(function() {
 - Changing a file in `public/` and not seeing it: `meteor npm run copy-product-public`.
 - A second copy of a library the platform has (`jquery`, `moment`) in your `package.json`: declare it as a peer dependency.
 - A text written in a template instead of an i18n key.
+- A required string that users may leave blank, inside an array's elements: the whole save fails. Blank strings are removed, also in arrays (an array of strings loses its blank items, and the positions shift): make such strings optional ([contract, section 3](../platform/PRODUCT-CONTRACT.md#3-the-project)).
+- Element ids with a `-` (`item-1`): their discussions get mixed up. Use `Random.id()`.
+- A mark the product's font can't draw: `bin/check-product` checks the characters, not the font. Look at it in the browser.
 - Editing the platform's files to make your product work. Ask instead.

@@ -51,7 +51,22 @@ export default defineProduct({
 
 - Make the product's fields optional, or give them in `initialProject()`.
 - collection2 cleans every write: empty strings are removed (`removeEmptyStrings`) and strings trimmed. A field set to `''` is not stored; `$set: { notes: '' }` removes it. The template's notes are absent on a new project, and saving blank notes clears them.
+- The same holds **inside arrays and embedded objects**. A blank string (`''`, or only spaces) in an optional field of an array's element is removed from that element; a blank element of an array of strings is removed from the array (`['t', '', ' ']` is stored as `['t']`: the positions after it shift); a blank string in a *required* field fails the whole write (`Meteor.Error` 400, `Label is required (items.0.label) in projects updateAsync`), and nothing is stored. So **make every string that a user may leave blank optional**, also inside arrays, and don't rely on the positions in an array of strings.
 - Change a project only through `editProject` (section 8): it checks the user, writes and records the version.
+
+**A product's data in the project document only.** A product may keep all its data in the project document (`projectFields`, arrays of embedded elements included), with no collection of its own: the template does (its notes). Then it needs no publication (the platform's `projects` publication sends the whole project document to the users who can read it), no `removeProjectData` (the data goes with the project) and no `discussionAdded`. Every edit's version holds the diff of the whole document, the product's fields included. Two limits:
+- A MongoDB document is at most 16 MB, and the project document also holds its whole version history (`versions`, one diff per edit). Elements that are many, large or edited very often belong in collections (OpenMetaDesign's flows and contradictions).
+- Every reader receives the whole document on every change, versions included.
+
+`discussionTarget` (below) then looks the element up in the project document. Without it, a discussion on the element `a` is listed as `A` (the element's id with a capital first letter, the field editor's rule) with the icon `fa fa-book`:
+
+```js
+discussionTarget: async function(attachedTo, projectId) {
+    const project = await Projects.findOneAsync({ _id: projectId, 'items.id': attachedTo }, { fields: { items: 1 } });
+    const item = project && project.items.find(i => i.id === attachedTo);
+    return item ? { description: item.label, icon: 'fa fa-circle' } : undefined;
+}
+```
 
 Server hooks, all optional (`server/product.js` gives a default for each one the product leaves out):
 
@@ -64,6 +79,22 @@ Server hooks, all optional (`server/product.js` gives a default for each one the
 | `async discussionAdded(projectId, elementId, discussionId, writeOptions)` | `updateDiscussion`, when the discussion already existed: records it in the product's element (select by `_id` *and* `projectId`) | nothing |
 
 The template uses none of them (`export default defineProduct({})`). OpenMetaDesign uses all five.
+
+### Discussions on the product's elements
+
+A discussion is a chat room named `<projectId>-<elementId>`: the platform's field editor uses `<projectId>-title`, `<projectId>-description`..., OpenMetaDesign `<projectId>-<activity's id>`. The project's readers read it, its editors post in it (`server/chat.js`). Each message is saved by the platform's `updateDiscussion` method (the chat calls it), in a `Discussions` document (`roomId`, `projectId`, `attachedTo`, `attachedToDescription`, `icon`, `comments`, `numberOfComments`) that the Discussions tab lists. A comment makes no version; it counts in the comments statistics.
+
+To give one of the product's elements a discussion, on the client:
+
+```js
+import { Session } from 'meteor/session';
+Session.set('discussionToShow', currentProjectId() + '-' + elementId);
+Modal.show('DiscussModal');    // a modal with the chat; or {{> Discuss}} inside the product's own modal or tab
+```
+
+- `Discuss` (the chat window of the room in `Session.get('discussionToShow')`) and `DiscussModal` (a modal around it) are the platform's templates. They and the `discussionToShow` key are **not part of the API** (`api.js`): OpenMetaDesign and the field editor use them, and a change to them will be named in the changelog.
+- **The element's id must not contain `-`**: the platform cuts the room's name at each `-`, so the element `item-1` would get the discussion of `item`. Meteor's ids (`Random.id()`) have none.
+- The hooks: `discussionTarget` gives the description and the icon when the discussion is created (its first comment); `discussionAdded` is called, and the discussion added to the project's `discussions`, only from its second comment on (a known bug, kept: `TODO.md`).
 
 ## 4. Client (`client.js`)
 
@@ -82,6 +113,7 @@ export default defineProduct({
 
 Everything is optional (`client/product.js` fills in the defaults); `projectPage` and each tab are checked for unknown keys too.
 - **Tabs.** Shown with the platform's own tabs, Discussions (30), JSON (60) and Versions (70), sorted by `order`. `title` is an **i18n key** (the tab's tooltip): the platform's are `tab_discussions`, `tab_json`, `tab_versions`.
+- **The visualization** (`projectPage.visualization`) is drawn in a full-width row (`col-12`, inside the page's Bootstrap `.container`), between the edits chart and the tabs. **The platform fixes no height**: the row is as tall as the template's content. A drawing that sizes itself from its container (`clientHeight`) gets 0 unless the product's CSS gives the container a height (OpenMetaDesign: `height: 1200px`), or the SVG a `viewBox`. The platform's CSS sets the font of every `svg` (`--omp-font-body`).
 - **Pages.** `pages.home` replaces the whole home page. `pages.help` replaces the help page. Without them, the platform shows a generic home (the brand's title and description, and a sign-in button) and a generic help page.
 - **Project fields.** The project page draws the edit buttons of the project's fields itself: every `<span class="html-edit-button" id="html-edit-button-<field>">` in the page, the product's included. A click opens the platform's field editor (`EditHtml`), which also has the field's discussion.
 - **Template names** share one namespace with the platform's and with each other: each must start with the product's `prefix` (`product.json`). The client checks it at startup, with the templates registered while the product's `client.js` loads (`imports/platform/template_names.js`); `bin/use-product` checks the `<template name="...">` of the product's `.html` files. Give CSS classes the same prefix in lowercase (`tpl-...`, `omd-...`: not checked).
@@ -107,6 +139,7 @@ The **mark** is a short string shown before the product's name: OpenMetaDesign's
 - Any spacing is the product's, written in its mark: `÷÷÷` is attached to the name, while the template's example mark `◆ ` ends with the space it wants. So the mark reads the same wherever it is used (the app, the project website).
 - Plain text, checked at startup (`lib/brand_mark.js`): at most 8 characters; no markup or entity characters (`<`, `>`, `&`, quotes, backticks), control or invisible formatting characters, line breaks, tabs or double spaces; it must not start with a space; an empty string is refused (leave the key out instead).
 - A logo drawn as an image (OpenMetaDesign's SVGs) carries its own picture of the mark: the platform doesn't add text next to it.
+- **The check limits the characters, not the fonts.** The platform doesn't know which characters the product's fonts (`font.body`, `font.display`, or the browser's default without tokens) can draw: a mark such as `÷÷÷` or `◆` that the font lacks is drawn in a fallback font, or as an empty box. Check it in the browser; with self-hosted fonts split by `unicodeRange`, check that a subset covers the mark. `bin/check-product` notes a mark with characters outside ASCII.
 
 ### Design tokens (`tokens.json`)
 
@@ -180,7 +213,7 @@ The product imports platform code only from here. The **bold** names are the one
 | server | **`editProject(userId, projectId, change, options)`** | see below |
 | server | `requireProjectEditor(userId, projectId)`, `requireProjectReader(userId, projectId)`, `requireLoggedIn(userId)`, `requireProjectOwnerOrAdmin(userId, projectId)`, `canEditProject(userId, projectId)`, `canReadProject(userId, projectId)` | the permission rules: the `require...` ones throw `Meteor.Error('not-authorized')` |
 | server | `publishProjectDocuments(sub, projectId => [cursors])` | a publication of what belongs to projects: only the projects the user can read, following changes of access (see "Reading" below) |
-| server | `updateProjectAsync`, `saveProjectChange` | the two halves of `editProject`, for special cases |
+| server | `updateProjectAsync`, `saveProjectChange` | the two halves of `editProject`, for special cases (below) |
 | server | `autoValueContext(userId)` | write options for the product's own collections' autoValues |
 | server | `publishProjectAutocomplete(sub, collection, selector, options, field, fields, projectField)` | an autocomplete search among the documents of the projects the user can read |
 | server | `autocompleteCursor` | an autocomplete search on any collection (not limited to readable projects: don't use it for project documents) |
@@ -215,6 +248,21 @@ Meteor.publish('flows', function() {
 ```
 
 The client receives the same documents and fields as from a plain cursor, for the projects it may read. A method that returns a project's data calls `requireProjectReader` first; a method that looks a document up by an id the client sends selects it by `_id` *and* `projectId` (OpenMetaDesign's `contradictionLevel`, `discussionTarget`). The template has no publication of its own (its notes are a field of the project).
+
+**`updateProjectAsync(userId, selector, modifier, options)`** writes the project and nothing else: it is `Projects.updateAsync` with the username of `userId` for the schema's autoValues. **No permission check, no version, no `users[]`, no edit statistics.** Like every update of a project, it sets `lastUpdatedAt`, `lastUpdatedBy` (the username of `userId`) and `lastUpdatedByID`, which comes from the method's `this.userId`: outside a method (a startup script, `meteor shell`) it fails with `Last updated by ID is required`. It returns the number of projects changed. Put `_id: projectId` in the selector yourself.
+
+Use it, instead of `editProject`, for a change that is not an edit of the project's content, so that it doesn't fill the history: the positions of nodes after a drag, a saved zoom. Check the user first:
+
+```js
+'mytSavePositions': async function(projectId, positions) {
+    check(projectId, String);
+    check(positions, [{ id: String, x: Number, y: Number }]);
+    await requireProjectEditor(this.userId, projectId);
+    await updateProjectAsync(this.userId, { _id: projectId }, { $set: { positions: positions } });
+}
+```
+
+Such a change shows in no version: the next edit's diff starts from the project as it is then, positions included. "Last updated at" on the project page does change. `saveProjectChange` is the other half (version, `users[]`, statistics), for a write that `editProject` can't express; every method of OpenMetaDesign and the template goes through `editProject`.
 
 With a modifier object, `options` may also have `selector` (e.g. `{ 'processes.id': processId }` for a positional `$`) and `updateOptions`. `editProject` returns what the function returns. OpenMetaDesign's twelve methods and the platform's `editProjectField` use it.
 

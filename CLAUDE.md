@@ -70,7 +70,9 @@ Checked on the server in every method, first, with `this.userId` (`app/server/li
 
 ## Testing
 
-The repo has no automated tests. Regression scripts live **outside** the repos, in `../test-scripts` (Playwright and raw DDP; see its `README.md`; not in git). Run the app first, with the dev user described there. `env.js` there says where things are: `BASE` (the app's URL), `APP` (default `../OpenMetaPlatform/app`) and `PRODUCT_DIR` (default `$APP/imports/product`). Most scripts expect OMD in the slot; `routes.js`, `security.js`, `permissions.js`, `chat-trace.js`, `settings.js` and `assets.js` run with any product, `notes.js` with the template.
+In this repo, `bin/check-product` (no app needed) runs the platform's startup checks on the product in the slot (`app/scripts/check-product.js`, with Meteor's Node; the product's Meteor and npm imports, templates and side-effect-only modules are replaced by stand-ins), then the product's own `tests/**/*.test.js` with `node --test`.
+
+The repo has no other automated tests. Regression scripts live **outside** the repos, in `../test-scripts` (Playwright and raw DDP; see its `README.md`; not in git). Run the app first, with the dev user described there. `env.js` there says where things are: `BASE` (the app's URL), `APP` (default `../OpenMetaPlatform/app`) and `PRODUCT_DIR` (default `$APP/imports/product`). Most scripts expect OMD in the slot; `routes.js`, `security.js`, `permissions.js`, `chat-trace.js`, `settings.js` and `assets.js` run with any product, `notes.js` with the template.
 
 - `checklist.js`: the regression checklist of the UI.
 - `methods-trace.js <out.json>`: calls every project method on a fresh project and dumps the resulting documents. Run it before and after any change to `server/methods.js` and diff the two dumps.
@@ -78,7 +80,6 @@ The repo has no automated tests. Regression scripts live **outside** the repos, 
 - `permissions.js`: the permission rules above, as owner, invited, not invited, admin and anonymous users.
 - `settings.js`: who receives which settings field, `updateSettings`, the Admin page form, OMD's geocoding reading the key on the server (with `SERVER_LOG` set to `meteor run`'s output).
 - `assets.js`: every file of the product's `public/` answers at `/product/...` with its own bytes, and every `/product/` URL of the product's code exists.
-- `bin/check-product` (in this repo, no app needed) runs the platform's startup checks on the product in the slot (`app/scripts/check-product.js`, Meteor's Node, the product's Meteor and npm imports replaced by stand-ins), then the product's own `tests/**/*.test.js` with `node --test`.
 - `checkpoint.sh <label>` runs them all and compares them with the references (it also checks that the copied CSS files exist).
 - `delete-activity.js`, `versions.js`, `create-project.js`, `activity-elements.js`, `chat-avatar.js`, `discussion-attach.js`: deleting an activity with its flows and contradictions, version numbering (also with parallel edits), project creation, the ActivityElements copies, the chat avatar from the server, a discussion's id recorded in its activity, flow or contradiction.
 

@@ -7,8 +7,12 @@
 // that the app runs when it starts. To get the declarations, it loads the
 // product's entry files (both.js, server.js, client.js) in Node, with every
 // Meteor package, npm package, template (.html) and stylesheet replaced by an
-// inert stand-in: nothing of the product runs but its top-level code, nothing
-// connects to a database. What only a running app can check (the client's
+// inert stand-in, and every module imported only for its side effects
+// (`import './ui/x.js'`: nothing is taken from it, so it can't change a
+// declaration) not evaluated: only the top-level code the declarations depend
+// on runs, and nothing connects to a database. (Meteor's module system allows
+// things Node's doesn't, such as assigning to an import; templates' code is
+// where they are.) What only a running app can check (the client's
 // template registry, the methods, the publications) is left to the test
 // scripts.
 //
@@ -29,6 +33,15 @@ let warnings = 0;
 const ok = message => console.log('  ok    ' + message);
 const bad = message => { failures++; console.log('  FAIL  ' + message); };
 const warn = message => { warnings++; console.log('  warn  ' + message); };
+const note = message => console.log('  note  ' + message);
+const plural = (n, word) => n + ' ' + word + (n === 1 ? '' : 's');
+// An error of the platform's checks is its message; anything else, its first
+// lines (without the ?run= of the loader's URLs)
+const describe = function(error) {
+    if (!error || !error.stack) return String(error);
+    if (/^(defineProduct|The product)/.test(error.message)) return error.message;
+    return error.stack.split('\n').slice(0, 3).join(' | ').replace(/\?run=\d+/g, '');
+};
 const section = title => console.log('\n' + title);
 
 // The product's files, without node_modules, public/ and .git
@@ -94,7 +107,7 @@ for (const file of files.filter(f => f.endsWith('.html'))) {
 }
 const unprefixed = htmlTemplates.filter(t => !t.name.startsWith(prefix));
 if (unprefixed.length) bad('templates without the prefix ' + prefix + ': ' + unprefixed.map(t => t.name + ' (' + t.file + ')').join(', '));
-else ok(htmlTemplates.length + ' templates, all starting with ' + prefix);
+else ok(plural(htmlTemplates.length, 'template') + ', all starting with ' + prefix);
 // Product code reaches the platform only through /imports/platform/api.js
 const platformImports = [];
 for (const file of files.filter(f => /\.(js|mjs)$/.test(f))) {
@@ -307,7 +320,7 @@ const loadDeclarations = async function() {
                 run++;
                 continue;
             }
-            bad('loading the product failed: ' + (error && error.stack ? error.stack.split('\n').slice(0, 3).join(' | ') : error));
+            bad('loading the product failed: ' + describe(error));
             finish();
             return;
         }
@@ -320,7 +333,8 @@ const loadDeclarations = async function() {
     for (const side of ['both', 'server', 'client']) {
         try {
             definitions[side] = productDefinition(loaded.modules[side], side);
-            ok(side + '.js: defineProduct({ ' + Object.keys(definitions[side]).join(', ') + ' })');
+            const keys = Object.keys(definitions[side]);
+            ok(side + '.js: defineProduct({' + (keys.length ? ' ' + keys.join(', ') + ' ' : '') + '})');
         } catch (error) {
             bad(side + '.js: ' + error.message);
         }
@@ -329,7 +343,7 @@ const loadDeclarations = async function() {
     if (both && both.brand) {
         ok('brand: ' + (both.brand.mark ? 'mark ' + JSON.stringify(both.brand.mark) + ', ' : 'no mark, ') + 'name ' + JSON.stringify(both.brand.name) + ', title ' + JSON.stringify(both.brand.title));
         if (both.brand.mark && /[^ -~]/.test(both.brand.mark)) {
-            warn('the mark ' + JSON.stringify(both.brand.mark) + ' has characters outside ASCII: check that the product\'s fonts (tokens font.body, font.display) draw them, in the browser');
+            note('the mark ' + JSON.stringify(both.brand.mark) + ' has characters outside ASCII: the platform checks its characters, not your fonts. Check in the browser that the product\'s fonts (tokens font.body, font.display, or the system\'s) draw them');
         }
         if (both.tokens) {
             try {
@@ -360,16 +374,21 @@ const loadDeclarations = async function() {
         .concat(((both && both.settingsFields) || []).filter(f => f.link).map(f => f.link.label));
     const missing = keys.filter(k => typeof english[k] !== 'string');
     if (missing.length) bad('i18n keys without an English text: ' + missing.join(', ') + ' (the product\'s i18n/en.i18n.json, imported by both.js)');
-    else ok(keys.length + ' i18n keys of tabs and settings, each with an English text');
+    else ok(plural(keys.length, 'i18n key') + ' of tabs and settings, each with an English text');
     // Templates named in the declaration exist (Blaze would render nothing)
     const names = new Set(htmlTemplates.map(t => t.name));
     const named = (page.tabs || []).map(t => t.template)
         .concat([page.visualization, page.info])
         .concat(Object.values((definitions.client && definitions.client.pages) || {}))
         .filter(Boolean);
+    // Blaze renders nothing for a template that doesn't exist: a prefixed name
+    // must be the product's; another may be one of the platform's
     const unknown = named.filter(n => !names.has(n));
-    if (unknown.length) warn('templates named in client.js but not defined in the product\'s .html files: ' + unknown.join(', '));
-    else ok(named.length + ' templates named in client.js, all defined');
+    const missingOwn = unknown.filter(n => n.startsWith(prefix));
+    const others = unknown.filter(n => !n.startsWith(prefix));
+    if (missingOwn.length) bad('templates named in client.js but not defined in the product\'s .html files: ' + missingOwn.join(', ') + ' (Blaze would show nothing)');
+    if (others.length) warn('templates named in client.js that are not the product\'s: ' + others.join(', ') + ' (fine only if they are the platform\'s)');
+    if (!unknown.length) ok(plural(named.length, 'template') + ' named in client.js, all defined');
     finish();
 })();
 

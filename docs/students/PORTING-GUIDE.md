@@ -1,0 +1,143 @@
+# Porting guide: from a prototype to a product
+
+A prototype shows the idea. A product is the same idea, rebuilt inside the platform's rules, so that many people can edit the same project safely, with a history. **A prototype is ported, not copied**: some of its code moves over almost unchanged, most of it is replaced by what the platform already does.
+
+Read the [product contract](../platform/PRODUCT-CONTRACT.md) next to this page: it is the reference, this page is the route.
+
+## What comes from the platform
+
+You don't write any of this. Your product gets it by being in the slot.
+
+| The platform gives | Your prototype probably had |
+|---|---|
+| Accounts, sign-up, login, password reset, profiles; the first user is admin | fake users, or none |
+| The list of projects; create, delete; title, description, release, licence | a single document in memory or in `localStorage` |
+| Who may read and edit a project: its owner, the users invited to it, admins ([permissions](../../CLAUDE.md#permissions)) | everyone edits everything |
+| A version for every change, with its diff (the Versions tab), and the edit statistics chart | nothing, or undo |
+| Discussions attached to the project's fields, and a chat per discussion | nothing |
+| The JSON tab (the project's raw data) | a "download JSON" button |
+| The Admin page and its settings form; terms of service and privacy pages | config files |
+| Layout, navbar, Bootstrap 5, translations (`i18n`), modals (`Modal.show`) | its own page |
+| The Docker build and the production stack | nothing |
+
+## What you write
+
+All of it in your product's repo, nothing in the platform's.
+
+| File | What | Contract |
+|---|---|---|
+| `product.json` | name, title, version, platform version, prefix, licence | [section 1](../platform/PRODUCT-CONTRACT.md#1-files) |
+| `brand.js`, `tokens.json`, `public/` | name, mark, logos; colours and fonts; static files at `/product/...` | [sections 5, 6](../platform/PRODUCT-CONTRACT.md#5-brand) |
+| `schemas.js`, `both.js` | your fields of the project document (`projectFields`), your collections, your settings | [sections 3, 7](../platform/PRODUCT-CONTRACT.md#3-the-project) |
+| `server.js` (and `methods.js`, `publications.js`) | one Meteor method per edit action, each through `editProject`; publications of your collections through `publishProjectDocuments`; the optional hooks | [sections 3, 8](../platform/PRODUCT-CONTRACT.md#8-platform-api-importsplatformapijs) |
+| `client.js`, `ui/` | Blaze templates: the main view, the tabs, the modals that edit | [section 4](../platform/PRODUCT-CONTRACT.md#4-client-clientjs) |
+| `lib/` | your pure logic (below) | |
+| `tests/` | tests of the pure logic, run by `bin/check-product` | |
+| `i18n/en.i18n.json` | every text shown to users, as keys (`{{_ "myt_title"}}`) | [section 4](../platform/PRODUCT-CONTRACT.md#4-client-clientjs) |
+| `package.json`, `package-lock.json` | only if you need npm packages the platform doesn't have (e.g. `d3`) | [section 10](../platform/PRODUCT-CONTRACT.md#10-npm-dependencies) |
+
+The template has each of these in its smallest form. Grow it one step at a time, and run the app after each.
+
+## The route
+
+1. **Sort the prototype's code into three piles.**
+   - *Pure logic*: functions that take data and return data (a layout, a score, a parser, a validation). They move over.
+   - *Drawing*: D3 or SVG code that turns data into a picture. It moves over, with a new frame around it.
+   - *Everything else*: state, storage, users, routing, the UI framework, fetch calls. It is replaced.
+2. **Write the data model** (brief section 5) as `projectFields` or collections. Load the product, create a project, look at the JSON tab.
+3. **Write one method per edit action** (brief section 3), each with `editProject`. Try each from the browser console (`Meteor.call('mytAddItem', projectId, {...})`) and watch the Versions tab.
+4. **Draw**: the main view, then the tabs. Read the data with `currentProject()` (or your collections), never from a variable the template filled once.
+5. **Edit from the UI**: buttons and modals that call the methods.
+6. **Texts and look**: i18n keys, `tokens.json`.
+7. **Check** ([CHECKLIST.md](CHECKLIST.md)).
+
+## Reusing pure logic
+
+Put it in `lib/` as plain ES modules that import nothing from Meteor (`meteor/...`) and nothing from the platform (`/imports/platform/api.js`). Then the same file runs in the browser, on the server and in tests.
+
+- Write the file extension in imports between these files (`import { score } from './score.js'`): Meteor accepts it without, Node (the tests) doesn't.
+- Test them with Node's built-in test runner, nothing to install. `bin/check-product` runs every `tests/**/*.test.js` of the product:
+
+```js
+// tests/score.test.js
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { score } from '../lib/score.js';
+
+test('an empty project scores 0', () => {
+    assert.equal(score([]), 0);
+});
+```
+
+- A function that needs the database belongs in a method (server), not in `lib/`.
+
+## Reusing D3 code
+
+D3 v7 is not part of the platform: add it to your product's own `package.json` ([contract, section 10](../platform/PRODUCT-CONTRACT.md#10-npm-dependencies); OpenMetaDesign does the same). The template has none: create it first, in the product's root, **before** any `npm` command there (without it, npm would change the platform's `app/package.json` instead):
+
+```json
+{
+    "name": "mytool-product",
+    "private": true,
+    "version": "0.1.0",
+    "license": "MIT",
+    "dependencies": {}
+}
+```
+
+Then, from the platform's `app/` folder:
+
+```
+(cd imports/product && meteor npm install --package-lock-only d3@^7.9)
+meteor npm run install-product-deps
+```
+
+Commit both `package.json` and `package-lock.json` in your product. Packages the platform already has (`jquery`, `moment`, `pnotify`, `deep-diff`...) are peer dependencies, never your own.
+
+Then give the drawing code a Blaze frame: draw when the template is on the page, and draw again when the data changes.
+
+```js
+// ui/view.js (the template MytView, in ui/view.html: <svg class="myt-view"></svg>)
+import { Template } from 'meteor/templating';
+import * as d3 from 'd3';
+import { currentProject } from '/imports/platform/api.js';
+import { layout } from '../lib/layout.js';    // pure logic
+import { draw } from './draw.js';            // the prototype's D3 code, as a function draw(svg, data)
+
+Template.MytView.onRendered(function() {
+    const svg = d3.select(this.find('svg.myt-view'));
+    // Runs again whenever the project changes (another user's edit included)
+    this.autorun(() => {
+        const project = currentProject();
+        if (project) draw(svg, layout(project));
+    });
+});
+```
+
+- Make `draw` idempotent: D3's `join()` instead of `append()` on every call, or clear the SVG first.
+- Select inside the template (`this.find`, `this.$`), never `d3.select('body')` or a global id: the page has other things on it.
+- Clicks on the drawing call methods (`Meteor.call`), they never change the data in place. The change comes back through `currentProject()` and the autorun redraws.
+- `autorun`s stop by themselves with the template; stop your own timers and window listeners in `onDestroyed`.
+- Prefix the CSS classes (`myt-`), and size your own container in your CSS.
+
+## What does not move over
+
+- **Storage.** No `localStorage`, no files, no fetch to your own backend: the data is the project document and your collections, changed only by methods.
+- **Users and rights.** No user list of your own, no "admin mode". Use the platform's roles; check them on the server (`editProject` does).
+- **The UI framework.** React, Vue, Svelte components are rewritten as Blaze templates. Keep their logic (pure functions), not their components.
+- **Routing.** The platform owns the pages: your views live on the project page (main view, tabs) and in modals.
+- **Secrets.** An API key in the prototype becomes a secret setting (`settingsFields` with `secret: true`), set by the admin on the Admin page, read on the server only ([contract, section 7](../platform/PRODUCT-CONTRACT.md#7-settings)).
+
+## Common mistakes
+
+- Writing from the client (`Projects.update(...)` in a template): denied. Call a method.
+- A method without `editProject` (or without `requireProjectEditor`): anyone could change any project.
+- Synchronous database calls on the server (`findOne`, `update`): use `findOneAsync`, `updateAsync`, and `await` them.
+- Looking a document up by its id alone: select by `_id` **and** `projectId`, or an editor of one project reaches another's.
+- A template, method, setting or i18n key without your prefix: templates are refused at startup; the others clash silently with another product's.
+- Importing platform files other than `/imports/platform/api.js` (`bin/check-product` refuses it): they change without notice.
+- Relative URLs to your files (`../logo.svg`): write `/product/logo.svg`.
+- Changing a file in `public/` and not seeing it: `meteor npm run copy-product-public`.
+- A second copy of a library the platform has (`jquery`, `moment`) in your `package.json`: declare it as a peer dependency.
+- A text written in a template instead of an i18n key.
+- Editing the platform's files to make your product work. Ask instead.

@@ -95,7 +95,7 @@ From `OpenMetaPlatform/`, with `meteor run` stopped or running:
 bin/check-product
 ```
 
-It runs the platform's startup checks on your product without starting the app, then your product's own tests (`tests/**/*.test.js`, if any). It must end with `check-product: passed`. What it can't check is in [CHECKLIST.md](CHECKLIST.md).
+It runs the platform's startup checks on your product without starting the app, then your product's own tests (`tests/**/*.test.js`, if any). It must end with `check-product: passed`. What it can't check needs the app running: the platform's `tests/checkpoint.sh` ([tests/README.md](../../tests/README.md)) and [CHECKLIST.md](CHECKLIST.md).
 
 ### 7. Build the production image (optional now)
 

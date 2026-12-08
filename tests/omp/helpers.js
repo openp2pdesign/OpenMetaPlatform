@@ -1,0 +1,66 @@
+// Shared by the platform's scripts and the products' (tests/app/ in a product: `require('omp/helpers.js')`, with
+// tests/run or checkpoint.sh, which put tests/ and tests/node_modules on NODE_PATH).
+// The dev user: an admin with the password below (ADMIN_USER, default tester1; PASSWORD, default Passw0rd!x). Every
+// user the scripts register gets the same password.
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const env = require('./env.js');
+
+const adminUser = process.env.ADMIN_USER || 'tester1';
+const password = process.env.PASSWORD || 'Passw0rd!x';
+
+// The MongoDB driver: Meteor's own copy (~/.meteor/packages/npm-mongo/<version>/npm/node_modules/mongodb), so the
+// tests install no driver of their own. MONGODB_DRIVER: the path of another one. 4.17.2 if Meteor has it (the
+// scripts were written with it), or else the newest.
+function mongodb() {
+  if (process.env.MONGODB_DRIVER) return require(path.resolve(process.env.MONGODB_DRIVER));
+  const dir = path.join(os.homedir(), '.meteor/packages/npm-mongo');
+  const versions = fs.existsSync(dir) ? fs.readdirSync(dir).filter(v => fs.existsSync(path.join(dir, v, 'npm/node_modules/mongodb'))) : [];
+  if (!versions.length) throw new Error('no MongoDB driver in ' + dir + ' (run the app once with meteor run, or set MONGODB_DRIVER)');
+  const num = v => v.split(/[.+_-]/).map(Number);
+  versions.sort((a, b) => { const x = num(a), y = num(b); for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] - y[i]; return 0; });
+  const version = versions.includes('4.17.2') ? '4.17.2' : versions[versions.length - 1];
+  return require(path.join(dir, version, 'npm/node_modules/mongodb'));
+}
+
+// A new page in a new browser context (cookies and local storage of its own: one user per context)
+const newPage = async b => (await b.newContext()).newPage();
+
+// Signs up a new user through the sign-up form (its e-mail <name>@example.com, every other field "X"); returns the
+// logged-in page. makePage: how to open the page (default newPage).
+async function register(b, name, makePage = newPage) {
+  const p = await makePage(b);
+  await p.goto(env.base + '/login'); await p.click('#at-signUp'); await p.waitForSelector('#at-field-password_again');
+  for (const id of await p.$$eval('.at-form input:not([type=hidden])', e => e.map(x => x.id))) {
+    const f = id.replace('at-field-', '');
+    await p.fill('#' + id, f.startsWith('password') ? password : f === 'email' ? name + '@example.com' : f === 'username' ? name : 'X');
+  }
+  await p.click('#at-btn'); await p.waitForURL('**/me'); await p.waitForTimeout(1000);
+  return p;
+}
+// Signs up a new user and returns its id (its browser context is closed)
+async function registerId(b, name) {
+  const p = await register(b, name);
+  const id = await p.evaluate(() => Meteor.userId()); await p.context().close(); return id;
+}
+// Logs a user in through the login form; returns the page
+async function login(b, user, makePage = newPage) {
+  const p = await makePage(b);
+  await p.goto(env.base + '/login'); await p.waitForSelector('#at-field-username_and_email');
+  await p.fill('#at-field-username_and_email', user); await p.fill('#at-field-password', password);
+  await p.click('#at-btn'); await p.waitForURL('**/me'); await p.waitForTimeout(1000); return p;
+}
+// A logged-out page, once Meteor has started
+async function anonymous(b) {
+  const p = await newPage(b); await p.goto(env.base + '/'); await p.waitForTimeout(2500); return p;
+}
+// Logs the admin in on a page with Meteor.loginWithPassword (faster than the form)
+const loginWithPassword = (p, user = adminUser) => p.evaluate(([u, pw]) => new Promise((r, j) =>
+  Meteor.loginWithPassword(u, pw, e => e ? j(e) : r())), [user, password]);
+
+// Where scripts put their screenshots: SCREENSHOTS, or else tests/traces/screenshots/ (not in git); made if missing
+const screenshotsDir = path.resolve(process.env.SCREENSHOTS || path.join(env.testsDir, 'traces/screenshots'));
+fs.mkdirSync(screenshotsDir, { recursive: true });
+
+module.exports = { ...env, adminUser, password, mongodb, screenshotsDir, newPage, register, registerId, login, anonymous, loginWithPassword };

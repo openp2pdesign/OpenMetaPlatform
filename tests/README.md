@@ -1,0 +1,100 @@
+# Tests against the running app
+
+The platform's checks of what only a running app shows: methods and their permissions, publications and who reads what, the chat, settings, the product's public files, every route. They drive a browser (Playwright, with your installed Chrome) and raw DDP connections, and read the app's MongoDB.
+
+Without the app, `bin/check-product` checks the product in the slot (the contract, and the product's unit tests `tests/**/*.test.js`). This folder is the other half.
+
+This folder is not part of the app: its `package.json` and `package-lock.json` are its own (`playwright-core`, a dev dependency), nothing here is in `app/package.json`, and the Docker build (context `app/`) never sees it.
+
+## Run them
+
+Once:
+
+```
+cd tests
+meteor npm ci
+```
+
+Then start the app with a product in the slot (`bin/use-product`, `cd app && meteor run`) and, in another terminal, from the repo root:
+
+```
+tests/checkpoint.sh baseline        # on the code before your change: the reference run
+# ... change the code ...
+tests/checkpoint.sh my-change       # again: checks, and traces compared with baseline
+tests/run permissions.js out.json   # one script (the platform's, or the product's tests/app/)
+```
+
+`checkpoint.sh` prints `OK` or `FAIL` per script, then `CHECKPOINT OK` or `CHECKPOINT FAILED` (exit code 1). `--against <label>` compares with another run than `baseline`.
+
+What they need:
+
+- **The dev user**: an admin `tester1` with the password `Passw0rd!x` (on a new database the first user who signs up becomes admin: sign up `tester1` first). Other names: `ADMIN_USER`, `PASSWORD`. The scripts sign up the other users they need (with the same password), so they leave users in the database: use a dev database, never a real one.
+- **Where the app is** (`omp/env.js`): `BASE` (default `http://localhost:3000`), `MONGO_URL` (default: the dev database `meteor run` starts on the app's port + 1), `APP` (default this repo's `app/`), `PRODUCT_DIR` (default `$APP/imports/product`). A second app, for instance with the template on port 3100: `BASE=http://localhost:3100 tests/checkpoint.sh baseline` (from that checkout, or with `APP` and `PRODUCT_DIR` pointing at it).
+- **Chrome** installed (Playwright uses it: `channel: 'chrome'`; nothing is downloaded), and the MongoDB driver that Meteor already has (`~/.meteor/packages/npm-mongo/`; `MONGODB_DRIVER` for another).
+- **Node.js**: the `node` on the `PATH`, or else Meteor's.
+- `SERVER_LOG`: the file `meteor run`'s output goes to, for the scripts that look for exceptions in it (OMD's `geocoding-key.js`).
+
+## Traces and baselines are not committed
+
+Everything the scripts write goes to `tests/traces/` (git-ignored): `tests/traces/<product>/<label>/` for each checkpoint run (each script's output `<script>.txt`, and its JSON trace), `tests/traces/screenshots/` (or `SCREENSHOTS`). A reference is a run on your machine: `tests/checkpoint.sh baseline` on the code before a change. The traces hold ids, user names and dates of your dev database, so they would not compare across machines anyway.
+
+## The platform's scripts
+
+Checks end with `ALL PASS` (or the failures); traces record what they see and are compared with the reference run.
+
+| Script | Kind | What it checks |
+|---|---|---|
+| `permissions.js [out.json]` | check | Every project method as owner, invited user, user not invited, admin and anonymous: `not-authorized` where the rules say (`CLAUDE.md`, Permissions). Unknown usernames in invitations, unknown projects, ids of another project's documents, chat messages, anonymous account and admin methods. |
+| `visibility.js [out.json]` | check | Who reads a project, through every publication: owner, invited and admin get all of it, a stranger and anonymous nothing; users only the people who share a project; live changes (uninvited, invited, made admin and back); the chat's `canRead`. |
+| `settings.js [out.json]` | check | Who receives which settings field (`settings`, `adminSettings`), `updateSettings` (refused, rejected, saved, emptied), the Admin page form, the terms page. Restores the settings at the end. |
+| `assets.js [out.json]` | check | Every file of the product's `public/` answers at `/product/...` with its own bytes; every `/product/` URL in the product's code and the served head exists; no failed `/product/` request on the main pages. |
+| `chat-trace.js <userB> <out.json> [userC]` | trace | The chat end to end on a fresh project: 55 messages, Load More, escaping, received and viewed flags, join and leave, the discussion; userC, not invited, can't post. The dump is compared without its times. |
+| `security.js`, `security2.js` | trace | Methods and publications as a normal user, anonymous and admin over raw DDP (admin methods, user updates, settings, client writes, autocomplete publications). Output compared without ids and tokens. |
+| `routes.js <out.json>` | trace | Every route, anonymous and logged in: final URL, length of the visible text, title, console errors. |
+
+`checkpoint.sh` also checks that the three vendored CSS files exist in `app/client/lib/` (`meteor npm run copy-css`). `chat-trace.js` gets two users, `CHAT_B` and `CHAT_C` (default `chatuserb`, `chatuserc`), signed up by `omp/ensure-users.js` if missing.
+
+`permissions.js`, `visibility.js` and `chat-trace.js` still know OpenMetaDesign: when a new project has `processes`, they also test OMD's methods, documents and an activity's chat; with any other product, the platform's rules only (`docs/platform/TODO.md`).
+
+## How a product plugs in
+
+A product keeps its own scripts in its repo, in `tests/app/`:
+
+```
+my-product/
+  tests/
+    score.test.js        unit tests, no app (bin/check-product runs tests/**/*.test.js)
+    app/
+      suite.json         what checkpoint.sh runs, and the product's settings fields
+      notes.js           scripts against the running app: never named *.test.js
+```
+
+`tests/app/suite.json`:
+
+```json
+{
+  "settings": {
+    "public": { "tplNotesHint": "textarea" },
+    "secret": { "myApiKey": "text" }
+  },
+  "scripts": [
+    { "run": "notes.js", "timeout": 300 },
+    { "run": "methods-trace.js", "trace": "methods.json" }
+  ]
+}
+```
+
+- `settings`: the product's `settingsFields`, public and secret, each `text` or `textarea`: `settings.js` checks that each reaches only whom it should and has its input on the Admin page. A product with settings and no `suite.json` fails `settings.js`.
+- `scripts`, run in order after the platform's: `run`, a file in `tests/app/`; without `trace`, a check, which must end with the line `ALL PASS`; with `trace`, it is called with the path of a file to write (`tests/traces/<product>/<label>/<trace>`), compared with the reference run's; `timeout` in seconds (default 300).
+
+A product's script is plain Node (CommonJS). `tests/run` and `checkpoint.sh` put `tests/` and `tests/node_modules` on `NODE_PATH`, so it can:
+
+```js
+const { chromium } = require('playwright-core');
+const { base, mongoUrl, adminUser, login, register, anonymous, loginWithPassword, mongodb, screenshotsDir } = require('omp/helpers.js');
+const { MongoClient } = mongodb();
+```
+
+`omp/helpers.js`: `register(browser, name)` signs a user up through the form and returns its page, `login(browser, user)` logs one in, `anonymous(browser)` a logged-out page, `loginWithPassword(page)` the admin without the form, `mongodb()` Meteor's MongoDB driver, `screenshotsDir`. Meteor ignores `tests/` folders, so the scripts are not app code; `bin/check-product` neither runs them nor checks their imports.
+
+Examples: OpenMetaTemplate's `tests/app/notes.js` (one method as every actor, its tab, its setting) and OpenMetaDesign's `tests/app/` (method traces, data invariants, the UI checklist).

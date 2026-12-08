@@ -17,7 +17,9 @@
 #    them.
 # It runs with Meteor's own Node (`meteor node`), so it needs Meteor and
 # nothing else. It does not check what only a running app can (methods,
-# publications, permissions): see docs/students/CHECKLIST.md.
+# publications, permissions): tests/checkpoint.sh does, with the app running
+# (tests/README.md; the product's own scripts are in its tests/app/, which
+# this script neither runs nor checks), and docs/students/CHECKLIST.md.
 # Exits with 1 if a check or a test failed.
 set -euo pipefail
 
@@ -59,6 +61,6 @@ fi
 
 echo
 echo "Not checked here (needs the running app): methods, publications, permissions and visibility;"
-echo "see docs/students/CHECKLIST.md."
+echo "with the app running: tests/checkpoint.sh <label> (tests/README.md), and docs/students/CHECKLIST.md."
 if [ $status = 0 ]; then echo "check-product: passed"; else echo "check-product: FAILED"; fi
 exit $status

@@ -108,9 +108,12 @@ for (const file of files.filter(f => f.endsWith('.html'))) {
 const unprefixed = htmlTemplates.filter(t => !t.name.startsWith(prefix));
 if (unprefixed.length) bad('templates without the prefix ' + prefix + ': ' + unprefixed.map(t => t.name + ' (' + t.file + ')').join(', '));
 else ok(plural(htmlTemplates.length, 'template') + ', all starting with ' + prefix);
-// Product code reaches the platform only through /imports/platform/api.js
+// Product code reaches the platform only through /imports/platform/api.js.
+// Not the product's tests/ (unit tests run by Node, and tests/app/: scripts
+// run against the app by the platform's tests/, whose code in the browser
+// page may require the platform's modules): Meteor ignores tests/ folders
 const platformImports = [];
-for (const file of files.filter(f => /\.(js|mjs)$/.test(f))) {
+for (const file of files.filter(f => /\.(js|mjs)$/.test(f) && !rel(f).startsWith('tests' + path.sep))) {
     const source = fs.readFileSync(file, 'utf8');
     for (const match of source.matchAll(/(?:from|import|require\()\s*['"](\/[^'"]*)['"]/g)) {
         const target = match[1];

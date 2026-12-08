@@ -66,22 +66,21 @@ Checked on the server in every method, first, with `this.userId` (`app/server/li
 - Comments (`updateDiscussion`): the author and the date come from the server (logged-in user, server time), never from the arguments.
 - Chat (`server/chat.js`, simple-chat's `canRead`, `canPost`, `requireLogin`, `usernameFromUser`, `nameFromUser`, `avatarFromUser`): only the readers of the room's project (`canReadProject`) receive its messages, join it and mark messages as received or viewed; only its editors can post, checked before the message is saved; joining, receipts and views need a logged-in user; usernames, display names and avatars (the Gravatar of the account's email, not the client-writable `profile.avatar`) come from the server.
 
-`../test-scripts/permissions.js` checks the methods, `../test-scripts/visibility.js` who reads what.
+`tests/permissions.js` checks the methods, `tests/visibility.js` who reads what.
 
 ## Testing
 
 In this repo, `bin/check-product` (no app needed) runs the platform's startup checks on the product in the slot (`app/scripts/check-product.js`, with Meteor's Node; the product's Meteor and npm imports, templates and side-effect-only modules are replaced by stand-ins), then the product's own `tests/**/*.test.js` with `node --test`.
 
-The repo has no other automated tests. Regression scripts live **outside** the repos, in `../test-scripts` (Playwright and raw DDP; see its `README.md`; not in git). Run the app first, with the dev user described there. `env.js` there says where things are: `BASE` (the app's URL), `APP` (default `../OpenMetaPlatform/app`) and `PRODUCT_DIR` (default `$APP/imports/product`). Most scripts expect OMD in the slot; `routes.js`, `security.js`, `permissions.js`, `chat-trace.js`, `settings.js` and `assets.js` run with any product, `notes.js` with the template.
+With the app running, `tests/` (Playwright and raw DDP; see `tests/README.md`): its own `package.json` and lockfile (`playwright-core`, a dev dependency, never in `app/package.json` nor the bundle; `meteor npm ci` in `tests/` once), and the dev user `tester1` / `Passw0rd!x` (an admin). `tests/omp/env.js` says where things are: `BASE` (the app's URL), `MONGO_URL` (default: port + 1), `APP` (default this repo's `app/`) and `PRODUCT_DIR` (default `$APP/imports/product`). All of them run with any product.
 
-- `checklist.js`: the regression checklist of the UI.
-- `methods-trace.js <out.json>`: calls every project method on a fresh project and dumps the resulting documents. Run it before and after any change to `server/methods.js` and diff the two dumps.
+- `permissions.js`: the permission rules above, as owner, invited, not invited, admin and anonymous users. `visibility.js`: who reads what, also live.
 - `chat-trace.js`, `security.js`, `security2.js`: the chat, and methods and publications as anonymous, normal and admin users.
-- `permissions.js`: the permission rules above, as owner, invited, not invited, admin and anonymous users.
-- `settings.js`: who receives which settings field, `updateSettings`, the Admin page form, OMD's geocoding reading the key on the server (with `SERVER_LOG` set to `meteor run`'s output).
-- `assets.js`: every file of the product's `public/` answers at `/product/...` with its own bytes, and every `/product/` URL of the product's code exists.
-- `checkpoint.sh <label>` runs them all and compares them with the references (it also checks that the copied CSS files exist).
-- `delete-activity.js`, `versions.js`, `create-project.js`, `activity-elements.js`, `chat-avatar.js`, `discussion-attach.js`: deleting an activity with its flows and contradictions, version numbering (also with parallel edits), project creation, the ActivityElements copies, the chat avatar from the server, a discussion's id recorded in its activity, flow or contradiction.
+- `settings.js`: who receives which settings field, `updateSettings`, the Admin page form (the product's fields from its `tests/app/suite.json`).
+- `assets.js`: every file of the product's `public/` answers at `/product/...` with its own bytes, and every `/product/` URL of the product's code exists. `routes.js`: every route, anonymous and logged in.
+- `tests/checkpoint.sh <label> [--against <ref>]` runs them all, then the product's scripts (its `tests/app/`, listed in `tests/app/suite.json`), and compares the traces with a reference run (default `baseline`). `tests/run <script>` runs one, the platform's or the product's.
+- Traces and screenshots go to `tests/traces/` (git-ignored, never committed): take the reference with `tests/checkpoint.sh baseline` on the code before a change.
+- A product's scripts are in its own repo (`tests/app/`, not `*.test.js`): OMD's `methods-trace.js` (run before and after any change to `server/methods.js`), `checklist.js` (the UI checklist), `delete-activity.js`, `versions.js`, `create-project.js`, `activity-elements.js`, `chat-avatar.js`, `discussion-attach.js`, `project-page.js`, `brand-texts.js`, `geocoding-key.js`; the template's `notes.js`.
 
 ## How the platform was made
 
@@ -91,7 +90,7 @@ OpenMetaDesign was split into this platform and products (branches `platform-spl
 - `saveProjectChange` (`app/server/lib/save_project_change.js`) is the platform function for "a project changed": it pushes the version (numbered `versions.length + 1`, atomically), adds the user to `users[]`, counts the edit and resamples the stats. `createProject` uses it; every other project method goes through `editProject` (`app/server/lib/edit_project.js`: permission check, write, `saveProjectChange`).
 - Rules for product code: import templates explicitly (`.html`, `.css`, `.js`); nothing in the platform may read a product template at load time; product CSS comes after the platform's in the cascade; declare implicit globals in the product (OMD: `ui/globals.js`).
 - How the code was classified: `docs/platform/BOUNDARY-MAP.md` (historical). What is left: `docs/platform/TODO.md`.
-- Check a platform change with OMD in the slot: `../test-scripts/checkpoint.sh <label>` (all scripts, compared with the baseline), and with the template (`notes.js` and the product-independent scripts, e.g. on port 3100).
+- Check a platform change with OMD in the slot: `tests/checkpoint.sh baseline` before, `tests/checkpoint.sh <label>` after (compared with the baseline), and the same with the template in the slot (e.g. a second checkout on port 3100, `BASE=http://localhost:3100`).
 
 ## Known leftovers
 

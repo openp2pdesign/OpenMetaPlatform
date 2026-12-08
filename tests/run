@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+# Runs one test script against the running app:
+#
+#   tests/run <script> [arguments...]
+#
+# <script> is one of the platform's (tests/<script>), or else one of the
+# product's (tests/app/<script> in the product in the slot, PRODUCT_DIR). It
+# puts tests/ and tests/node_modules on NODE_PATH, so a product's script finds
+# `require('omp/helpers.js')` and `require('playwright-core')`. The settings
+# (BASE, MONGO_URL, APP, PRODUCT_DIR, ADMIN_USER, PASSWORD) are in
+# tests/omp/env.js and tests/omp/helpers.js. Node.js: the one on the PATH, or
+# else Meteor's. Run `meteor npm ci` in tests/ once first.
+set -euo pipefail
+tests="$(cd "$(dirname "$0")" && pwd)"
+[ $# -ge 1 ] || { sed -n '2,13p' "$0" | sed 's/^# \{0,1\}//'; exit 2; }
+# shellcheck source=omp/node.sh
+. "$tests/omp/node.sh"
+export NODE_PATH="$tests/node_modules:$tests${NODE_PATH:+:$NODE_PATH}"
+[ -d "$tests/node_modules/playwright-core" ] || { echo "run: no tests/node_modules: run \`meteor npm ci\` in tests/ first" >&2; exit 1; }
+script="$1"; shift
+product="$(node "$tests/omp/env.js" productDir)"
+if [ -f "$tests/$script" ]; then file="$tests/$script"
+elif [ -f "$product/tests/app/$script" ]; then file="$product/tests/app/$script"
+else echo "run: no script $script in tests/ nor in the product's tests/app/ ($product)" >&2; exit 1; fi
+exec node "$file" "$@"

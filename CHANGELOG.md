@@ -15,6 +15,7 @@ Branch `student-protocol`. Nothing changes for an existing product.
 - `docs/products.json`: the list of approved products, checked by `docs/check-products.mjs`, and shown in the README; issue and pull request templates to propose a product.
 - The contract documents `updateProjectAsync`, products that keep their data in the project document, blank strings in arrays, discussions on a product's elements, the mark's glyphs and the visualization's height.
 - Branch `discussion-fix`: a discussion is recorded (the project's `discussions`, the product's `discussionAdded`) once, at its first comment, instead of at every comment from the second on; an element's id may contain `-` (the room `<projectId>-item-1` is `item-1`'s, no longer `item`'s); a room without an element is refused (`invalid-room`).
+- Branch `platform-tests`: the platform's tests against the running app are in `tests/` (`tests/checkpoint.sh`, `tests/run`, see `tests/README.md`). A product plugs in with its own `tests/app/` scripts and `tests/app/suite.json` (its scripts, and its settings fields for `settings.js`); `bin/check-product` skips the product's `tests/` when it checks imports.
 
 ## 0.3 — 7 December 2026
 

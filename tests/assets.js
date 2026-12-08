@@ -20,7 +20,9 @@ const check = (what, got, want) => {
   report[what] = (ok ? 'PASS ' : 'FAIL ') + JSON.stringify(got) + (ok ? '' : ' (expected ' + JSON.stringify(want) + ')');
   console.log(what + ': ' + report[what]);
 };
-const walk = dir => fs.existsSync(dir) ? fs.readdirSync(dir, { withFileTypes: true }).flatMap(e =>
+// Files the OS leaves in folders (Finder's .DS_Store and ._* files, Windows' Thumbs.db) are git-ignored and not the product's.
+const osJunk = name => name === '.DS_Store' || name === 'Thumbs.db' || name.startsWith('._');
+const walk = dir => fs.existsSync(dir) ? fs.readdirSync(dir, { withFileTypes: true }).filter(e => !osJunk(e.name)).flatMap(e =>
   e.isDirectory() ? walk(path.join(dir, e.name)) : [path.join(dir, e.name)]) : [];
 const url = rel => base + '/product/' + rel.split(path.sep).map(encodeURIComponent).join('/');
 const get = async u => { const r = await fetch(u); return { status: r.status, type: r.headers.get('content-type') || '', body: Buffer.from(await r.arrayBuffer()) }; };

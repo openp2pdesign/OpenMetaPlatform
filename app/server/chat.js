@@ -1,5 +1,6 @@
 // The chat's server-side checks (the rest of its configuration is in
-// lib/collections/discussions.js). A room is <projectId>-<element>:
+// lib/collections/discussions.js). A room is <projectId>-<element> (cut at
+// its first "-", server/lib/room_id.js):
 // - reading it (receiving its messages, joining it, marking its messages as
 //   received or viewed) needs canReadProject: the project's owner, its
 //   invited users and admins (simple-chat's canRead, 0.6.3; the others get an
@@ -10,13 +11,14 @@
 import { SimpleChat } from 'meteor/cesarve:simple-chat/config';
 import { Gravatar } from 'meteor/jparker:gravatar';
 import { canEditProject, canReadProject } from './lib/permissions.js';
+import { parseRoomId } from './lib/room_id.js';
 
 SimpleChat.configure({
     canRead: function(userId, roomId) {
-        return canReadProject(userId, roomId.split("-")[0]);
+        return canReadProject(userId, parseRoomId(roomId).projectId);
     },
     canPost: function(userId, roomId) {
-        return canEditProject(userId, roomId.split("-")[0]);
+        return canEditProject(userId, parseRoomId(roomId).projectId);
     },
     requireLogin: true,
     usernameFromUser: true,

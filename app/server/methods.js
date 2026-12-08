@@ -13,6 +13,7 @@ import { InvitedUsersToProjects } from '../lib/collections/invited_users_to_proj
 import { autoValueContext, updateProjectAsync } from './lib/auto_value_context.js';
 import { saveProjectChange, resampleStats } from './lib/save_project_change.js';
 import { editProject } from './lib/edit_project.js';
+import { parseRoomId } from './lib/room_id.js';
 import { requireLoggedIn, requireAdmin, requireSelfOrAdmin, requireProjectEditor, requireProjectOwnerOrAdmin, projectMemberIds } from './lib/permissions.js';
 import { initialProject, editableProjectFields as productEditableFields, removeProjectData, discussionTarget, discussionAdded } from './product.js';
 import { settingsFields } from '../lib/product.js';
@@ -281,13 +282,16 @@ Meteor.methods({
         });
     },
     'updateDiscussion': async function(roomId, discussionData) {
-        // The room of a discussion is <projectId>-<element>: only the
-        // project's editors can add to it (also when the chat calls this
-        // method, with the user who sent the message)
+        // The room of a discussion is <projectId>-<element>, cut at its
+        // first "-" (an element's id may have more): only the project's
+        // editors can add to it (also when the chat calls this method, with
+        // the user who sent the message)
         check(roomId, String);
-        await requireProjectEditor(this.userId, roomId.split("-")[0]);
-        // Get the project id from the roomId
-        var projectId = roomId.split("-")[0];
+        var { projectId, elementId } = parseRoomId(roomId);
+        await requireProjectEditor(this.userId, projectId);
+        if (!elementId) {
+            throw new Meteor.Error('invalid-room', 'A discussion\'s room is <projectId>-<element>.');
+        }
         var writeOptions = await autoValueContext(this.userId);
         // The comment's author is the logged-in user and its date the
         // server's time, whatever the arguments say; only the comment's id
@@ -338,7 +342,7 @@ Meteor.methods({
                 }
             }, writeOptions);
         } else {
-            var attachedTo = roomId.split("-")[1];
+            var attachedTo = elementId;
             var attachedToDescription = "";
             var icon = "";
             // What the discussion is attached to: one of the product's
@@ -352,8 +356,9 @@ Meteor.methods({
                 icon = "fa fa-book";
             }
             // Create the discussion and add the data
+            var discussionId;
             try {
-                await Discussions.insertAsync({
+                discussionId = await Discussions.insertAsync({
                     "roomId": roomId,
                     "projectId": projectId,
                     "attachedTo": attachedTo,
@@ -373,30 +378,19 @@ Meteor.methods({
                 "date": new Date(),
             });
             await resampleStats(projectId);
-        }
-        // Save the id of the discussion in the project and specific element.
-        // Only when the discussion already existed: the insert of a new one
-        // used to run with a callback, finishing after this lookup, so a new
-        // discussion was never found here. That outcome is kept as it was.
-        var thisDiscussion = typeof existingDiscussion !== "undefined" ? await Discussions.findOneAsync({
-            'roomId': roomId
-        }) : undefined;
-        if (typeof thisDiscussion !== "undefined") {
-            var thisElement = roomId.split("-")[1];
-            var thisDiscussionData = {
-                "attachedTo": thisElement,
-                "discussion": thisDiscussion._id
-            }
-            // Add it to the list of discussions
+            // Record the new discussion, once: in the project's list of
+            // discussions, and in the product's element it is attached to
             await updateProjectAsync(this.userId, {
                 '_id': projectId
             }, {
                 $push: {
-                    'discussions': thisDiscussionData
+                    'discussions': {
+                        "attachedTo": attachedTo,
+                        "discussion": discussionId
+                    }
                 }
             });
-            // The product records it in its own documents
-            await discussionAdded(projectId, thisElement, thisDiscussion._id, writeOptions);
+            await discussionAdded(projectId, attachedTo, discussionId, writeOptions);
         }
     },
     'updateInvitedUsersToProject': async function(projectId, users) {

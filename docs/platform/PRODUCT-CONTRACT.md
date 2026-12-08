@@ -76,7 +76,7 @@ Server hooks, all optional (`server/product.js` gives a default for each one the
 | `editableProjectFields` → array of field names | `editProjectField`: the product's fields the generic field editor may change, besides `title`, `description`, `release`, `license` | `[]` |
 | `async removeProjectData(projectId)` | `deleteProject`: removes the product's own documents of the project | nothing |
 | `async discussionTarget(attachedTo, projectId)` → `{ description, icon }` or undefined | `updateDiscussion`, for a new discussion: what it is attached to, if that is one of the product's elements of this project (select by `_id` *and* `projectId`: another project's element would show its title to this project's editors) | undefined |
-| `async discussionAdded(projectId, elementId, discussionId, writeOptions)` | `updateDiscussion`, when the discussion already existed: records it in the product's element (select by `_id` *and* `projectId`) | nothing |
+| `async discussionAdded(projectId, elementId, discussionId, writeOptions)` | `updateDiscussion`, once, when the discussion is created (its first comment): records it in the product's element (select by `_id` *and* `projectId`) | nothing |
 
 The template uses none of them (`export default defineProduct({})`). OpenMetaDesign uses all five.
 
@@ -93,8 +93,8 @@ Modal.show('DiscussModal');    // a modal with the chat; or {{> Discuss}} inside
 ```
 
 - `Discuss` (the chat window of the room in `Session.get('discussionToShow')`) and `DiscussModal` (a modal around it) are the platform's templates. They and the `discussionToShow` key are **not part of the API** (`api.js`): OpenMetaDesign and the field editor use them, and a change to them will be named in the changelog.
-- **The element's id must not contain `-`**: the platform cuts the room's name at each `-`, so the element `item-1` would get the discussion of `item`. Meteor's ids (`Random.id()`) have none.
-- The hooks: `discussionTarget` gives the description and the icon when the discussion is created (its first comment); `discussionAdded` is called, and the discussion added to the project's `discussions`, only from its second comment on (a known bug, kept: `TODO.md`).
+- The room's name is cut at its first `-`: before it, the project's id (Meteor's ids, `Random.id()`, have no `-`); after it, the element's id, which may contain `-` (`<projectId>-item-1` is the discussion of `item-1`). A room with nothing after the `-` is refused (`Meteor.Error('invalid-room')`).
+- The hooks: when the discussion is created (its first comment), `discussionTarget(elementId, projectId)` gives its description and icon, then the discussion is added to the project's `discussions` (`{ attachedTo, discussion }`) and `discussionAdded` is called, once. Later comments call neither. (Until `discussion-fix`, both happened from the second comment on, once per comment.)
 
 ## 4. Client (`client.js`)
 

@@ -1,0 +1,12 @@
+{
+  "name": "openmetaplatform-tests",
+  "private": true,
+  "description": "OpenMetaPlatform's tests against a running app (see README.md). Not part of the app: nothing here is in app/package.json or in the bundle.",
+  "license": "AGPL-3.0-only",
+  "scripts": {
+    "checkpoint": "./checkpoint.sh"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.65.2"
+  }
+}

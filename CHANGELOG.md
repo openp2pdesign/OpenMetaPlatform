@@ -14,6 +14,7 @@ Branch `student-protocol`. Nothing changes for an existing product.
 - `bin/check-product`: checks the product in the slot without starting the app, with the platform's own startup checks, then runs the product's tests (`tests/**/*.test.js`).
 - `docs/products.json`: the list of approved products, checked by `docs/check-products.mjs`, and shown in the README; issue and pull request templates to propose a product.
 - The contract documents `updateProjectAsync`, products that keep their data in the project document, blank strings in arrays, discussions on a product's elements, the mark's glyphs and the visualization's height.
+- Branch `platform-tests`: the platform's tests against the running app are in `tests/` (`tests/checkpoint.sh`, `tests/run`, see `tests/README.md`). A product plugs in with its own `tests/app/` scripts and `tests/app/suite.json` (its scripts, and its settings fields for `settings.js`); `bin/check-product` skips the product's `tests/` when it checks imports.
 
 ## 0.3 — 7 December 2026
 

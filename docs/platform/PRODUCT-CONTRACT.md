@@ -176,7 +176,7 @@ A product's `public/` folder is copied to `app/public/product/` and served at `/
 - Write absolute URLs (`/product/...`). A relative one (`../as_activity_label.svg`) resolves against the page's URL.
 - Inside a CSS file in `public/`, relative URLs resolve against the CSS file, as usual (OMD's icon font: `/product/font/icomoon/style.css` loads `fonts/icomoon.woff`).
 - `app/public/` itself holds only the platform's own files (none yet).
-- Meteor answers an unknown path with the app's HTML page and a 200, so a missing file doesn't show as a 404 (`../test-scripts/assets.js` compares bytes).
+- Meteor answers an unknown path with the app's HTML page and a 200, so a missing file doesn't show as a 404 (the platform's `tests/assets.js` compares bytes).
 
 ## 7. Settings
 
@@ -308,7 +308,7 @@ A product written for 0.1 needs these changes (OpenMetaTemplate's commit "Produc
 
 ## 13. What the second product taught us (platform 0.1)
 
-Found by running the platform with the template product (`../test-scripts`: `notes.js`, and `routes.js`, `security.js`, `permissions.js`, `chat-trace.js` with `BASE=http://localhost:3100`), and fixed on `platform-contract` or `platform-api`:
+Found by running the platform with the template product (the test scripts, then outside the repos, now in `tests/` and the template's `tests/app/`: `notes.js`, and `routes.js`, `security.js`, `permissions.js`, `chat-trace.js` with `BASE=http://localhost:3100`), and fixed on `platform-contract` or `platform-api`:
 
 1. **Hooks were silently required**: a missing named import is just `undefined`. Every hook got a default; now the declaration is checked too (section 2).
 2. **A missing `events` map broke every page.** All of `projectPage` has defaults.

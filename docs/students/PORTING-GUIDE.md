@@ -32,7 +32,7 @@ All of it in your product's repo, nothing in the platform's.
 | `server.js` (and `methods.js`, `publications.js`) | one Meteor method per edit action, each through `editProject`; publications of your collections through `publishProjectDocuments`; the optional hooks | [sections 3, 8](../platform/PRODUCT-CONTRACT.md#8-platform-api-importsplatformapijs) |
 | `client.js`, `ui/` | Blaze templates: the main view, the tabs, the modals that edit | [section 4](../platform/PRODUCT-CONTRACT.md#4-client-clientjs) |
 | `lib/` | your pure logic (below) | |
-| `tests/` | tests of the pure logic, run by `bin/check-product` | |
+| `tests/` | tests of the pure logic (`*.test.js`), run by `bin/check-product`; `tests/app/`: scripts run against the app by the platform's `tests/checkpoint.sh` (not `*.test.js`) | [tests/README.md](../../tests/README.md) |
 | `i18n/en.i18n.json` | every text shown to users, as keys (`{{_ "myt_title"}}`) | [section 4](../platform/PRODUCT-CONTRACT.md#4-client-clientjs) |
 | `package.json`, `package-lock.json` | only if you need npm packages the platform doesn't have (e.g. `d3`) | [section 10](../platform/PRODUCT-CONTRACT.md#10-npm-dependencies) |
 

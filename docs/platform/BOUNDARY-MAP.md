@@ -239,6 +239,6 @@ They stay in `app/package.json` (the simple option, which works). Product only: 
 
 ### Checked after every step
 
-`test-scripts/checkpoint.sh <step>`: methods-trace (identical dump), permissions, delete-activity, versions, create-project, activity-elements, chat-avatar, chat-trace, security, security2, project-page (tabs, tables and buttons, timeline, map, templates), routes (every route, anonymous and logged in), brand-texts (served head, translations), checklist. All as before at steps 1, 2, 3a, 3b, 3c and 4 (at 4, brand-texts first differed only in the order translations were added; the test now sorts them).
+`test-scripts/checkpoint.sh <step>` (then outside the repos; since `platform-tests`, `tests/checkpoint.sh` here and the products' `tests/app/`): methods-trace (identical dump), permissions, delete-activity, versions, create-project, activity-elements, chat-avatar, chat-trace, security, security2, project-page (tabs, tables and buttons, timeline, map, templates), routes (every route, anonymous and logged in), brand-texts (served head, translations), checklist. All as before at steps 1, 2, 3a, 3b, 3c and 4 (at 4, brand-texts first differed only in the order translations were added; the test now sorts them).
 
 What is left is in `docs/platform/TODO.md`.

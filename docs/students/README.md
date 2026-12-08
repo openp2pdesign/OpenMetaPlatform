@@ -56,6 +56,7 @@ Edit these files in `my-product/` (the template's [README](https://github.com/op
 
 - `product.json`: `name` (lowercase, no spaces, e.g. `mytool`), `title` (e.g. `My Tool`), `description`, `version` (start at `0.1.0`).
 - `brand.js`: the same `name`, `title` and `description`. Replace the example `mark` (`'◆ '`) with your own, or delete that line.
+- `public/logo-small.svg` and `public/logo-large.svg`: the navbar logo and the favicon. They are images of the template's name ("OT", "OpenMetaTemplate"): draw your own (or edit the text in the SVG files). `brand.js`'s `headTags` has the browser's theme colour.
 - `LICENSE` and `product.json`'s `license`: see the licence section of [PROTOCOL.md](PROTOCOL.md#licence).
 
 Then choose your own **prefix**, a short capitalised word (e.g. `Myt`), and replace the template's `Tpl` and `tpl` everywhere:
@@ -85,7 +86,7 @@ meteor run
 
 `bin/use-product` checks your product and clones it into the platform's product slot, `app/imports/product/`. The first `meteor npm install` and `meteor run` take several minutes.
 
-Open <http://localhost:3000/>, sign up (the first account becomes admin), create a project and open its Notes tab. Stop the app with Ctrl-C.
+Open <http://localhost:3000/>, sign up (the first account becomes admin). Create a project: **My projects** in the navbar, then the **+** button. On the project page, open the Notes tab (the first icon under "Data Views") and edit the notes. The browser tab's title is your mark and title (e.g. `✦ My Tool`). Stop the app with Ctrl-C.
 
 ### 6. Check it
 
@@ -120,7 +121,7 @@ The slot `app/imports/product/` holds a git clone of your product. The platform'
 ## If something goes wrong
 
 - `use-product: the slot app/imports/product already holds a product`: add `--force` (it refuses if that would lose work).
-- `node: command not found` from `bin/use-product`: install Node.js (step 1).
+- `node: command not found`, then `use-product: bad product.json`: `bin/use-product` needs Node.js on your `PATH` (step 1); your `product.json` is probably fine.
 - The app doesn't build, "cannot resolve /imports/product/...": the slot is empty, run `bin/use-product`.
 - A blank page with `jQuery not found`: see the platform [README](../../README.md#troubleshooting-a-blank-page-and-jquery-not-found).
 - `app/packages/simple-chat` is empty: `git submodule update --init`.

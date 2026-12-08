@@ -29,7 +29,7 @@ Not OMD's, although a grep finds them: `ProjectActivityViz` (the platform's char
 
 ## Known bugs and leftovers (behaviour kept as it was)
 
-- `updateDiscussion` records the discussion in the project only when the discussion already existed.
+- Done on `discussion-fix`: `updateDiscussion` records a discussion (project's `discussions`, the product's `discussionAdded`) once, at its first comment, and cuts the room's name at its first `-` only. Data written before: a discussion with one comment is not recorded, one with n comments is recorded n - 1 times in the project's `discussions`; a discussion on an element whose id has a `-` is attached to the part before it. Nothing reads `discussions` or OMD's `*Data.discussion`,, and there is no production data: no migration.
 - Done on `project-visibility`: a project and what belongs to it are published only to its owner, invited users and admins (`publishProjectDocuments`), users only to the people who share a project with them. The chat, on `chat-canread`: simple-chat 0.6.3 (fork branch `canread`) awaits `publishChats` in an async `simpleChats` publication and adds a `canRead(userId, roomId)` option, checked there and by `SimpleChat.join`, `messageReceived` and `messageViewed`; `server/chat.js` sets it to `canReadProject`. To do: once the fork's `canread` is merged there (after PR #26), point the submodule at the merged commit.
 - `publishProjectDocuments` runs one observer per project and cursor. Fine for a few hundred projects; an admin of thousands would want one cursor over all projects instead (the admin case can be special-cased).
 - ActivityElements written before `fix/data-bugs` may have stale descriptions or `processId` (no rebuild script, by decision).

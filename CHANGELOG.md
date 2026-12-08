@@ -1,0 +1,54 @@
+# Changelog
+
+The platform's changes that matter to products, newest first. The **contract version** is `platformVersion` in `app/imports/platform/api.js`; a product names the one it is written for in `product.json` (`"platform"`), and the platform refuses any other. A new minor version (0.2 → 0.3) breaks existing products; changes within a version add things and break nothing.
+
+How to move a product from one version to the next: the [product contract](docs/platform/PRODUCT-CONTRACT.md), sections 11 and 12.
+
+The platform has no release of its own yet. The tags `v1.0` to `v1.6.1` in this repo's history are OpenMetaDesign's, from before the platform was cut out of it.
+
+## Unreleased (contract 0.3)
+
+Branch `student-protocol`. Nothing changes for an existing product.
+
+- `docs/students/`: documentation for doctoral students who build a product: quickstart, protocol, brief, porting guide, checklist, running your own server.
+- `bin/check-product`: checks the product in the slot without starting the app, with the platform's own startup checks, then runs the product's tests (`tests/**/*.test.js`).
+- `docs/products.json`: the list of approved products, checked by `docs/check-products.mjs`, and shown in the README; issue and pull request templates to propose a product.
+- The contract documents `updateProjectAsync`, products that keep their data in the project document, blank strings in arrays, discussions on a product's elements, the mark's glyphs and the visualization's height.
+
+## 0.3 — 7 December 2026
+
+Commit `c1e1447` ("Platform 0.3"), branches `project-visibility` and `product-style`.
+
+Breaking:
+- The platform's `app/package.json` no longer has `d3`, `leaflet` and `node-geocoder` (OpenMetaDesign's). A product that imports npm packages the platform doesn't have brings its own `package.json` and `package-lock.json`, installed in the slot; packages the platform has are its peer dependencies (contract, section 10).
+- Who reads a project: only an admin, its owner and the users invited to it; anonymous users read no project. A product's publications of project documents go through `publishProjectDocuments`.
+- `discussionTarget(attachedTo, projectId)` gets the project's id, and must look the element up in that project only.
+- The platform's CSS no longer has OpenMetaDesign's colours and fonts (orange, Fira Sans, Dosis from Google Fonts, 14px): a product without tokens looks like plain Bootstrap.
+
+Added:
+- Design tokens: an optional `tokens.json` (W3C Design Tokens format), checked at startup, turned into `--omp-*` CSS variables (contract, section 5).
+- In the API: `publishProjectDocuments`, `requireProjectReader`, `canReadProject`, `publishProjectAutocomplete`.
+
+Added later within 0.3, nothing breaks:
+- 7 December 2026, commit `3103068` (branch `brand-mark`): the brand's optional `mark`, a short string shown before the name and the title, and its copy in `tokens.json`.
+- 7 December 2026: the platform became its own repo, OpenMetaPlatform, with an empty product slot; `bin/use-product` with `--ref` and OpenMetaTemplate as the default product; the Docker build chooses the product (`PRODUCT_REPO`, `PRODUCT_REF`); the compose file split into a base file and optional LimeSurvey and Portainer files.
+
+## 0.2 — 6 December 2026
+
+Commit `0796cb7` ("Platform 0.2") and the rest of branch `platform-api`.
+
+Breaking:
+- Each entry file (`both.js`, `server.js`, `client.js`) ends with `export default defineProduct({ ... })`, checked at startup: unknown keys, keys in the wrong file and wrong types stop the app.
+- `product.json` has a `prefix`, and every template's name starts with it; and a `license`.
+- Settings are declared: the platform's `TOS` and `privacy`, the product's `settingsFields`. `updateSettings(values)` takes an object of declared keys (it took three strings). Secret settings go to admins only.
+- Tab titles are i18n keys.
+- The globals `thisProject` and `thisProjectID` are gone: `currentProject()` and `currentProjectId()` from the API.
+- Static files are in the product's `public/`, served at `/product/...`.
+
+Added:
+- `editProject(userId, projectId, change, options)`: the permission check, the write and the version in one call.
+- `i18n`, `currentProject`, `currentProjectId` in the API.
+
+## 0.1 — 6 December 2026
+
+Commit `e273332` ("Platform: what a second product needed"), branch `platform-contract`: the first contract, written from the template product. `product.json` with a platform version, defaults for every hook, the generic home and help pages, `bin/use-product`.

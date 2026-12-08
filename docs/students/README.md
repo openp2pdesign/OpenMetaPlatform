@@ -21,8 +21,7 @@ The reference is the [product contract](../platform/PRODUCT-CONTRACT.md). These 
 
 ### 1. What you need
 
-- [Meteor](https://docs.meteor.com/about/install.html) 3.6.2. Meteor brings its own Node.js, but only for `meteor ...` commands.
-- [Node.js](https://nodejs.org/) on your `PATH` as well (any current LTS): `bin/use-product` runs `node`.
+- [Meteor](https://docs.meteor.com/about/install.html) 3.6.2. Meteor brings its own Node.js and npm: you don't need to install Node.js. `bin/use-product` uses the `node` on your `PATH` if there is one (any current LTS), or else Meteor's (it says so: `using Meteor's Node.js`).
 - git.
 - Docker with Docker Compose, only to build the production image (step 7 below) and to run it on a server.
 - macOS or Linux. On Windows, use WSL 2.
@@ -121,7 +120,9 @@ The slot `app/imports/product/` holds a git clone of your product. The platform'
 ## If something goes wrong
 
 - `use-product: the slot app/imports/product already holds a product`: add `--force` (it refuses if that would lose work).
-- `node: command not found`, then `use-product: bad product.json`: `bin/use-product` needs Node.js on your `PATH` (step 1); your `product.json` is probably fine.
+- `use-product: needs Node.js ... or Meteor ... on the PATH`: neither `node` nor `meteor` is on your `PATH`. Install Meteor (step 1), open a new terminal, and check with `meteor --version`.
+- `use-product: no \`node\` on the PATH, and \`meteor node\` did not run`: Meteor is on your `PATH` but doesn't work. Run `meteor --version` to see why (the first run downloads Meteor's tools: let it finish), or install Node.js.
+- `use-product: bad product.json`: `product.json` is not valid JSON, or lacks `name`, `platform` or `prefix`; the lines above it say why.
 - The app doesn't build, "cannot resolve /imports/product/...": the slot is empty, run `bin/use-product`.
 - A blank page with `jQuery not found`: see the platform [README](../../README.md#troubleshooting-a-blank-page-and-jquery-not-found).
 - `app/packages/simple-chat` is empty: `git submodule update --init`.

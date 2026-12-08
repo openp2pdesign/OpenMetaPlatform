@@ -32,12 +32,15 @@
 # the Dockerfile).
 # Run `meteor npm install` in app/ first (the platform's packages): the
 # product's peer dependencies are the platform's.
+# It runs `node` and `npm`: the ones on the PATH, or else, if there is no
+# `node` on the PATH, Meteor's own (the Node.js and npm that Meteor brings,
+# found with `meteor node`). It needs one of the two: Node.js or Meteor.
 # git ignores everything in the slot but its placeholder files (the root
 # .gitignore), so the product never shows in this repo's `git status`.
 # Stop `meteor run` first: Meteor rebuilds as soon as the slot changes.
 set -euo pipefail
 
-usage() { sed -n '2,38p' "$0" | sed 's/^# \{0,1\}//'; exit 2; }
+usage() { sed -n '2,40p' "$0" | sed 's/^# \{0,1\}//'; exit 2; }
 default_repo="https://github.com/openp2pdesign/OpenMetaTemplate.git"
 copy=0; force=0; src=""; ref=""
 while [ $# -gt 0 ]; do
@@ -62,6 +65,16 @@ root="$(cd "$(dirname "$0")/.." && pwd)"
 slot="$root/app/imports/product"
 api="$root/app/imports/platform/api.js"
 die() { echo "use-product: $*" >&2; exit 1; }
+# Node.js and npm: the ones on the PATH, or else Meteor's (its dev bundle's
+# bin/ folder has both), put first on the PATH for this script and the
+# scripts it runs
+if ! command -v node > /dev/null 2>&1; then
+  command -v meteor > /dev/null 2>&1 || die "needs Node.js (https://nodejs.org/) or Meteor (https://docs.meteor.com/about/install.html) on the PATH: found neither \`node\` nor \`meteor\`"
+  meteor_bin="$(cd "$root" && meteor node -e 'console.log(require("path").dirname(process.execPath))')" && [ -x "$meteor_bin/node" ] || \
+    die "no \`node\` on the PATH, and \`meteor node\` did not run: install Node.js, or check Meteor's installation (\`meteor --version\`)"
+  PATH="$meteor_bin:$PATH"; export PATH
+  echo "use-product: no \`node\` on the PATH: using Meteor's Node.js $(node -v) and npm"
+fi
 # The slot's own files, which belong to the platform and stay when a product
 # comes or goes
 placeholders=".gitkeep README-SLOT.md"

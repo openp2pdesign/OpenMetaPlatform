@@ -62,7 +62,7 @@ Passwords: letters and digits only (they go into a URL), long and random: `opens
 
 The product is chosen when the image is built:
 1. `PRODUCT_REPO` set: cloned at `PRODUCT_REF`. **The standard route.**
-2. `PRODUCT_REPO` empty: the product in `app/imports/product/` (put there with `bin/use-product`, which needs Node.js on the server). The local route: for a private repo, or a test.
+2. `PRODUCT_REPO` empty: the product in `app/imports/product/` (put there with `bin/use-product`, which needs Node.js or Meteor on the server). The local route: for a private repo, or a test.
 3. Neither: OpenMetaTemplate.
 
 ## 3. Start it

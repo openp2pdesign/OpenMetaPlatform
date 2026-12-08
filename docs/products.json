@@ -1,0 +1,23 @@
+{
+    "description": "The products approved for OpenMetaPlatform's list. Only the maintainer adds or changes entries (docs/students/PROTOCOL.md, step 5). Being listed merges no code and hosts nothing. Check with: node docs/check-products.mjs",
+    "products": [
+        {
+            "name": "OpenMetaDesign",
+            "repo": "https://github.com/openp2pdesign/OpenMetaDesign.git",
+            "ref": "master",
+            "contract": "0.3",
+            "maintainer": "Massimo Menichinelli (openp2pdesign)",
+            "status": "maintained",
+            "mark": "÷÷÷"
+        },
+        {
+            "name": "OpenMetaTemplate",
+            "repo": "https://github.com/openp2pdesign/OpenMetaTemplate.git",
+            "ref": "main",
+            "contract": "0.3",
+            "maintainer": "Massimo Menichinelli (openp2pdesign)",
+            "status": "maintained",
+            "mark": "◆ "
+        }
+    ]
+}

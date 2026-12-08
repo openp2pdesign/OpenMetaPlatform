@@ -78,6 +78,7 @@ The repo has no automated tests. Regression scripts live **outside** the repos, 
 - `permissions.js`: the permission rules above, as owner, invited, not invited, admin and anonymous users.
 - `settings.js`: who receives which settings field, `updateSettings`, the Admin page form, OMD's geocoding reading the key on the server (with `SERVER_LOG` set to `meteor run`'s output).
 - `assets.js`: every file of the product's `public/` answers at `/product/...` with its own bytes, and every `/product/` URL of the product's code exists.
+- `bin/check-product` (in this repo, no app needed) runs the platform's startup checks on the product in the slot (`app/scripts/check-product.js`, Meteor's Node, the product's Meteor and npm imports replaced by stand-ins), then the product's own `tests/**/*.test.js` with `node --test`.
 - `checkpoint.sh <label>` runs them all and compares them with the references (it also checks that the copied CSS files exist).
 - `delete-activity.js`, `versions.js`, `create-project.js`, `activity-elements.js`, `chat-avatar.js`, `discussion-attach.js`: deleting an activity with its flows and contradictions, version numbering (also with parallel edits), project creation, the ActivityElements copies, the chat avatar from the server, a discussion's id recorded in its activity, flow or contradiction.
 

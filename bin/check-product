@@ -1,0 +1,64 @@
+#!/usr/bin/env bash
+# Checks the product in the platform's slot, app/imports/product/, without
+# starting the app:
+#
+#   bin/check-product [--no-tests]
+#
+# 1. The contract (docs/platform/PRODUCT-CONTRACT.md), with the platform's own
+#    startup checks (app/scripts/check-product.js): product.json and the
+#    platform version, the template prefix, imports of the platform only
+#    through /imports/platform/api.js, no .env, the three defineProduct
+#    declarations, the brand and its mark, tokens.json, logos, the i18n keys
+#    of tabs and settings, the templates named in client.js.
+# 2. The product's own tests, if it has any: every tests/**/*.test.js (or
+#    .test.mjs) in the product, run with Node's built-in test runner
+#    (node --test). They are for the product's pure logic: modules that import
+#    nothing from Meteor (see docs/students/PORTING-GUIDE.md). --no-tests skips
+#    them.
+# It runs with Meteor's own Node (`meteor node`), so it needs Meteor and
+# nothing else. It does not check what only a running app can (methods,
+# publications, permissions): see docs/students/CHECKLIST.md.
+# Exits with 1 if a check or a test failed.
+set -euo pipefail
+
+usage() { sed -n '2,22p' "$0" | sed 's/^# \{0,1\}//'; exit 2; }
+tests=1
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --no-tests) tests=0 ;;
+    -h|--help) usage ;;
+    *) echo "check-product: unknown argument $1" >&2; usage ;;
+  esac
+  shift
+done
+
+root="$(cd "$(dirname "$0")/.." && pwd)"
+slot="$root/app/imports/product"
+command -v meteor > /dev/null || { echo "check-product: needs Meteor (https://docs.meteor.com/about/install.html)" >&2; exit 1; }
+
+echo "check-product: the product in app/imports/product (platform $(sed -n "s/^export const platformVersion = '\([^']*\)'.*/\1/p" "$root/app/imports/platform/api.js"))"
+status=0
+(cd "$root/app" && meteor node scripts/check-product.js) || status=1
+
+echo
+echo "Tests of the product (tests/**/*.test.js, node --test)"
+if [ $tests = 0 ]; then
+  echo "  skipped (--no-tests)"
+elif [ -d "$slot/tests" ]; then
+  test_files=()
+  while IFS= read -r f; do test_files+=("$f"); done < <(cd "$slot" && find tests -type f \( -name '*.test.js' -o -name '*.test.mjs' \) ! -path '*/node_modules/*' | LC_ALL=C sort)
+  if [ ${#test_files[@]} = 0 ]; then
+    echo "  none: the product's tests/ has no *.test.js file"
+  else
+    echo "  ${test_files[*]}"
+    (cd "$slot" && meteor node --test "${test_files[@]}") || status=1
+  fi
+else
+  echo "  none: the product has no tests/ folder"
+fi
+
+echo
+echo "Not checked here (needs the running app): methods, publications, permissions and visibility;"
+echo "see docs/students/CHECKLIST.md."
+if [ $status = 0 ]; then echo "check-product: passed"; else echo "check-product: FAILED"; fi
+exit $status

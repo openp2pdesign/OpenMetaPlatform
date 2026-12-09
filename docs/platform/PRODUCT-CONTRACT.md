@@ -124,7 +124,7 @@ Everything is optional (`client/product.js` fills in the defaults); `projectPage
 ```js
 export const brand = {
     name: 'OpenMetaTemplate',            // the product's name in texts
-    mark: '□ ',                          // optional: shown before the name and the title
+    mark: '□□□',                         // optional: shown before the name and the title
     title: 'OpenMetaTemplate',           // the page title (after the mark)
     description: '...',                  // the meta description, and the generic home's slogan
     logo: { small: url, large: url },    // the navbar's logos ({{brand.logo.small}})
@@ -134,12 +134,14 @@ export const brand = {
 
 `name`, `title` and `description` are required, `mark`, `logo` and `headTags` optional; no other key. All of it is in the served HTML (`server/brand.js`). Templates read it with `{{brand.*}}`. URLs of the product's own files start with `/product/` (section 6).
 
-The **mark** is a short string shown before the product's name: OpenMetaDesign's is `÷÷÷`.
+The **mark** is a short string shown before the product's name. By convention it is **one symbol repeated three times, attached to the name with no space**: OpenMetaDesign's `÷÷÷`, the template's `□□□` (U+25A1 three times), the platform's own `■■■` (U+25A0 three times, in `platform.json`, below).
 - The platform writes the mark followed by the text, with nothing in between: the page title is `mark + title` (OpenMetaDesign: `÷÷÷` + `Open Meta Design` = `÷÷÷Open Meta Design`), and the navbar brand is `mark + name`, as the logo images' text alternative, or as text when the product has no logo. The generic home page's heading is `mark + title` too. Templates get the two as `{{brand.pageTitle}}` and `{{brand.displayName}}`. Without a mark: the title and the name alone.
-- Any spacing is the product's, written in its mark: `÷÷÷` is attached to the name, while the template's example mark `□ ` ends with the space it wants. So the mark reads the same wherever it is used (the app, the project website).
+- The platform adds no space: a mark is written exactly as given, so it reads the same wherever it is used (the app, the project website). A space at the end of a mark would show as a gap before the name; the convention is no gap (`□□□OpenMetaTemplate`). The convention is not enforced: `bin/check-product` notes a mark that doesn't follow it.
 - Plain text, checked at startup (`lib/brand_mark.js`): at most 8 characters; no markup or entity characters (`<`, `>`, `&`, quotes, backticks), control or invisible formatting characters, line breaks, tabs or double spaces; it must not start with a space; an empty string is refused (leave the key out instead).
 - A logo drawn as an image (OpenMetaDesign's SVGs) carries its own picture of the mark: the platform doesn't add text next to it.
-- **The check limits the characters, not the fonts.** The platform doesn't know which characters the product's fonts (`font.body`, `font.display`, or the browser's default without tokens) can draw: a mark such as `÷÷÷` or `□` that the font lacks is drawn in a fallback font, or as an empty box. Check it in the browser; with self-hosted fonts split by `unicodeRange`, check that a subset covers the mark. `bin/check-product` notes a mark with characters outside ASCII.
+- **The check limits the characters, not the fonts.** The platform doesn't know which characters the product's fonts (`font.body`, `font.display`, or the browser's default without tokens) can draw: a mark such as `÷÷÷` or `□□□` that the font lacks is drawn in a fallback font, or as an empty box. Check it in the browser; with self-hosted fonts split by `unicodeRange`, check that a subset covers the mark. `bin/check-product` notes a mark with characters outside ASCII (expected for these marks: the note asks you to look at it in the browser).
+
+**The platform's own identity** is `platform.json` at the root of the platform repo: `{ "name": "OpenMetaPlatform", "title": "OpenMetaPlatform", "mark": "■■■" }` (only these three keys). It is for the project website, which shows the platform as `■■■OpenMetaPlatform`; the app doesn't read it: every page of the running app, the generic home and help pages included, carries the product's brand. Its mark follows the same rules as a product's, checked by `docs/check-products.mjs` with `lib/brand_mark.js`.
 
 ### Design tokens (`tokens.json`)
 

@@ -54,7 +54,7 @@ The platform repo keeps a list of approved products: `docs/products.json`, shown
 - Propose your product in one of two ways:
   - an **issue** on the platform repo, with the "Product listing" issue template; or
   - a **pull request** that adds your entry to `docs/products.json` and the README's list. Use the listing PR template (add `?template=product-listing.md` to the URL of the compare page): its checklist is [CHECKLIST.md](CHECKLIST.md).
-- The maintainer may ask for changes, then merges (or adds the entry himself, for an issue). The entry has: `name`, `repo` (a public git URL), `ref` (the tag or branch that was checked), `contract` (the platform version, e.g. `"0.3"`), `maintainer` (you), `status` and `mark`. `node docs/check-products.mjs` checks the file.
+- The maintainer may ask for changes, then merges (or adds the entry himself, for an issue). The entry has: `name`, `repo` (a public git URL), `ref` (the tag or branch that was checked), `contract` (the platform version, e.g. `"0.3"`), `maintainer` (you), `status` and `mark` (shown in the README's Products table too). `node docs/check-products.mjs` checks the file, the table, and the platform's own `platform.json`.
 - Keep your entry true: when you stop maintaining the product, say so (a PR setting `status` to `unmaintained` or `archived`).
 
 ## 6. Run it on your own server

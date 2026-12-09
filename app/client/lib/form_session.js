@@ -7,14 +7,24 @@
 //       itemId: () => id,              // the item (omit for the project's own fields)
 //       read: () => doc,               // reactive: the item, or the project, as it is now (undefined: deleted)
 //       root: () => element,           // where the [data-field] inputs are (default: the template's first element)
-//       changedBy: () => username      // optional: who to name when a field changes under the user
+//       changedBy: () => username,     // optional: who to name when a field changes under the user
+//       widgets: { field: { element, get, set, subscribe } },  // optional: fields that are not inputs (see below)
+//       save: changes => Promise       // optional: saves instead of updateItem / updateProjectFields
 //   });
 //   form.save()  -> Promise of the operation's result ({ status: 'ok' | 'conflict' | 'not-found' | 'unchanged' })
 //   form.changes()   { field: { from, to } } for the fields the user changed
 //   form.deleted()   reactive: true once the item is gone
 //
 // Call it in onRendered. Each input, textarea or select with data-field="<field>"
-// (a dotted path for a nested field) is one field. The helper:
+// (a dotted path for a nested field: 'time.start') is one field; an input
+// with type="number" or data-field-type="number" gives a number (empty: null).
+// A select made into a select2 is followed too (its changes, its focus; the
+// markers and notices go after its visible box). A field that is not an
+// input (a date picker) is a widget: { element (the field's element, with
+// data-field), get() (its value), set(value), subscribe(onChange) }.
+// options.save(changes) replaces the save (e.g. a product's method that does
+// more, such as moving the item or geocoding): it must return a promise of
+// the same kind of result ({ status, applied, conflicts }). The helper:
 // - copies the values into the inputs when the form opens (the template must
 //   NOT bind value= to reactive data);
 // - never overwrites what the user is typing: a field is "being edited" when
@@ -34,7 +44,7 @@ import { ReactiveVar } from 'meteor/reactive-var';
 import { Random } from 'meteor/random';
 import { EJSON } from 'meteor/ejson';
 import { i18n } from 'meteor/universe:i18n';
-import { setEditing, presenceMarkers } from './presence.js';
+import { setEditing, presenceMarkers, fieldAnchor } from './presence.js';
 
 const isEmpty = value => value === null || value === undefined || value === '';
 export const sameValue = function(a, b) {
@@ -46,8 +56,11 @@ const getPath = function(doc, path) {
     return String(path).split('.').reduce((value, key) => (value === null || value === undefined) ? undefined : value[key], doc);
 };
 
+const jq = () => window.jQuery;
+const isNumber = element => element.type === 'number' || element.getAttribute('data-field-type') === 'number';
 const inputValue = function(element) {
     if (element.type === 'checkbox') return element.checked;
+    if (isNumber(element)) return element.value === '' ? null : Number(element.value);
     return element.value;
 };
 const setInputValue = function(element, value) {
@@ -55,6 +68,10 @@ const setInputValue = function(element, value) {
         element.checked = !!value;
     } else {
         element.value = isEmpty(value) ? '' : value;
+    }
+    // A select2 shows the new value
+    if (element.tagName === 'SELECT' && jq() && jq()(element).data('select2')) {
+        jq()(element).trigger('change.select2');
     }
 };
 
@@ -101,7 +118,7 @@ export const formSession = function(instance, options) {
             state.noticeElement = document.createElement('div');
             state.noticeElement.className = 'omp-form-notice';
             state.noticeElement.setAttribute('aria-live', 'polite');
-            state.element.insertAdjacentElement('afterend', state.noticeElement);
+            fieldAnchor(state.element).insertAdjacentElement('afterend', state.noticeElement);
         }
         return state.noticeElement;
     };
@@ -135,7 +152,7 @@ export const formSession = function(instance, options) {
             actions.append(
                 button(i18n.__('form_save_mine'), 'btn-warning omp-form-save-mine', function() {
                     state.start = notice.theirs;
-                    setInputValue(state.element, notice.mine);
+                    state.set(notice.mine);
                     state.notice = null;
                     renderNotice(field);
                     session.save();
@@ -169,13 +186,13 @@ export const formSession = function(instance, options) {
     const takeTheirs = function(field, value) {
         const state = fields.get(field);
         state.start = value;
-        setInputValue(state.element, value);
+        state.set(value);
         state.notice = null;
         renderNotice(field);
         report();
     };
 
-    const isDirty = state => !sameValue(inputValue(state.element), state.start);
+    const isDirty = state => !sameValue(state.get(), state.start);
     const isBeingEdited = (field, state) => focused === field || isDirty(state);
 
     // Presence: the fields focused, or changed and not saved
@@ -200,13 +217,13 @@ export const formSession = function(instance, options) {
                 }
                 return;
             }
-            if (sameValue(remote, inputValue(state.element))) {
+            if (sameValue(remote, state.get())) {
                 // They saved what the user has: nothing to choose
                 state.start = remote;
                 state.notice = null;
             } else if (!isBeingEdited(field, state)) {
                 // Not being edited: follow the others live
-                setInputValue(state.element, remote);
+                state.set(remote);
                 state.start = remote;
                 state.notice = null;
             } else if (!state.notice || !sameValue(state.notice.theirs, remote)) {
@@ -219,21 +236,42 @@ export const formSession = function(instance, options) {
 
     // The fields, with the values of the form's opening
     const initial = Tracker.nonreactive(() => options.read());
-    root.querySelectorAll('[data-field]').forEach(function(element) {
-        if (!/^(INPUT|TEXTAREA|SELECT)$/.test(element.tagName)) return;
-        const field = element.getAttribute('data-field');
+    const widgets = options.widgets || {};
+    const unsubscribe = [];
+    const addField = function(field, element, get, set) {
         const start = initial ? getPath(initial, field) : undefined;
-        setInputValue(element, start);
-        fields.set(field, { element: element, start: start, notice: null });
+        set(start);
+        fields.set(field, { element: element, get: get, set: set, start: start, notice: null });
         noticeOf(fields.get(field)).classList.add('d-none');
+    };
+    root.querySelectorAll('[data-field]').forEach(function(element) {
+        const field = element.getAttribute('data-field');
+        if (widgets[field]) return;
+        if (!/^(INPUT|TEXTAREA|SELECT)$/.test(element.tagName)) return;
+        addField(field, element, () => inputValue(element), value => setInputValue(element, value));
+    });
+    Object.keys(widgets).forEach(function(field) {
+        const widget = widgets[field];
+        addField(field, widget.element, widget.get, widget.set);
+        if (widget.subscribe) {
+            const stop = widget.subscribe(() => onInput());
+            if (typeof stop === 'function') unsubscribe.push(stop);
+        }
     });
     if (initial) {
         seen = true;
         lastDoc = initial;
     }
 
-    // Focus and typing
-    const fieldOf = element => element && element.getAttribute && fields.has(element.getAttribute('data-field')) ? element.getAttribute('data-field') : null;
+    // Focus and typing. The field of an element: the [data-field] it is in
+    // (a widget's parts), or the select a select2 box shows
+    const fieldOf = function(element) {
+        if (!element || !element.closest) return null;
+        const box = element.closest('.select2-container');
+        const owner = box ? box.previousElementSibling : element.closest('[data-field]');
+        const field = owner && owner.getAttribute && owner.getAttribute('data-field');
+        return field && fields.has(field) ? field : null;
+    };
     const onFocusIn = function(event) {
         focused = fieldOf(event.target);
         report();
@@ -250,6 +288,8 @@ export const formSession = function(instance, options) {
     root.addEventListener('focusout', onFocusOut);
     root.addEventListener('input', onInput);
     root.addEventListener('change', onInput);
+    // select2 triggers its changes with jQuery, which native listeners don't see
+    if (jq()) jq()(root).on('change.formSession', onInput);
 
     // Deleted: the Save buttons are disabled, and a banner says so
     let banner = null;
@@ -292,6 +332,8 @@ export const formSession = function(instance, options) {
         root.removeEventListener('focusout', onFocusOut);
         root.removeEventListener('input', onInput);
         root.removeEventListener('change', onInput);
+        if (jq()) jq()(root).off('change.formSession');
+        unsubscribe.forEach(stop => stop());
     });
 
     const session = {
@@ -300,7 +342,7 @@ export const formSession = function(instance, options) {
             const changes = {};
             fields.forEach(function(state, field) {
                 if (isDirty(state)) {
-                    changes[field] = { from: isEmpty(state.start) ? null : state.start, to: inputValue(state.element) };
+                    changes[field] = { from: isEmpty(state.start) ? null : state.start, to: state.get() };
                 }
             });
             return changes;
@@ -311,7 +353,7 @@ export const formSession = function(instance, options) {
                 return Promise.resolve({ status: 'unchanged' });
             }
             const projectId = projectIdOf();
-            const call = kind ?
+            const call = options.save ? Promise.resolve(options.save(changes)) : kind ?
                 Meteor.callAsync('updateItem', projectId, kind, itemIdOf(), changes) :
                 Meteor.callAsync('updateProjectFields', projectId, changes);
             return call.then(function(result) {

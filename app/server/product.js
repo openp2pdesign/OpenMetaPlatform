@@ -35,6 +35,14 @@ export const canEditItem = product.canEditItem || async function(userId, project
 export const prepareItem = product.prepareItem || async function(kind, item, context) {
     return item;
 };
+// The changes of an update, as the product wants them written (updateItem,
+// after the permission check, before the write): it may refuse a field
+// (throw), or add the fields that follow from the changed ones (e.g. OMD's
+// contradiction level). context: { projectId, userId, item } (the item as it
+// is now). Default: unchanged.
+export const prepareChanges = product.prepareChanges || async function(kind, itemId, changes, context) {
+    return changes;
+};
 // After each item write, in the same operation (before its version): the
 // product keeps its own copy collections in step
 export const itemChanged = product.itemChanged || async function(change) {};

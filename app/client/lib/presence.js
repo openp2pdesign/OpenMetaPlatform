@@ -151,32 +151,42 @@ export const whoIsHere = function() {
     return Array.from(byUser.values());
 };
 
+// Where a field shows: the element itself, or the box of a select2 that
+// replaces a select (the select is hidden)
+export const fieldAnchor = function(element) {
+    const next = element.nextElementSibling;
+    return next && next.classList.contains('select2-container') ? next : element;
+};
+
 // The markers of one field element: an outline in the first editor's
-// colour, and one label per editor right after the element
+// colour, and one label per editor right after the element (or its select2
+// box)
 const LABELS = 'omp-presence-labels';
 const markField = function(element, editors) {
     const field = element.getAttribute('data-field');
+    const anchor = fieldAnchor(element);
+    const outlined = anchor === element ? element : (anchor.querySelector('.select2-selection') || anchor);
     let labels = null;
-    for (let next = element.nextElementSibling; next; next = next.nextElementSibling) {
+    for (let next = anchor.nextElementSibling; next; next = next.nextElementSibling) {
         if (next.classList.contains(LABELS) && next.getAttribute('data-for') === field) {
             labels = next;
             break;
         }
     }
     if (!editors.length) {
-        element.classList.remove('omp-presence-editing');
-        element.style.removeProperty('--omp-presence-color');
+        outlined.classList.remove('omp-presence-editing');
+        outlined.style.removeProperty('--omp-presence-color');
         if (labels) labels.remove();
         return;
     }
-    element.classList.add('omp-presence-editing');
-    element.style.setProperty('--omp-presence-color', editors[0].color);
+    outlined.classList.add('omp-presence-editing');
+    outlined.style.setProperty('--omp-presence-color', editors[0].color);
     if (!labels) {
         labels = document.createElement('div');
         labels.className = LABELS;
         labels.setAttribute('data-for', field);
         labels.setAttribute('aria-live', 'polite');
-        element.insertAdjacentElement('afterend', labels);
+        anchor.insertAdjacentElement('afterend', labels);
     }
     labels.textContent = '';
     editors.forEach(function(editor) {

@@ -60,6 +60,7 @@ const client = Meteor.isClient ? require('/client/lib/platform_api.js') : {};
 export const tabTooltips = client.tabTooltips;
 export const inlineDateTimePicker = client.inlineDateTimePicker;
 export const pickedDate = client.pickedDate;
+export const dateTimeWidget = client.dateTimeWidget;
 export const Tables = client.Tables;
 export const Modal = client.Modal;
 // The project of the current project page, reactive (undefined elsewhere)

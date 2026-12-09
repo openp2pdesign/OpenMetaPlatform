@@ -32,6 +32,13 @@
 // same (collection2 drops empty strings). Objects are compared leaf by leaf,
 // whatever the order of their keys.
 //
+// updateItem's fields may also be paths into an object field of the item
+// ('time.start', 'subject.description': up to three names), so that two
+// parts of one object are two fields that never conflict with each other.
+// Versions record a path with '/' ('time/start'). The product's
+// prepareChanges hook sees the changes first (it may refuse a field, or add
+// the fields that follow from the changed ones).
+//
 // collection2 4.2.2 validates $set through array filters
 // (`processes.$[p].activities.$[i].title`), and that is how updateItem
 // writes; it refuses a $push through array filters, so addItem pushes into a
@@ -55,6 +62,7 @@ const product = () => require('../product.js');
 const productItems = () => require('../../lib/product.js').productItems;
 const canEditItem = (...args) => product().canEditItem(...args);
 const prepareItem = (...args) => product().prepareItem(...args);
+const prepareChanges = (...args) => product().prepareChanges(...args);
 const itemChanged = (...args) => product().itemChanged(...args);
 
 // The project's own fields that updateProjectFields can change (the same as
@@ -97,12 +105,26 @@ const conditions = function(prefix, value, out = {}) {
     return out;
 };
 
-// changes: { field: { from, to } }, every field one of `allowed`
-const checkChanges = function(changes, allowed) {
+// The value at a dotted path ('time.start')
+const getPath = (doc, path) => path.split('.').reduce((value, key) => (value === null || value === undefined) ? undefined : value[key], doc);
+
+// A field of an item: a top-level field, or a path into one (at most three
+// names: 'time.start', 'subject.description'), names only (no '$', no
+// array index)
+const FIELD_PATH = /^[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z_][A-Za-z0-9_]*){0,2}$/;
+
+// changes: { field: { from, to } }, every field one of `allowed` (with
+// paths: a path into one of them; no field and a path inside it together)
+const checkChanges = function(changes, allowed, paths = false) {
     check(changes, Match.Where(c => isPlainObject(c) && Object.keys(c).length > 0));
-    Object.keys(changes).forEach(function(field) {
-        if (!allowed.includes(field)) {
+    const keys = Object.keys(changes);
+    keys.forEach(function(field) {
+        const head = field.split('.')[0];
+        if (!FIELD_PATH.test(field) || !allowed.includes(head) || (!paths && field !== head)) {
             throw new Meteor.Error('invalid-field', 'The field ' + field + ' cannot be changed here.');
+        }
+        if (keys.some(other => other !== field && other.startsWith(field + '.'))) {
+            throw new Meteor.Error('invalid-field', 'The field ' + field + ' and a field inside it cannot be changed together.');
         }
         const change = changes[field];
         if (!isPlainObject(change) || !('to' in change)) {
@@ -162,9 +184,9 @@ const lastWriter = async function(projectId, kind, itemId, field, current) {
             projectId: projectId,
             kind: kind,
             itemId: itemId,
-            ['fields.' + field]: { $exists: true }
+            ['fields.' + versionKey(field)]: { $exists: true }
         }, { sort: { number: -1 }, fields: { updatedAtBy: 1, updatedAt: 1, fields: 1 } });
-        if (version && sameValue(version.fields[field].to, current)) {
+        if (version && sameValue(version.fields[versionKey(field)].to, current)) {
             return { by: version.updatedAtBy, at: version.updatedAt };
         }
         await new Promise(resolve => setTimeout(resolve, 100));
@@ -210,7 +232,7 @@ const compareAndSet = async function(changes, read, write) {
         const current = await read();
         if (!current) return { notFound: true };
         pending = pending.filter(function(field) {
-            const value = current[field];
+            const value = getPath(current, field);
             if (sameValue(value, changes[field].from)) return true;
             if (!sameValue(value, changes[field].to)) {
                 conflicts[field] = { from: changes[field].from, to: changes[field].to, current: value === undefined ? null : value };
@@ -240,8 +262,11 @@ const fieldsModifier = function(prefix, changes, fields) {
     return modifier;
 };
 
-// The changes as a version records them (an empty value is null: '' is not stored)
-const pick = (changes, fields) => Object.fromEntries(fields.map(f => [f, { from: isEmpty(changes[f].from) ? null : changes[f].from, to: isEmpty(changes[f].to) ? null : changes[f].to }]));
+// The changes as a version records them (an empty value is null: '' is not
+// stored). A path is recorded with '/' for '.' ('time/start'): MongoDB and
+// minimongo can't query or store a key with a dot.
+export const versionKey = field => field.replace(/\./g, '/');
+const pick = (changes, fields, keyOf = versionKey) => Object.fromEntries(fields.map(f => [keyOf(f), { from: isEmpty(changes[f].from) ? null : changes[f].from, to: isEmpty(changes[f].to) ? null : changes[f].to }]));
 
 const result = async function(projectId, kind, itemId, outcome, extra) {
     const conflicts = outcome.conflicts || {};
@@ -260,8 +285,12 @@ export const updateItem = async function(userId, projectId, kind, itemId, change
     const definition = kindDefinition(kind);
     check(projectId, String);
     check(itemId, String);
-    checkChanges(changes, definition.fields.filter(field => field !== definition.id));
+    checkChanges(changes, definition.fields.filter(field => field !== definition.id), true);
     await requireItemEditor(userId, projectId, kind, 'update', itemId);
+    const before = await findItem(projectId, kind, itemId);
+    if (!before) return { status: 'not-found' };
+    // The product may refuse a field, or add the fields that follow
+    changes = await prepareChanges(kind, itemId, changes, { projectId: projectId, userId: userId, item: before.item });
     const { prefix, arrayFilters } = itemPath(definition, itemId);
     const outcome = await compareAndSet(changes, async function() {
         const found = await findItem(projectId, kind, itemId);
@@ -284,7 +313,7 @@ export const updateItem = async function(userId, projectId, kind, itemId, change
         await itemChanged({
             op: 'update', kind: kind, projectId: projectId, itemId: itemId,
             parentId: found ? found.parentId : null, item: found ? found.item : null,
-            fields: fields, userId: userId, writeOptions: await autoValueContext(userId)
+            fields: pick(changes, outcome.applied, field => field), userId: userId, writeOptions: await autoValueContext(userId)
         });
         version = await saveProjectChange({
             projectId: projectId, userId: userId,

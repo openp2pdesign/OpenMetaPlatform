@@ -376,7 +376,7 @@ const loadDeclarations = async function() {
         ok('no items: the item operations change only the project\'s own fields');
     }
     // Server hooks of the item operations
-    const hooks = ['canEditItem', 'prepareItem', 'itemChanged'].filter(k => definitions.server && definitions.server[k]);
+    const hooks = ['canEditItem', 'prepareItem', 'prepareChanges', 'itemChanged'].filter(k => definitions.server && definitions.server[k]);
     if (hooks.length && !(both && both.items)) warn('server.js declares ' + hooks.join(', ') + ' but both.js declares no items');
     // Texts: tab titles and settings labels are i18n keys with an English text
     // (the client checks it at startup, client/product.js)

@@ -179,7 +179,8 @@ export const checkItems = function(items, projectFields) {
 // Server hooks of the item operations (server/lib/items.js), each optional:
 // canEditItem(userId, projectId, kind, op, itemId) -> boolean (after the
 // platform's editor check), prepareItem(kind, item, context) -> item (before
-// an add is written), itemChanged(change) (after each item write, in the same
+// an add is written), prepareChanges(kind, itemId, changes, context) ->
+// changes (before an update is written), itemChanged(change) (after each item write, in the same
 // operation, before the version: to keep the product's copy collections in
 // step).
 const checkFunction = name => value => isFunction(value) || fail(name, 'must be an async function');
@@ -202,6 +203,7 @@ export const PRODUCT_KEYS = {
     discussionAdded: { side: 'server', check: value => isFunction(value) || fail('discussionAdded', 'must be an async function') },
     canEditItem: { side: 'server', check: checkFunction('canEditItem') },
     prepareItem: { side: 'server', check: checkFunction('prepareItem') },
+    prepareChanges: { side: 'server', check: checkFunction('prepareChanges') },
     itemChanged: { side: 'server', check: checkFunction('itemChanged') },
     // client.js
     projectPage: { side: 'client', check: checkProjectPage },

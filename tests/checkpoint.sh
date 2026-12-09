@@ -14,7 +14,8 @@
 #   on the code before your change (tests/checkpoint.sh baseline), then run it
 #   again after the change with another label.
 # Platform scripts: the vendored CSS files exist (APP), permissions.js,
-# visibility.js, settings.js, assets.js (checks); chat-trace.js, security.js,
+# visibility.js, settings.js, assets.js, realtime-items.js, presence.js,
+# chat-dock.js, redraw.js (checks); chat-trace.js, security.js,
 # security2.js, routes.js (traces). Then the product's own scripts, listed in
 # its tests/app/suite.json (see tests/README.md).
 # chat-trace.js needs two more users, CHAT_B (default chatuserb) and CHAT_C
@@ -82,6 +83,11 @@ for f in client/lib/bootstrap/bootstrap.css client/lib/select2/select2.css clien
   if [ -s "$APP/$f" ]; then result "vendored CSS $f" ok; else result "vendored CSS $f" no "(missing: cd app && meteor npm run copy-css)"; fi
 done
 for t in permissions visibility settings assets; do
+  run 600 "$tests/$t.js" "$L/$t.json"; check "$t" "$L/$t.txt"
+done
+# Real-time collaboration (platform 0.4): the item operations, presence and the
+# form rules, the chat dock, the redraw helper
+for t in realtime-items presence chat-dock redraw; do
   run 600 "$tests/$t.js" "$L/$t.json"; check "$t" "$L/$t.txt"
 done
 chat_b="${CHAT_B:-chatuserb}"; chat_c="${CHAT_C:-chatuserc}"

@@ -38,9 +38,10 @@ async function openChat(p, pid) {
   await p.evaluate(() => { const el = document.querySelector('.activity-button[data-activity-mode="edit"]'); el.dispatchEvent(new MouseEvent('click', { bubbles: true })); });
   await p.waitForSelector('#activity-modal.show'); await p.click('#discuss-tab-li a'); await p.waitForSelector('#simple-chat-message', { state: 'visible' }); await p.waitForTimeout(3000);
 }
-const shown = p => p.$$eval(M + ' .direct-chat-text', e => e.length);
-const texts = p => p.$$eval(M + ' .direct-chat-text', e => e.map(x => x.innerText.trim()));
-const send = async (p, text) => { await p.click('#simple-chat-message'); await p.keyboard.type(text, { delay: 10 }); await p.keyboard.press('Enter'); await p.waitForTimeout(2500); };
+// The modal's own chat window (.modal-content): with the chat dock's variant A, the dock is a column of the same modal
+const shown = p => p.$$eval(M + ' .modal-content .direct-chat-text', e => e.length);
+const texts = p => p.$$eval(M + ' .modal-content .direct-chat-text', e => e.map(x => x.innerText.trim()));
+const send = async (p, text) => { await p.click(M + ' .modal-content #simple-chat-message'); await p.keyboard.type(text, { delay: 10 }); await p.keyboard.press('Enter'); await p.waitForTimeout(2500); };
 (async () => {
   const b = await chromium.launch({ channel: 'chrome' });
   const c = await MongoClient.connect(mongoUrl); const db = c.db();

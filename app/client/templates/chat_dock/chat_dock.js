@@ -7,11 +7,15 @@ import { Tracker } from 'meteor/tracker';
 import { ReactiveVar } from 'meteor/reactive-var';
 import { i18n } from 'meteor/universe:i18n';
 import { Chats } from 'meteor/cesarve:simple-chat/collections';
+import { SimpleChat } from 'meteor/cesarve:simple-chat/config';
 import { currentProjectId, currentProject } from '../../lib/current_project.js';
 import { dockState, projectRoom, roomTitle, setDockOn, dockIsOn, dockInModal, chatVariant } from '../../lib/chat_dock.js';
 
-// Unread messages are counted among the last UNREAD_WINDOW of each room
-const UNREAD_WINDOW = 100;
+// Unread messages are counted among the last messages of each room that
+// simple-chat's window loads (its limit, 50): a larger subscription would
+// put more messages in the room's window than its own page (and break its
+// "Load more")
+const UNREAD_WINDOW = () => SimpleChat.options.limit;
 const DESKTOP = '(min-width: 992px)';
 
 const me = () => Meteor.user() && Meteor.user().username;
@@ -55,7 +59,7 @@ Template.ChatDock.onCreated(function() {
     instance.autorun(function() {
         if (!dockIsOn()) return;
         [roomOfTab('project'), roomOfTab('item')].forEach(function(roomId) {
-            if (roomId) instance.subscribe('simpleChats', roomId, UNREAD_WINDOW);
+            if (roomId) instance.subscribe('simpleChats', roomId, UNREAD_WINDOW());
         });
     });
     // What the user sees in the shown room is marked as viewed (only by the

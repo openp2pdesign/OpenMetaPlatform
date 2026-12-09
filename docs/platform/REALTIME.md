@@ -323,3 +323,18 @@ The activity methods, modals and the rest of OpenMetaDesign are not ported to th
 ### 13.6 Tests and screenshots
 
 `tests/presence.js`, `tests/chat-dock.js`, `tests/redraw.js` (platform, any product) and OpenMetaDesign's `tests/app/timeline-redraw.js`, all in `tests/checkpoint.sh` (with `tests/realtime-items.js`). Screenshots in `tests/traces/screenshots/`: `presence-who.png`, `presence-marker.png`, `form-remote.png`, `form-conflict.png`, `dock-page.png`, `dock-unread.png`, `dock-offer.png`, `dock-variant-a.png`, `dock-variant-b.png`, `dock-mobile.png`, `dock-mobile-open.png`, `dock-mobile-variant-a.png`, `dock-mobile-variant-b.png`, `timeline-zoom-before.png`, `timeline-zoom-after.png`.
+
+### 13.7 Whole suite, and comparison with platform 0.3 (9 December 2026)
+
+Run: `tests/checkpoint.sh stageb --against master` with OpenMetaDesign (`realtime-core`) in the slot, and `tests/checkpoint.sh master` on platform 0.3 (`master`) with OpenMetaDesign `master`, each on its own copy of the same database (a 0.3 database seeded through the 0.3 app: `tester1` first, three users, a project with two activities and five versions in the document; 0.4 moved them to `projectVersions` at startup). The template: `tests/checkpoint.sh stageb --against move-new` (stage A's run, on another database).
+
+Every check passes on both products except `settings` ("admin receives a secret field"), which fails in the same way on 0.3 (not caused by this branch; to look at separately). On 0.3 `discussion-attach.js` failed once because its MongoDB port was derived from the app's (3501); it passes on 0.4.
+
+Differences from 0.3, all intended:
+- `methods.json`: the project no longer has `versions` (stage A: they are in `projectVersions`); with the ids renumbered, nothing else differs.
+- `page.json`: two new templates, `ChatDock` and `PresenceList`. `brand.json`: the new `chat_*`, `form_*` and `presence_*` texts (en, es), nothing else.
+- `routes.json`: more visible text on `/admin` and on the project page (the dock and "Here now"); same routes, no errors.
+- `chat.json`: messages in the description's room are marked as viewed by B (the dock shows that room while B's modal is open, and marks what it shows); simple-chat's `join` record of B for that room (the dock subscribes); the trace's last messages shift by one because of it. Counts, "Load more" and the modal's chat window are as on 0.3.
+- Template's `chat.json`: the same, and dates (the reference was recorded a day earlier).
+
+Found and fixed by the suite: the dock subscribed to the last 100 messages of each room, so the room's own chat window (which shows every message of its room it has) showed 100 instead of its page of 50 and kept "Load more"; it now uses simple-chat's limit. `chat-trace.js` looks in the modal's own chat window, not in the dock's column of the same modal (variant A).

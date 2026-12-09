@@ -1,8 +1,7 @@
-import { Random } from 'meteor/random';
 import { Mongo } from 'meteor/mongo';
 import 'meteor/aldeed:collection2/static';
 import SimpleSchema from 'meteor/aldeed:simple-schema';
-import { autoValueUsername, autoValueVersionsCount } from './auto_values.js';
+import { autoValueUsername } from './auto_values.js';
 
 SimpleSchema.debug = true;
 
@@ -164,43 +163,6 @@ export const LicenseSchema = new SimpleSchema({
     }
 });
 
-// A schema for versioning the project
-export const VersionSchema = new SimpleSchema({
-    number: {
-        type: Number,
-        defaultValue: 0
-    },
-    id: {
-        type: String,
-        autoValue: function() {
-            return Random.id();
-        }
-    },
-    diff: {
-        type: String,
-        optional: true,
-        blackbox: true
-    },
-    updatedAt: {
-        type: Date,
-        autoValue: function() {
-            return new Date();
-        }
-    },
-    updatedAtBy: {
-        type: String,
-        autoValue: function() {
-            return autoValueUsername(this);
-        }
-    },
-    updatedAtByID: {
-        type: String,
-        autoValue: function() {
-            return this.userId;
-        }
-    },
-});
-
 // A schema for a project: the generic fields. The product adds its own
 // (imports/product/schemas.js, projectFields) with ProjectSchema.extend()
 export const ProjectSchema = new SimpleSchema({
@@ -266,24 +228,15 @@ export const ProjectSchema = new SimpleSchema({
             return this.userId;
         }
     },
-    versions: {
-        type: Array,
-    },
-    'versions.$': VersionSchema,
-    // The number of versions (versions.length): the number inserted with
-    // the project (none: createProject's first version is pushed after), then
-    // set only by the update that pushes a version
-    // (server/lib/save_project_change.js); any other update leaves it alone
+    // The number of versions of the project (its ProjectVersions,
+    // lib/collections/project_versions.js): 0 when the project is inserted,
+    // then incremented only by server/lib/versions.js (a direct $inc that
+    // bypasses the schema); any other update leaves it alone
     versionsCount: {
         type: Number,
         autoValue: function() {
             if (this.isInsert) {
-                var versions = this.field('versions');
-                return versions.isSet && Array.isArray(versions.value) ? versions.value.length : 0;
-            }
-            var versionsCount = autoValueVersionsCount(this);
-            if (versionsCount !== undefined) {
-                return versionsCount;
+                return 0;
             }
             this.unset();
         }

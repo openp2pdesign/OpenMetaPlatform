@@ -13,9 +13,3 @@ export const autoValueUsername = function(context) {
     }
     return context.username;
 };
-
-// The project's number of versions after this update, given only by the
-// update that pushes a version (undefined for any other update)
-export const autoValueVersionsCount = function(context) {
-    return typeof context.versionsCount === 'number' ? context.versionsCount : undefined;
-};

@@ -3,6 +3,7 @@ import { currentProjectId } from '../../../lib/current_project.js';
 import 'highlight.js/styles/github.css';
 import hljs from 'highlight.js';
 // Import collections
+import { ProjectVersions } from '../../../../lib/collections/project_versions.js';
 import { Projects } from '../../../../lib/collections/projects.js';
 /*****************************************************************************/
 /* VizJson: Event Handlers */
@@ -18,6 +19,16 @@ Template.VizJson.helpers({
         var data = Projects.findOne({
             '_id': currentProjectId()
         });
+        // The project and its versions (since platform 0.4 in their own
+        // collection, ProjectVersions), as one document, as before
+        if (data) {
+            data.versions = ProjectVersions.find({
+                'projectId': data._id
+            }, {
+                sort: { 'number': 1 },
+                fields: { '_id': 0, 'projectId': 0 }
+            }).fetch();
+        }
         return JSON.stringify(data, null, '\t');
     },
 });
@@ -28,6 +39,7 @@ Template.VizJson.helpers({
 Template.VizJson.onCreated(function () {
     // Access this specific project
     self.subscription = Meteor.subscribe('projects');
+    this.subscribe('projectVersions', Tracker.nonreactive(currentProjectId));
 });
 
 Template.VizJson.onRendered(function () {

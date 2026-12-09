@@ -6,6 +6,7 @@ import { ProjectStats } from '../../lib/collections/projectstats.js';
 import { EditStats } from '../../lib/collections/editstats.js';
 import { CommentStats } from '../../lib/collections/commentstats.js';
 import { updateProjectAsync } from './auto_value_context.js';
+import { recordVersion } from './versions.js';
 const diff = require('deep-diff');
 
 // A function that resample stats
@@ -276,64 +277,25 @@ export const resampleStats = async function(projectId) {
     });
 };
 
-// Pushes a version numbered versions.length + 1 and sets versionsCount to
-// the new length, in one update that only applies if the project still has
-// that many versions: if another edit pushed one in the meantime, nothing is
-// written and it tries again with the new length. So two edits at the same
-// time never get the same number.
-const pushVersion = async function(userId, projectId, versionDiff) {
-    for (let attempt = 0; attempt < 20; attempt++) {
-        var project = await Projects.findOneAsync({
-            '_id': projectId
-        }, {
-            fields: {
-                'versions.number': 1
-            }
-        });
-        if (!project) {
-            throw new Meteor.Error('not-found', 'There is no such project.');
-        }
-        var length = project.versions.length;
-        var updated = await updateProjectAsync(userId, {
-            '_id': projectId,
-            'versions': {
-                $size: length
-            }
-        }, {
-            $push: {
-                "versions": {
-                    "number": length + 1,
-                    "diff": versionDiff
-                }
-            }
-        }, {}, length + 1);
-        if (updated) {
-            return length + 1;
-        }
-    }
-    throw new Meteor.Error('version-conflict', 'The project is being changed by others: try again.');
-};
-
 // Records a change to a project, after the method has written it:
-// 1. pushes a new version to versions[], with the deep-diff between oldDoc
-//    and the project as it is now, numbered versions.length + 1 (so numbers
-//    go 1, 2, 3... and versionsCount is versions.length; see pushVersion)
+// 1. adds a new version (server/lib/versions.js, the ProjectVersions
+//    collection): `entry` if given (an item operation, server/lib/items.js),
+//    else { diff }, the deep-diff between oldDoc and the project as it is now
+//    (or versionDiff, already computed: createProject's first version)
 // 2. adds the user to users[]
 // 3. counts one edit in EditStats and resamples the project's stats.
 // Some methods write their own documents between these steps: afterVersion
 // runs between 1 and 2, beforeStats between 2 and 3, so that the writes
 // happen in the order they always have.
-// versionDiff (optional): the version's diff, already computed (createProject's
-// first version), instead of the one between oldDoc and the project.
-export const saveProjectChange = async function({ projectId, oldDoc, userId, afterVersion, beforeStats, versionDiff }) {
-    // Save the version of the changes in the Project
-    if (versionDiff === undefined) {
+export const saveProjectChange = async function({ projectId, oldDoc, userId, afterVersion, beforeStats, versionDiff, entry, coalesce }) {
+    // The version
+    if (entry === undefined && versionDiff === undefined) {
         var newVersion = await Projects.findOneAsync({
             '_id': projectId
         });
         versionDiff = JSON.stringify(diff(oldDoc, newVersion));
     }
-    await pushVersion(userId, projectId, versionDiff);
+    const version = await recordVersion(userId, projectId, entry || { diff: versionDiff }, { coalesce: coalesce });
     if (afterVersion) {
         await afterVersion();
     }
@@ -360,4 +322,5 @@ export const saveProjectChange = async function({ projectId, oldDoc, userId, aft
         "date": new Date(),
     });
     await resampleStats(projectId);
+    return version;
 };

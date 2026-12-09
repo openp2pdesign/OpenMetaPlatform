@@ -1,7 +1,7 @@
 // The chat dock (platform 0.4): its state and the rules it follows are in
 // client/lib/chat_dock.js. One template, two hosts: the layout's ('page': a
-// column on the right from lg up, a drawer below lg) and, with variant A, a
-// column of the open modal ('modal').
+// column on the right from lg up, a drawer below lg) and a column of the
+// open modal ('modal').
 import { Meteor } from 'meteor/meteor';
 import { Tracker } from 'meteor/tracker';
 import { ReactiveVar } from 'meteor/reactive-var';
@@ -9,7 +9,7 @@ import { i18n } from 'meteor/universe:i18n';
 import { Chats } from 'meteor/cesarve:simple-chat/collections';
 import { SimpleChat } from 'meteor/cesarve:simple-chat/config';
 import { currentProjectId, currentProject } from '../../lib/current_project.js';
-import { dockState, projectRoom, roomTitle, setDockOn, dockIsOn, dockInModal, chatVariant } from '../../lib/chat_dock.js';
+import { dockState, projectRoom, roomTitle, setDockOn, dockIsOn, dockInModal } from '../../lib/chat_dock.js';
 
 // Unread messages are counted among the last messages of each room that
 // simple-chat's window loads (its limit, 50): a larger subscription would
@@ -52,7 +52,6 @@ Template.ChatDock.onCreated(function() {
             const on = !!(currentProjectId() && Meteor.userId() && currentProject());
             setDockOn(on);
             document.body.classList.toggle('omp-has-dock', on);
-            document.body.classList.toggle('omp-chat-variant-b', on && chatVariant() === 'B');
         });
     }
     // The messages of both tabs' rooms, for their unread counts
@@ -101,7 +100,7 @@ Template.ChatDock.onRendered(function() {
         document.addEventListener('hidden.bs.offcanvas', instance.onDrawer);
     }
     // What the user was typing comes along when the dock is rendered again
-    // (variant A: from the page's dock to the modal's, and back). The chat
+    // (from the page's dock to the modal's, and back). The chat
     // window's input is rendered a little later than the dock: wait for it.
     instance.autorun(function() {
         dockState.shownRoom();
@@ -125,7 +124,7 @@ Template.ChatDock.onDestroyed(function() {
     this.media.removeEventListener('change', this.onMedia);
     if (this.host === 'page') {
         setDockOn(false);
-        document.body.classList.remove('omp-has-dock', 'omp-chat-variant-b');
+        document.body.classList.remove('omp-has-dock');
         window.removeEventListener('resize', this.placeDock);
         document.removeEventListener('shown.bs.offcanvas', this.onDrawer);
         document.removeEventListener('hidden.bs.offcanvas', this.onDrawer);

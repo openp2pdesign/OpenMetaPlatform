@@ -193,7 +193,7 @@ export default defineProduct({
 
 1. **No hard locks.** Several users may edit the same item, even the same modal, at the same time.
 2. **Presence is a visible warning only**: each user has a colour; the field a user is editing (focused, or changed and not saved) gets an outline in that colour and a label "X is editing this now"; the markers go when the user leaves the field, closes the modal, or their heartbeat expires. Presence data (user, project, item id, field, heartbeat) in a collection with expiry, visible only to the project's readers.
-3. **The chat is always available**, also with a modal open: a right-hand dock titled with where the chat is ("Whole project", "Activity: <title>", "Field: <name>"), tabs "Whole project" and "This item" with unread counts, reusing the platform's rooms; it follows what is open but never switches while the user is typing (it offers the switch). Two variants for a modal, for the author to choose: (A) the chat as a column inside the modal, (B) the dock above the backdrop with the modal's focus trap relaxed. Mobile: a chat button opening the dock as a drawer.
+3. **The chat is always available**, also with a modal open: a right-hand dock titled with where the chat is ("Whole project", "Activity: <title>", "Field: <name>"), tabs "Whole project" and "This item" with unread counts, reusing the platform's rooms; it follows what is open but never switches while the user is typing (it offers the switch). Two variants for a modal, for the author to choose: (A) the chat as a column inside the modal, (B) the dock above the backdrop with the modal's focus trap relaxed (A chosen on 9 December 2026: section 13.4). Mobile: a chat button opening the dock as a drawer.
 4. **Safety net: per-field check** (section 5.2, recommended option): each save sends, per field, the value it started from and the new one; applied only if the server value still equals the start; different items or fields never conflict; the same field returns a conflict that the UI shows with both values and a choice; a deleted item returns not-found. Forms copy their values when they open, are never overwritten while the user types, and fields the user is not editing update live from others.
 5. **Item operations** `addItem`, `updateItem`, `removeItem`, `moveItem` in the platform API, with permission checks, atomic, one version built from the operation. Products declare their item arrays as `items` in `defineProduct`.
 6. **Versions out of the project document now** (0.4, breaking; no production data). Repeated edits of the same field by one user within 60 s merge into one history entry (one constant, same field only).
@@ -297,9 +297,11 @@ The dock (`app/client/lib/chat_dock.js`, `app/client/templates/chat_dock/`) reus
 
 The Modal helper (`client/lib/modal.js`) tells the dock when a modal opens and closes, and clears `discussionToShow` when the last modal closes (so that a modal without a room, such as the invitations, doesn't inherit the last one's).
 
-### 13.4 With a modal open: variants A and B (the author's choice)
+### 13.4 With a modal open: the chat as a column of the modal
 
-Both are implemented; `?chat=A` or `?chat=B` in the URL chooses one (kept in `localStorage`, `omp.chatVariant`; default A until the author decides).
+The author chose variant A on 9 December 2026 (the comparison is kept below). The dock is rendered into the open modal's `.modal-dialog`, as a column beside its content (below `lg`: under it); the page's dock says "The chat is in the open window". Variant B (the page's dock above the backdrop, the modal's focus trap off), the `?chat=A|B` switch and its `localStorage` key `omp.chatVariant` were removed (a stored key is ignored). `tests/chat-dock.js` checks that the form and the chat can both be typed in, that Tab stays inside the modal, and that `?chat=B` changes nothing.
+
+The comparison the choice was made on:
 
 | | A: the chat as a column inside the modal | B: the page's dock above the backdrop, focus trap off |
 |---|---|---|
@@ -309,8 +311,6 @@ Both are implemented; `?chat=A` or `?chat=B` in the URL chooses one (kept in `lo
 | What is typed | the dock is rendered again inside the modal: the text being typed moves with it (checked) | the same dock: nothing moves |
 | Small screens | the chat goes under the modal's content (60% of the height), the modal scrolls: long forms get longer | the "Chat" button stays above the backdrop and opens the drawer over the modal (the drawer covers the modal on a phone) |
 | Code | the modal's dialog becomes a flex row (`.omp-modal-with-chat`); Bootstrap's `.modal-dialog` ignores clicks (`pointer-events: none`), so the column sets `pointer-events: auto` | z-index above the modal, the modal narrower by the dock's width, one Modal option |
-
-My recommendation, if asked: A, for accessibility and keyboard behaviour; B looks calmer on wide screens and keeps the chat in one place.
 
 ### 13.5 Redraws, and OpenMetaDesign's timeline
 
@@ -322,7 +322,7 @@ The activity methods, modals and the rest of OpenMetaDesign are not ported to th
 
 ### 13.6 Tests and screenshots
 
-`tests/presence.js`, `tests/chat-dock.js`, `tests/redraw.js` (platform, any product) and OpenMetaDesign's `tests/app/timeline-redraw.js`, all in `tests/checkpoint.sh` (with `tests/realtime-items.js`). Screenshots in `tests/traces/screenshots/`: `presence-who.png`, `presence-marker.png`, `form-remote.png`, `form-conflict.png`, `dock-page.png`, `dock-unread.png`, `dock-offer.png`, `dock-variant-a.png`, `dock-variant-b.png`, `dock-mobile.png`, `dock-mobile-open.png`, `dock-mobile-variant-a.png`, `dock-mobile-variant-b.png`, `timeline-zoom-before.png`, `timeline-zoom-after.png`.
+`tests/presence.js`, `tests/chat-dock.js`, `tests/redraw.js` (platform, any product) and OpenMetaDesign's `tests/app/timeline-redraw.js`, all in `tests/checkpoint.sh` (with `tests/realtime-items.js`). Screenshots in `tests/traces/screenshots/`: `presence-who.png`, `presence-marker.png`, `form-remote.png`, `form-conflict.png`, `dock-page.png`, `dock-unread.png`, `dock-offer.png`, `dock-modal.png`, `dock-mobile.png`, `dock-mobile-open.png`, `dock-mobile-modal.png` (until variant A was chosen: `dock-variant-a.png`, `dock-variant-b.png`, `dock-mobile-variant-a.png`, `dock-mobile-variant-b.png`), `timeline-zoom-before.png`, `timeline-zoom-after.png`.
 
 ### 13.7 Whole suite, and comparison with platform 0.3 (9 December 2026)
 

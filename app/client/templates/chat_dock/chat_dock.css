@@ -106,7 +106,7 @@
     box-shadow: var(--bs-box-shadow);
 }
 
-/* Variant A: the dock as a column of the open modal */
+/* With a modal open: the dock as a column of the modal */
 .modal-dialog.omp-modal-with-chat {
     display: flex;
     gap: 0.5rem;
@@ -140,27 +140,5 @@
         flex: 0 0 auto;
         height: 60vh;
         min-height: 0;
-    }
-}
-
-/* Variant B: the page's dock above the modal's backdrop (1050) and the
-   modal (1055); the modal leaves room for it from lg up */
-body.omp-chat-variant-b .omp-chat-dock.omp-chat-page {
-    z-index: 1060;
-}
-
-body.omp-chat-variant-b.modal-open .omp-chat-toggle {
-    z-index: 1061;
-}
-
-@media (min-width: 992px) {
-    body.omp-chat-variant-b.omp-has-dock .modal {
-        width: calc(100% - var(--omp-dock-width));
-    }
-}
-
-@media (max-width: 991.98px) {
-    body.omp-chat-variant-b.modal-open .omp-chat-dock.omp-chat-page {
-        z-index: 1062;
     }
 }

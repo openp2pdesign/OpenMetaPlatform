@@ -8,11 +8,9 @@
 // that package requires Meteor's jquery package 1.x, which conflicts with
 // Meteor 3's packages. Changes: Modal is set on the global object
 // explicitly, and it calls .modal('show') (Bootstrap 5); the chat dock
-// (client/lib/chat_dock.js) is told when a modal opens and closes, and may
-// change its options (variant B: focus: false) or add itself to it
-// (variant A). Bootstrap's
-// modal plugin comes from npm bootstrap (see
-// bootstrap.js).
+// (client/lib/chat_dock.js) is told when a modal opens and closes, and adds
+// itself to it as a column. Bootstrap's modal plugin comes from npm
+// bootstrap (see bootstrap.js).
 //
 // Licence of the original code:
 //

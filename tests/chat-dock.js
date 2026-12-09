@@ -6,11 +6,11 @@
 // - it follows what is open: the field editor's room, titled "Field: <name>"; back to the whole project when it closes;
 // - unread counts on the tab not shown, none on the tab shown;
 // - while A is typing a message it does not switch: it offers the switch, keeps what A typed, and switches on "Switch";
-// - variant A (the chat as a column of the modal) and variant B (the page's dock above the backdrop, both typed in);
-// - below lg, a "Chat" button opens the dock as a drawer, also with a modal open (variant B).
+// - with a modal open, the chat is a column of the modal (the author's choice): both the form and the chat can be
+//   typed in, the modal keeps its focus trap (Tab stays inside it), and the old ?chat=B no longer changes anything;
+// - below lg, a "Chat" button opens the dock as a drawer; with a modal open, the chat is under the modal's content.
 // Screenshots (tests/traces/screenshots/ or SCREENSHOTS): dock-page.png, dock-unread.png, dock-offer.png,
-// dock-variant-a.png, dock-variant-b.png, dock-mobile.png, dock-mobile-open.png, dock-mobile-variant-a.png,
-// dock-mobile-variant-b.png.
+// dock-modal.png, dock-mobile.png, dock-mobile-open.png, dock-mobile-modal.png.
 const { chromium } = require('playwright-core');
 const fs = require('fs');
 const path = require('path');
@@ -51,16 +51,16 @@ const until = async (fn, ms, step = 200) => {
   }
   const pid = await callIn(A, 'createProject');
   await callIn(A, 'updateInvitedUsersToProject', pid, [nameB]);
-  const open = async (p, variant) => {
-    await p.goto(base + '/projects/' + pid + '?chat=' + variant);
+  const open = async (p, query = '') => {
+    await p.goto(base + '/projects/' + pid + query);
     await p.waitForSelector('#html-edit-button-title svg', { timeout: 30000 });
     await p.waitForSelector('#omp-chat-dock .simple-chat', { state: 'attached', timeout: 10000 });
     await p.waitForTimeout(800);
   };
-  await open(A, 'A'); await open(B, 'A');
+  await open(A); await open(B);
   console.log('project ' + pid + ', A ' + nameA + ', B ' + nameB);
 
-  // The dock that is visible: the modal's (variant A with a modal open) or the page's
+  // The dock that is visible: the modal's (with a modal open) or the page's
   const dockSel = async p => (await p.$('#omp-chat-dock-modal')) ? '#omp-chat-dock-modal' : '#omp-chat-dock';
   const dock = p => p.evaluate(() => {
     const d = document.querySelector('#omp-chat-dock-modal') || document.querySelector('#omp-chat-dock');
@@ -115,7 +115,7 @@ const until = async (fn, ms, step = 200) => {
   {
     await openEditor(A, 'title');
     const d = await dock(A);
-    check('variant A: with the field editor open, the dock is a column of the modal, on "This item", titled "Field: title"',
+    check('with the field editor open, the dock is a column of the modal, on "This item", titled "Field: title"',
       d.host === 'modal' && d.title === 'Field: title' && d.item.active && !d.project.active, d);
     await post(B, 'second message to the project');
     const r = await until(async () => { const x = await dock(A); return x.project.unread === 1 && x; }, 5000);
@@ -126,7 +126,7 @@ const until = async (fn, ms, step = 200) => {
     const msg = await db.collection('simpleChats').findOne({ message: 'B on the title field', roomId: { $regex: '^' + pid } });
     check('B\'s message in the field\'s room reaches A\'s "This item" (room <projectId>-title), no unread there', !!r2.after && msg.roomId === pid + '-title' && (await dock(A)).item.unread === 0,
       { room: msg.roomId, dock: await dock(A) });
-    await A.screenshot({ path: path.join(shots, 'dock-variant-a.png') });
+    await A.screenshot({ path: path.join(shots, 'dock-modal.png') });
     await closeEditor(B);
     // A reads the project tab: the count goes
     await A.click('#omp-chat-dock-modal [data-tab="project"]');
@@ -160,37 +160,46 @@ const until = async (fn, ms, step = 200) => {
     await closeEditor(A);
   }
 
-  // ---------------- variant B
+  // ---------------- the column of the modal: both typed in, the focus trap kept
   {
-    await open(A, 'B');
+    await open(A, '?chat=B');
     await openEditor(A, 'title');
     const d = await dock(A);
-    const zDock = await A.$eval('#omp-chat-dock', e => Number(getComputedStyle(e).zIndex));
-    // Typing in the dock, then in the modal, then in the dock: each keeps the focus and the text
-    await A.click('#omp-chat-dock #simple-chat-message');
-    await A.keyboard.type('typed in the dock');
-    const inDock = await A.evaluate(() => document.activeElement && document.activeElement.closest('#omp-chat-dock') !== null);
+    // Typing in the chat column, then in the form, then in the chat: each keeps the focus and the text
+    await A.click('#omp-chat-dock-modal #simple-chat-message');
+    await A.keyboard.type('typed in the chat');
+    const inDock = await A.evaluate(() => document.activeElement && document.activeElement.closest('#omp-chat-dock-modal') !== null);
     await A.click('.edit-html .modal.show #new-field');
     await A.keyboard.press('End');
-    await A.keyboard.type(' and in the modal');
-    const inModal = await A.evaluate(() => document.activeElement && document.activeElement.id === 'new-field');
-    await A.click('#omp-chat-dock #simple-chat-message');
+    await A.keyboard.type(' and in the form');
+    const inForm = await A.evaluate(() => document.activeElement && document.activeElement.id === 'new-field');
+    await A.click('#omp-chat-dock-modal #simple-chat-message');
     await A.keyboard.press('End');
     await A.keyboard.type('!');
-    const values = await A.evaluate(() => [document.querySelector('#omp-chat-dock #simple-chat-message').value, document.querySelector('.edit-html .modal.show #new-field').value]);
-    check('variant B: the page\'s dock is above the backdrop, follows the modal ("Field: title"), and both can be typed in',
-      d.host === 'page' && d.title === 'Field: title' && zDock > 1055 && inDock && inModal && values[0] === 'typed in the dock!' && /and in the modal$/.test(values[1]),
-      { dock: d, zDock, inDock, inModal, values });
-    await A.screenshot({ path: path.join(shots, 'dock-variant-b.png') });
-    await A.fill('#omp-chat-dock #simple-chat-message', '');
-    await A.dispatchEvent('#omp-chat-dock #simple-chat-message', 'input');
+    const values = await A.evaluate(() => [document.querySelector('#omp-chat-dock-modal #simple-chat-message').value, document.querySelector('.edit-html .modal.show #new-field').value]);
+    // Tab 40 times: the focus never leaves the modal
+    let outside = 0; const escaped = [];
+    for (let i = 0; i < 40; i++) {
+      await A.keyboard.press('Tab');
+      // (document.body: the focus went to the browser's own controls after the page's last element, as without the dock)
+      const where = await A.evaluate(() => { const e = document.activeElement; return !e || e === document.body ? 'body' : e.closest('.modal.show') ? 'modal' : e.tagName + '#' + e.id + '.' + e.className; });
+      if (where !== 'modal' && where !== 'body') { outside++; escaped.push(where); }
+    }
+    const pageDock = await A.$eval('#omp-chat-dock', e => e.innerText.trim());
+    check('?chat=B changes nothing: the chat is a column of the modal; the form and the chat can both be typed in; Tab stays in the modal',
+      d.host === 'modal' && d.title === 'Field: title' && inDock && inForm && values[0] === 'typed in the chat!' && /and in the form$/.test(values[1]) && outside === 0,
+      { dock: d, inDock, inForm, values, tabsOutside: outside, escaped, pageDock: pageDock.slice(0, 80) });
+    await A.fill('#omp-chat-dock-modal #simple-chat-message', '');
+    await A.dispatchEvent('#omp-chat-dock-modal #simple-chat-message', 'input');
     await closeEditor(A);
+    const stored = await A.evaluate(() => localStorage.getItem('omp.chatVariant'));
+    check('no chat variant is stored', stored === null, { stored });
   }
 
   // ---------------- small screens
   {
     await A.setViewportSize({ width: 390, height: 844 });
-    await open(A, 'A');
+    await open(A);
     const hidden = await A.$eval('#omp-chat-dock', e => { const r = e.getBoundingClientRect(); return r.left >= window.innerWidth || getComputedStyle(e).visibility === 'hidden'; });
     const button = await A.isVisible('.omp-chat-toggle');
     await A.screenshot({ path: path.join(shots, 'dock-mobile.png') });
@@ -201,21 +210,10 @@ const until = async (fn, ms, step = 200) => {
     check('below lg: the dock is hidden, the "Chat" button opens it as a drawer', hidden && button && shown, { hidden, button, shown });
     await A.click('#omp-chat-dock .btn-close'); await A.waitForTimeout(500);
     await openEditor(A, 'title');
-    await A.screenshot({ path: path.join(shots, 'dock-mobile-variant-a.png'), fullPage: false });
+    await A.screenshot({ path: path.join(shots, 'dock-mobile-modal.png'), fullPage: false });
     const inModal = await A.$('#omp-chat-dock-modal');
-    check('below lg, variant A: the chat is under the modal\'s content', !!inModal, {});
+    check('below lg, with a modal open: the chat is under the modal\'s content', !!inModal, {});
     await closeEditor(A);
-    await open(A, 'B');
-    await openEditor(A, 'title');
-    await A.click('.omp-chat-toggle');
-    await A.waitForTimeout(700);
-    const drawer = await A.$eval('#omp-chat-dock', e => e.classList.contains('show') && Number(getComputedStyle(e).zIndex) > 1055);
-    await A.click('#omp-chat-dock #simple-chat-message');
-    await A.keyboard.type('mobile B');
-    const typed = await A.inputValue('#omp-chat-dock #simple-chat-message');
-    await A.screenshot({ path: path.join(shots, 'dock-mobile-variant-b.png') });
-    check('below lg, variant B: the "Chat" button opens the drawer above the modal, and it can be typed in', drawer && typed === 'mobile B', { drawer, typed });
-    await A.evaluate(() => localStorage.removeItem('omp.chatVariant'));
   }
 
   check('no page errors', pageErrors.length === 0, pageErrors.slice(0, 5));

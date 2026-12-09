@@ -13,11 +13,10 @@
 // It never switches by itself while the user is typing a message in it: it
 // offers the switch instead.
 //
-// With a modal open, two variants, for the author to choose (localStorage
-// 'omp.chatVariant', or ?chat=A / ?chat=B in the URL):
-// - A: the dock as a column inside the modal;
-// - B: the page's dock above the modal's backdrop, the modal's focus trap
-//   off, so that both can be typed in.
+// With a modal open, the dock is a column inside the modal (the author's
+// choice, 9 December 2026: the modal keeps its focus trap, and everything
+// the user can reach is inside the dialog); the page's dock then says that
+// the chat is in the open window.
 import { Meteor } from 'meteor/meteor';
 import { Tracker } from 'meteor/tracker';
 import { ReactiveVar } from 'meteor/reactive-var';
@@ -32,20 +31,6 @@ import { currentProject, currentProjectId } from './current_project.js';
 // project"; no product item or field may be called "project")
 export const PROJECT_ELEMENT = 'project';
 export const projectRoom = projectId => projectId + '-' + PROJECT_ELEMENT;
-
-// ---------------- the variant (A or B), chosen by the author
-const VARIANT_KEY = 'omp.chatVariant';
-const readVariant = function() {
-    try {
-        const asked = new URLSearchParams(window.location.search).get('chat');
-        if (asked === 'A' || asked === 'B') localStorage.setItem(VARIANT_KEY, asked);
-        return localStorage.getItem(VARIANT_KEY) === 'B' ? 'B' : 'A';
-    } catch (error) {
-        return 'A';
-    }
-};
-const variant = new ReactiveVar(readVariant());
-export const chatVariant = () => variant.get();
 
 // ---------------- what is open
 // The modals open now (Modal.show / hidden, client/lib/modal.js)
@@ -170,16 +155,11 @@ Tracker.autorun(function() {
 });
 
 // ---------------- modals (client/lib/modal.js calls these)
-// Variant A: the dock as a column of the modal (rendered into its
-// .modal-dialog); variant B: the modal without its focus trap, the page's
-// dock above its backdrop (CSS: body.omp-chat-variant-b).
+// The dock as a column of the modal (rendered into its .modal-dialog)
 const modalDocks = new Map();
 export const modalShowing = function($modal, options) {
     openModals.set(openModals.get() + 1);
     if (!dockOn.get() || !Meteor.userId()) return options;
-    if (variant.get() === 'B') {
-        return Object.assign({}, options, { focus: false });
-    }
     const dialog = $modal.find('.modal-dialog')[0];
     if (dialog && Template.ChatDock) {
         dialog.classList.add('omp-modal-with-chat');
@@ -198,6 +178,6 @@ export const modalHidden = function($modal) {
         Blaze.remove(view);
     }
 };
-// Whether the dock is in a modal now (variant A): the page's dock then
-// shows nothing (the same chat is in the modal)
-export const dockInModal = () => openModals.get() > 0 && variant.get() === 'A' && dockOn.get();
+// Whether the dock is in a modal now: the page's dock then shows nothing
+// (the same chat is in the modal)
+export const dockInModal = () => openModals.get() > 0 && dockOn.get();

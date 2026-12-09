@@ -18,13 +18,14 @@ Added:
 - `defineProduct`: `items` (the product's item arrays: `path`, `parent`, `id`, `counter`, `numberField`, `label`), checked at startup and by `bin/check-product`; server hooks `canEditItem`, `prepareItem`, `itemChanged` (the product's copy collections kept in step within the operation).
 - Repeated updates of one field by one user within 60 s merge into one version (`COALESCE_MS`); the edit statistics still count each save.
 - `tests/realtime-items.js`: two-session checks of all this (results next to the 0.3 audit's).
-- Stage B (REALTIME.md section 13), additive: presence (`ProjectPresence`, publication `projectPresence`, method `presenceBeat`; client `setEditing`, `editorsOf`, `whoIsHere`, `userColor`, `presenceMarkers`; "Here now" under Participants; "X is editing this now" markers); the form helper `formSession`; the redraw helpers `redrawFrom` and `zoomKeeper`; the chat dock on project pages (rooms `<projectId>-project` and the open modal's, unread counts, variants A and B with a modal open, a drawer on small screens); `items` kinds may have a `name`. Tests `presence.js`, `chat-dock.js`, `redraw.js`, run by `checkpoint.sh` with `realtime-items.js`.
+- Stage B (REALTIME.md section 13), additive: presence (`ProjectPresence`, publication `projectPresence`, method `presenceBeat`; client `setEditing`, `editorsOf`, `whoIsHere`, `userColor`, `presenceMarkers`; "Here now" under Participants; "X is editing this now" markers); the form helper `formSession`; the redraw helpers `redrawFrom` and `zoomKeeper`; the chat dock on project pages (rooms `<projectId>-project` and the open modal's, unread counts, a column of the open modal, a drawer on small screens); `items` kinds may have a `name`. Tests `presence.js`, `chat-dock.js`, `redraw.js`, run by `checkpoint.sh` with `realtime-items.js`.
 
 Changed (behaviour):
 - The platform's field editor saves with `updateProjectFields` (per-field check) and closes only when the save succeeded; a conflict stays open with both values.
 - The element id `project` is reserved: `<projectId>-project` is the whole project's chat room ("Whole project").
 - The Modal helper clears `Session 'discussionToShow'` when the last modal closes.
 - Fixed: the JSON tab was empty since the versions moved out (minimongo refused the cursor's `{ _id: 0 }`).
+- The chat with a modal open is a column of the modal (the author's choice, variant A); variant B (the page's dock above the backdrop, the modal's focus trap off) and the `?chat=A|B` switch were removed.
 
 ## Unreleased within 0.3 (before realtime-core)
 

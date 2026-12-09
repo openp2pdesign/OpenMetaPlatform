@@ -324,6 +324,21 @@ The activity methods, modals and the rest of OpenMetaDesign are not ported to th
 
 `tests/presence.js`, `tests/chat-dock.js`, `tests/redraw.js` (platform, any product) and OpenMetaDesign's `tests/app/timeline-redraw.js`, all in `tests/checkpoint.sh` (with `tests/realtime-items.js`). Screenshots in `tests/traces/screenshots/`: `presence-who.png`, `presence-marker.png`, `form-remote.png`, `form-conflict.png`, `dock-page.png`, `dock-unread.png`, `dock-offer.png`, `dock-modal.png`, `dock-mobile.png`, `dock-mobile-open.png`, `dock-mobile-modal.png` (until variant A was chosen: `dock-variant-a.png`, `dock-variant-b.png`, `dock-mobile-variant-a.png`, `dock-mobile-variant-b.png`), `timeline-zoom-before.png`, `timeline-zoom-after.png`.
 
+### 13.6a Presence markers: where they appear, and how to see them
+
+**Where.** A marker is drawn by the form, on its own fields: a form that uses `formSession` (or `presenceMarkers`) tells the others which of its fields the user is editing (focused, or changed and not saved), and outlines the fields that others are editing in the same item. Until stage C, the only such form was the platform's field editor (`EditHtml`: the pencil next to the project's title, release and description, and OpenMetaDesign's community and designers). OpenMetaDesign's activity, flow and contradiction modals did not use it: they reported nothing and drew nothing. **That is why two users editing the same activity saw no marker.** The "Here now" list (under Participants) did work there: it only needs the project page. Since stage C (section 14) those modals use `formSession` too.
+
+Also needed for a marker: both users have the same project page open; the one editing is an editor of the project (owner, invited, admin: a reader's editing is not reported); the other has **the same form open on the same item** (the marker is on the field of their copy of the form, not on the page).
+
+**How to see it** (two browsers, or one normal and one private window):
+
+1. Log in as two users of the same project, A and B (e.g. the owner and an invited user), and open the project page in both. Under Participants, "Here now:" shows both, each in their colour (the own badge says "you").
+2. Both open the same form: the pencil next to the project's title (or, since stage C, the same activity's edit tab, the same flow's or contradiction's edit tab, the same activity's location tab).
+3. B clicks into a field (or starts typing). In A's form that field gets a 2 px outline in B's colour, and under it a badge in the same colour, "B is editing this now". Two editors of one field: two badges; the outline in the first one's colour.
+4. The marker goes when B leaves the field unchanged, saves, or closes the form, and within about 30 s if B's browser is closed or asleep (the heartbeat). A field B changed and did not save keeps it while B edits other fields.
+
+Screenshots: `presence-marker.png` (the field editor); since stage C `omd-presence-*.png` (OpenMetaDesign's modals).
+
 ### 13.7 Whole suite, and comparison with platform 0.3 (9 December 2026)
 
 Run: `tests/checkpoint.sh stageb --against master` with OpenMetaDesign (`realtime-core`) in the slot, and `tests/checkpoint.sh master` on platform 0.3 (`master`) with OpenMetaDesign `master`, each on its own copy of the same database (a 0.3 database seeded through the 0.3 app: `tester1` first, three users, a project with two activities and five versions in the document; 0.4 moved them to `projectVersions` at startup). The template: `tests/checkpoint.sh stageb --against move-new` (stage A's run, on another database).

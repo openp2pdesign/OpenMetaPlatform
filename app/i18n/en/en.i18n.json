@@ -75,5 +75,15 @@
   "form_save_mine": "Save mine instead",
   "form_take_theirs": "Take theirs",
   "form_deleted": "Someone else deleted this: it can't be saved.",
-  "form_empty_value": "(empty)"
+  "form_empty_value": "(empty)",
+  "chat_whole_project": "Whole project",
+  "chat_this_item": "This item",
+  "chat_field": "Field: __name__",
+  "chat_offer": "Switch the chat to",
+  "chat_switch": "Switch",
+  "chat_stay": "Stay here",
+  "chat_button": "Chat",
+  "chat_close": "Close the chat",
+  "chat_unread": "unread",
+  "chat_in_modal": "The chat is in the open window."
 }

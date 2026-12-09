@@ -1,0 +1,166 @@
+/* The chat dock (platform 0.4, client/templates/chat_dock): plain Bootstrap,
+   a fixed column on the right from lg up (the same shape a left navigation
+   sidebar would have: full height under the navbar, a border on its inner
+   side), a drawer (Bootstrap's offcanvas) below lg. */
+:root {
+    --omp-dock-width: 340px;
+}
+
+.omp-chat-dock {
+    display: flex;
+    flex-direction: column;
+    background-color: var(--bs-body-bg);
+    min-height: 0;
+}
+
+.omp-chat-dock-header {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem 0.75rem;
+    border-bottom: var(--bs-border-width) solid var(--bs-border-color);
+    background-color: var(--bs-tertiary-bg);
+}
+
+.omp-chat-dock-title {
+    flex: 1 1 auto;
+    min-width: 0;
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.omp-chat-dock-tabs {
+    padding: 0.5rem 0.5rem 0;
+    font-size: 0.875rem;
+}
+
+.omp-chat-dock-tabs .nav-link {
+    padding: 0.375rem 0.5rem;
+}
+
+.omp-chat-offer {
+    margin: 0.5rem;
+    padding: 0.5rem 0.75rem;
+    font-size: 0.875rem;
+}
+
+.omp-chat-dock-elsewhere {
+    padding: 0.75rem;
+    color: var(--bs-secondary-color);
+    font-size: 0.875rem;
+}
+
+/* The chat window fills the dock: the messages scroll, the input stays at
+   the bottom */
+.omp-chat-dock-body {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+    padding: 0.5rem;
+}
+
+.omp-chat-dock-body .box-body {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+}
+
+.omp-chat-dock-body .direct-chat-messages {
+    flex: 1 1 auto;
+    height: auto !important;
+    min-height: 8rem;
+    overflow-y: auto;
+}
+
+/* The page's dock, from lg up: a column beside the page */
+@media (min-width: 992px) {
+    .omp-chat-dock.omp-chat-page {
+        position: fixed;
+        top: var(--omp-dock-top, 70px);
+        right: 0;
+        bottom: 0;
+        width: var(--omp-dock-width);
+        z-index: 1020;
+        border-left: var(--bs-border-width) solid var(--bs-border-color);
+        background-color: var(--bs-body-bg) !important;
+    }
+
+    /* The page keeps its container, centred in what is left */
+    body.omp-has-dock {
+        padding-right: var(--omp-dock-width);
+    }
+}
+
+/* Below lg: the "Chat" button that opens the drawer */
+.omp-chat-toggle {
+    position: fixed;
+    right: 1rem;
+    bottom: 1rem;
+    z-index: 1030;
+    box-shadow: var(--bs-box-shadow);
+}
+
+/* Variant A: the dock as a column of the open modal */
+.modal-dialog.omp-modal-with-chat {
+    display: flex;
+    gap: 0.5rem;
+    align-items: stretch;
+    max-width: calc(var(--bs-modal-width) + var(--omp-dock-width) + 0.5rem);
+}
+
+.modal-dialog.omp-modal-with-chat > .modal-content {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.omp-chat-dock.omp-chat-modal {
+    /* Bootstrap's .modal-dialog has pointer-events: none (only its
+       .modal-content takes clicks) */
+    pointer-events: auto;
+    flex: 0 0 var(--omp-dock-width);
+    min-height: 24rem;
+    max-height: calc(100vh - 2 * var(--bs-modal-margin));
+    border: var(--bs-modal-border-width, 1px) solid var(--bs-modal-border-color, var(--bs-border-color-translucent));
+    border-radius: var(--bs-modal-border-radius, var(--bs-border-radius-lg));
+    overflow: hidden;
+}
+
+@media (max-width: 991.98px) {
+    .modal-dialog.omp-modal-with-chat {
+        flex-direction: column;
+    }
+
+    .omp-chat-dock.omp-chat-modal {
+        flex: 0 0 auto;
+        height: 60vh;
+        min-height: 0;
+    }
+}
+
+/* Variant B: the page's dock above the modal's backdrop (1050) and the
+   modal (1055); the modal leaves room for it from lg up */
+body.omp-chat-variant-b .omp-chat-dock.omp-chat-page {
+    z-index: 1060;
+}
+
+body.omp-chat-variant-b.modal-open .omp-chat-toggle {
+    z-index: 1061;
+}
+
+@media (min-width: 992px) {
+    body.omp-chat-variant-b.omp-has-dock .modal {
+        width: calc(100% - var(--omp-dock-width));
+    }
+}
+
+@media (max-width: 991.98px) {
+    body.omp-chat-variant-b.modal-open .omp-chat-dock.omp-chat-page {
+        z-index: 1062;
+    }
+}

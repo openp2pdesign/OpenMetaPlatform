@@ -69,5 +69,15 @@
   "form_save_mine": "Guardar lo mío",
   "form_take_theirs": "Tomar lo suyo",
   "form_deleted": "Otra persona eliminó esto: no se puede guardar.",
-  "form_empty_value": "(vacío)"
+  "form_empty_value": "(vacío)",
+  "chat_whole_project": "Todo el proyecto",
+  "chat_this_item": "Este elemento",
+  "chat_field": "Campo: __name__",
+  "chat_offer": "¿Cambiar el chat a",
+  "chat_switch": "Cambiar",
+  "chat_stay": "Quedarse aquí",
+  "chat_button": "Chat",
+  "chat_close": "Cerrar el chat",
+  "chat_unread": "sin leer",
+  "chat_in_modal": "El chat está en la ventana abierta."
 }

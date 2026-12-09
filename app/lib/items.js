@@ -5,7 +5,7 @@
 // and the client helpers.
 
 // kind -> {
-//   kind, path, parent, id, counter, numberField, label,
+//   kind, path, parent, id, counter, numberField, label, name,
 //   chain: the array fields from the project down (['processes', 'activities']),
 //   schemaKey: the array in the project schema ('processes.$.activities'),
 //   schema: the items' SimpleSchema, fields: the items' top-level fields
@@ -48,6 +48,7 @@ export const resolveItems = function(items, ProjectSchema) {
             counter: item.counter || null,
             numberField: item.numberField || null,
             label: item.label || null,
+            name: item.name || kind,
             chain: chain,
             schemaKey: schemaKey,
             schema: schema,

@@ -351,7 +351,11 @@ Meteor.methods({
             var icon = "";
             // What the discussion is attached to: one of the product's
             // elements of this project, or else a field of the project
-            var target = await discussionTarget(attachedTo, projectId);
+            // The whole project's room (the chat dock, client/lib/chat_dock.js)
+            var target = attachedTo === 'project' ? {
+                description: 'Whole project',
+                icon: 'fa fa-comments'
+            } : await discussionTarget(attachedTo, projectId);
             if (target) {
                 attachedToDescription = target.description;
                 icon = target.icon;

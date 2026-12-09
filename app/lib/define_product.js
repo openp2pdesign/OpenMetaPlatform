@@ -137,7 +137,9 @@ const checkPages = function(pages) {
 //   projectFields, incremented atomically by each addItem, whose new value is
 //   written in the new item's numberField;
 // - label (optional): the field that names an item (the chat, the version
-//   list).
+//   list);
+// - name (optional): what one item is called, for people (the chat dock's
+//   title, "Activity: <label>"); default: the kind.
 // Here: the shape, and the top-level fields against projectFields; at startup
 // lib/product.js also checks the nested ones against the project schema.
 const ITEM_KEY = /^[A-Za-z][A-Za-z0-9_]*$/;
@@ -149,7 +151,8 @@ export const checkItems = function(items, projectFields) {
         const item = items[kind];
         if (!ITEM_KEY.test(kind) || kind === 'project') fail(where, 'the kind must be a word (letters, digits, _), not "project"');
         if (!isObject(item)) fail(where, 'must be an object { path, ... }');
-        checkKeys(where, item, ['path', 'parent', 'id', 'counter', 'numberField', 'label'], ['path']);
+        checkKeys(where, item, ['path', 'parent', 'id', 'counter', 'numberField', 'label', 'name'], ['path']);
+        if (item.name !== undefined && (!isString(item.name) || !item.name.trim())) fail(where, 'name must be a non-empty string');
         ['path', 'parent', 'id', 'counter', 'numberField', 'label'].forEach(function(key) {
             if (item[key] !== undefined && (!isString(item[key]) || !ITEM_KEY.test(item[key]))) {
                 fail(where, key + ' must be a field name (letters, digits, _; no dots)');

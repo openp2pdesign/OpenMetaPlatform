@@ -2,11 +2,24 @@
 
 The platform's changes that matter to products, newest first. The **contract version** is `platformVersion` in `app/imports/platform/api.js`; a product names the one it is written for in `product.json` (`"platform"`), and the platform refuses any other. A new minor version (0.2 → 0.3) breaks existing products; changes within a version add things and break nothing.
 
-How to move a product from one version to the next: the [product contract](docs/platform/PRODUCT-CONTRACT.md), sections 11 and 12.
+How to move a product from one version to the next: the [product contract](docs/platform/PRODUCT-CONTRACT.md), sections 11 to 13.
 
 The platform has no release of its own yet. The tags `v1.0` to `v1.6.1` in this repo's history are OpenMetaDesign's, from before the platform was cut out of it.
 
-## Unreleased (contract 0.3)
+## Unreleased (contract 0.4)
+
+Branch `realtime-core` (December 2026): editing by several people at once (docs/platform/REALTIME.md). Breaks 0.3 products: `product.json` must say `"platform": "0.4"`.
+
+Breaking:
+- The version history moved out of the project document into its own collection, `ProjectVersions` (one document per version: `projectId`, `number`, and either `diff`, for `editProject` changes, or an operation entry). `project.versions` no longer exists; `versionsCount` stays. Publication `projectVersions(projectId)`, for the project's readers; the Versions and JSON tabs read it. A startup migration moves existing versions out (development databases are migrated at their first start on 0.4 and can't go back to 0.3 without a backup).
+
+Added:
+- Item operations, on the server (`api.js`) and as methods: `addItem`, `updateItem`, `removeItem`, `moveItem`, `updateProjectFields`, with a **per-field check**: each changed field carries the value the user started from, and is written only if the stored value still equals it (one atomic update); otherwise `{ status: 'conflict' }` with both values and who saved; a deleted item gives `{ status: 'not-found' }` and no version. One version per operation, built from the operation (contract, section 3).
+- `defineProduct`: `items` (the product's item arrays: `path`, `parent`, `id`, `counter`, `numberField`, `label`), checked at startup and by `bin/check-product`; server hooks `canEditItem`, `prepareItem`, `itemChanged` (the product's copy collections kept in step within the operation).
+- Repeated updates of one field by one user within 60 s merge into one version (`COALESCE_MS`); the edit statistics still count each save.
+- `tests/realtime-items.js`: two-session checks of all this (results next to the 0.3 audit's).
+
+## Unreleased within 0.3 (before realtime-core)
 
 Branch `student-protocol`. Nothing changes for an existing product.
 

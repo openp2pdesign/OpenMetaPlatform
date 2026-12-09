@@ -6,7 +6,7 @@ The same list, as tick boxes, is `CHECKLIST.md` in your product's repo (from Ope
 
 ## 1. Contract version
 
-- `product.json`'s `platform` is the version of the platform you run on (`platformVersion` in `app/imports/platform/api.js`; today `0.3`).
+- `product.json`'s `platform` is the version of the platform you run on (`platformVersion` in `app/imports/platform/api.js`; today `0.4`).
 - You read the platform's [CHANGELOG](../../CHANGELOG.md) since the version you started from.
 - How: `bin/check-product` (the line `platform: ...`).
 
@@ -22,12 +22,18 @@ The same list, as tick boxes, is `CHECKLIST.md` in your product's repo (from Ope
 Click through with four users: the project's owner, a user invited to it, a user not invited, and logged out. And as the admin.
 
 - Write a script per method in your `tests/app/` (the template's `notes.js` is the model): each actor calls it, and it says who got `not-authorized`.
-- Every method that changes a project goes through `editProject` (or calls `requireProjectEditor` first). A user not invited gets `not-authorized`, also from the browser console (`Meteor.call('mytAddItem', projectId, ...)`).
+- Every change of a project goes through the item operations (`updateItem`... or `updateProjectFields`, [contract, section 3](../platform/PRODUCT-CONTRACT.md#item-operations-and-the-per-field-check-04)) or `editProject` (or calls `requireProjectEditor` first). A user not invited gets `not-authorized`, also from the browser console (`Meteor.call('mytAddItem', projectId, ...)`).
 - Every publication of your collections goes through `publishProjectDocuments`. A user not invited receives nothing of the project: in the browser's developer tools (Network, the `websocket` connection, Messages), no `added` message carries that project's documents.
 - Every method that looks a document up by an id the client sends selects it by `_id` **and** `projectId`.
 - Methods that only read call `requireProjectReader`.
 - Secret settings are declared `secret: true` and read only on the server.
 - How: the rules are in the platform's [CLAUDE.md](../../CLAUDE.md#permissions) and the [contract, section 8](../platform/PRODUCT-CONTRACT.md#8-platform-api-importsplatformapijs).
+
+## 3b. Several people at once
+
+- Your arrays that people edit are declared as `items` (`bin/check-product` lists them), and written with the item operations, not with a `$set` of a whole array built from a copy.
+- Your forms take a copy when they open, send `{ from, to }` for the fields the user changed, and show a `conflict` with both values and a choice. Open the same form in two browsers, save in one, then in the other: nothing is lost without a message.
+- How: the template's notes editor and its `tests/app/notes.js` ("two editors"), the platform's `tests/realtime-items.js` ([REALTIME.md](../platform/REALTIME.md)).
 
 ## 4. Brand mark and tokens
 

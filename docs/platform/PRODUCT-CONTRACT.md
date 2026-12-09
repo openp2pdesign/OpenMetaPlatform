@@ -1,6 +1,6 @@
-# The product contract (platform 0.3)
+# The product contract (platform 0.4)
 
-What a product must give the platform, and what it gets from it. Written from what the minimal second product, the template product (`../OpenMetaTemplate`: projects with notes), needed on branch `platform-contract` (platform 0.1), changed on branch `platform-api` (platform 0.2, December 2026): one declaration per entry file (`defineProduct`), `editProject`, settings fields, a `public/` folder, translatable tabs, a template prefix and a licence in `product.json`; and on branches `project-visibility` and `product-style` (platform 0.3, December 2026): who reads a project, design tokens, and the product's own npm dependencies (section 11). Checked against OpenMetaDesign's product (`app/imports/product/`).
+What a product must give the platform, and what it gets from it. Written from what the minimal second product, the template product (`../OpenMetaTemplate`: projects with notes), needed on branch `platform-contract` (platform 0.1), changed on branch `platform-api` (platform 0.2, December 2026): one declaration per entry file (`defineProduct`), `editProject`, settings fields, a `public/` folder, translatable tabs, a template prefix and a licence in `product.json`; and on branches `project-visibility` and `product-style` (platform 0.3, December 2026): who reads a project, design tokens, and the product's own npm dependencies (section 12); and on branch `realtime-core` (platform 0.4, December 2026): the version history in its own collection, and item operations with a per-field check for editing by several people at once (sections 3 and 11). Checked against OpenMetaDesign's product (`app/imports/product/`).
 
 A product is a folder, not a Meteor package: the platform's slot `app/imports/product/`. Put one there with `bin/use-product <git URL or folder>` (see the script's header). Meteor loads nothing in `imports/` by itself: the platform imports the product's entry files.
 
@@ -9,7 +9,7 @@ A product is a folder, not a Meteor package: the platform's slot `app/imports/pr
 | File | Required | What it is | Imported by |
 |---|---|---|---|
 | `product.json` | yes | `name` (lowercase, no spaces), `title`, `description`, `version`, `platform` (the platform API version it is written for, `major.minor`), `prefix` (of its template names, a capitalised word: `Omd`, `Tpl`), `license` (section 9) | `lib/product.js` (checked at startup), `client/lib/i18n.js`, `bin/use-product` |
-| `both.js` | yes | Client and server: the product's collections and i18n files; ends with `export default defineProduct({ brand, tokens, projectFields, settingsFields })` | `lib/product.js` |
+| `both.js` | yes | Client and server: the product's collections and i18n files; ends with `export default defineProduct({ brand, tokens, projectFields, items, settingsFields })` | `lib/product.js` |
 | `server.js` | yes | Imports `both.js`; methods, publications; ends with `export default defineProduct({ ...server hooks })` (section 3) | `server/product.js` |
 | `client.js` | yes | Imports `both.js` and every template (`.html`, `.css`, `.js`, explicitly); ends with `export default defineProduct({ projectPage, pages })` (section 4) | `client/product.js` |
 | `brand.js` | no | The brand (section 5), usually kept apart and imported by `both.js` | `both.js` |
@@ -31,6 +31,8 @@ Each entry file ends with `export default defineProduct({ ... })` (from `/import
 | `projectFields` | `both.js` | SimpleSchema fields, added to the project schema | `{}` |
 | `settingsFields` | `both.js` | array (section 7) | `[]` |
 | `tokens` | `both.js` | the product's `tokens.json` (section 5) | the platform's defaults: plain Bootstrap |
+| `items` | `both.js` | the product's item arrays (section 3, "Item operations"), 0.4 | none: the item operations change only the project's own fields |
+| `canEditItem`, `prepareItem`, `itemChanged` | `server.js` | the item operations' hooks (section 3), 0.4 | yes / unchanged / nothing |
 | `initialProject`, `editableProjectFields`, `removeProjectData`, `discussionTarget`, `discussionAdded` | `server.js` | section 3 | section 3 |
 | `projectPage`, `pages` | `client.js` | section 4 | section 4 |
 
@@ -40,7 +42,7 @@ The product's own modules (collections, schemas) may still be named exports of `
 
 ## 3. The project
 
-The platform's `ProjectSchema` has the generic fields: `title`, `description`, `release`, `license`, `createdBy`, `createdByID`, `createdAt`, `users`, `versions`, `versionsCount`, and the stats. The product adds its own with `projectFields` in `both.js`; the platform extends the schema with them before it attaches it:
+The platform's `ProjectSchema` has the generic fields: `title`, `description`, `release`, `license`, `createdBy`, `createdByID`, `createdAt`, `users`, `versionsCount`, and the stats. Since 0.4 the version history is **not** in the project document: it is the `ProjectVersions` collection (one document per version, `projectId` and `number`), and `versionsCount` is its count. The product adds its own with `projectFields` in `both.js`; the platform extends the schema with them before it attaches it:
 
 ```js
 export default defineProduct({
@@ -52,11 +54,11 @@ export default defineProduct({
 - Make the product's fields optional, or give them in `initialProject()`.
 - collection2 cleans every write: empty strings are removed (`removeEmptyStrings`) and strings trimmed. A field set to `''` is not stored; `$set: { notes: '' }` removes it. The template's notes are absent on a new project, and saving blank notes clears them.
 - The same holds **inside arrays and embedded objects**. A blank string (`''`, or only spaces) in an optional field of an array's element is removed from that element; a blank element of an array of strings is removed from the array (`['t', '', ' ']` is stored as `['t']`: the positions after it shift); a blank string in a *required* field fails the whole write (`Meteor.Error` 400, `Label is required (items.0.label) in projects updateAsync`), and nothing is stored. So **make every string that a user may leave blank optional**, also inside arrays, and don't rely on the positions in an array of strings.
-- Change a project only through `editProject` (section 8): it checks the user, writes and records the version.
+- Change a project only through the item operations (below) or `editProject` (section 8): they check the user, write and record the version.
 
-**A product's data in the project document only.** A product may keep all its data in the project document (`projectFields`, arrays of embedded elements included), with no collection of its own: the template does (its notes). Then it needs no publication (the platform's `projects` publication sends the whole project document to the users who can read it), no `removeProjectData` (the data goes with the project) and no `discussionAdded`. Every edit's version holds the diff of the whole document, the product's fields included. Two limits:
-- A MongoDB document is at most 16 MB, and the project document also holds its whole version history (`versions`, one diff per edit). Elements that are many, large or edited very often belong in collections (OpenMetaDesign's flows and contradictions).
-- Every reader receives the whole document on every change, versions included.
+**A product's data in the project document only.** A product may keep all its data in the project document (`projectFields`, arrays of embedded elements included), with no collection of its own: the template does (its notes). Then it needs no publication (the platform's `projects` publication sends the whole project document to the users who can read it), no `removeProjectData` (the data goes with the project) and no `discussionAdded`. Declare its arrays as `items` and change them with the item operations (below): each edit is then one atomic write of one item, and its version holds only that change. (An `editProject` change's version still holds the diff of the whole document.) Two limits:
+- A MongoDB document is at most 16 MB. Since 0.4 the version history is no longer in it, but elements that are many, large or edited very often still belong in collections (OpenMetaDesign's flows and contradictions).
+- Every reader receives the whole of a changed top-level field on every change (Meteor sends top-level fields whole): an edit of one activity resends all of `processes`.
 
 `discussionTarget` (below) then looks the element up in the project document. Without it, a discussion on the element `a` is listed as `A` (the element's id with a capital first letter, the field editor's rule) with the icon `fa fa-book`:
 
@@ -79,6 +81,55 @@ Server hooks, all optional (`server/product.js` gives a default for each one the
 | `async discussionAdded(projectId, elementId, discussionId, writeOptions)` | `updateDiscussion`, once, when the discussion is created (its first comment): records it in the product's element (select by `_id` *and* `projectId`) | nothing |
 
 The template uses none of them (`export default defineProduct({})`). OpenMetaDesign uses all five.
+
+### Item operations and the per-field check (0.4)
+
+Several people may edit the same project, the same item, even the same form, at the same moment. There are no locks; instead every save says, for each field it changes, the value the user **started from** and the new one, and the server applies a field only if its stored value is still the starting one. Different items and different fields of one item never conflict; the same field changed by two people gives the second one a `conflict`, which the UI shows with both values and a choice: nobody's text is lost silently. A save into an item deleted meanwhile returns `not-found` and changes nothing.
+
+Declare the arrays whose items are edited one at a time, in `both.js`:
+
+```js
+items: {
+    processes:  { path: 'processes', label: 'title' },
+    activities: { path: 'activities', parent: 'processes', counter: 'activitiesCount', numberField: 'number', label: 'title' },
+    flows:      { path: 'flows' }
+}
+```
+
+- `path`: the array's field: an `Array` field of `projectFields` whose items are objects, or with `parent`, a field of the parent's items (OpenMetaDesign's `processes[].activities[]`). One level of nesting at most; a new product had better use flat arrays with a parent id field.
+- `id` (default `'id'`): the items' id field. `addItem` sets it (`Random.id()`).
+- `counter` and `numberField` (together): a `Number` field of `projectFields`, incremented atomically by each `addItem`, whose new value is the new item's `numberField` (two adds at the same moment get two numbers).
+- `label`: the field that names an item.
+
+`defineProduct` checks the shape and the top-level fields; the app checks nested paths against the project schema when it starts; `bin/check-product` reports the kinds.
+
+The operations, on the server (`api.js`) and as methods of the same names (no method of the product's own is needed):
+
+| Operation | What it writes |
+|---|---|
+| `addItem(userId, projectId, kind, item, { parentId, at })` → `{ status, itemId, number, version }` | the item, at `at` (default: the end), in its parent (nested kinds) |
+| `updateItem(userId, projectId, kind, itemId, { field: { from, to } })` → `{ status, applied, conflicts, version }` | the fields whose stored value is still `from` |
+| `removeItem(userId, projectId, kind, itemId)` → `{ status, version }` | removes it |
+| `moveItem(userId, projectId, kind, itemId, { parentId, at, fields })` → `{ status, moved, version }` | moves it within its array or into another parent, with `fields` changed in the same write (same check) |
+| `updateProjectFields(userId, projectId, { field: { from, to } }, { fields })` → like `updateItem` | the project's own fields (`title`, `description`, `release`, `license` and `editableProjectFields`); `options.fields` (server only): the fields a product's own method may change, e.g. the template's `notes` |
+
+From the client: `Meteor.call('updateItem', projectId, 'activities', id, { title: { from: copy.title, to: newTitle } }, callback)`.
+
+`status` is `'ok'`, `'conflict'` or `'not-found'`; with `conflict`, `applied` lists the fields that were saved and `conflicts[field]` is `{ from, to, current, by, at }` (the stored value, and who saved it when). Values are compared as values: `null`, missing and `''` are the same, objects leaf by leaf. Permission and input errors are thrown (`not-authorized`, `invalid-kind`, `invalid-field`, `invalid-parent`, `invalid` for a schema error). Each operation: checks the editor, then the product's `canEditItem`; writes the item with **one atomic MongoDB update** (the check is in the update's selector); runs the product's `itemChanged`; then records one version built from the operation and the edit statistics. A conflict or a not-found makes no version.
+
+Server hooks for the item operations, all optional:
+
+| Key | Called | Default |
+|---|---|---|
+| `async canEditItem(userId, projectId, kind, op, itemId)` → boolean | after the platform's editor check (`op`: `add`, `update`, `remove`, `move`) | `true` |
+| `async prepareItem(kind, item, { projectId, parentId, userId })` → item | `addItem`, before the write (e.g. ids of the item's own sub-elements) | the item |
+| `async itemChanged(change)` | after each item write, in the same operation, before its version: keep the product's copy collections in step. `change`: `{ op, kind, projectId, itemId, parentId, item, fields, from, to, userId, writeOptions }` (`fields`: the applied `{ from, to }` of an update or move; `item`: the item added, removed, or as it is after an update or move) | nothing |
+
+The project write and the copy writes are separate writes (MongoDB transactions would need a replica set, which the production compose file doesn't run): if `itemChanged` fails, the error reaches the caller and the project has the change but no version. OpenMetaDesign's `itemChanged` writes only the changed fields to its copies, so that two updates of different fields at the same moment can't undo each other there.
+
+**Versions.** One version per operation, built from the operation, never from a diff of the document: `{ op, kind, itemId, parentId, fields: { field: { from, to } }, item, from, to }`, with `projectId`, `number`, `updatedAt`, `updatedAtBy`, `updatedAtByID` and `edits`. Repeated updates of **one field** of one item by **one user** within **60 seconds** (`COALESCE_MS`), with no other version in between, merge into the last version: its `to` and time change, its first `from` stays, `edits` counts the saves (the edit statistics still count each one). `editProject` changes keep their `{ diff }` versions. The versions are published by `projectVersions(projectId)`, to the project's readers only.
+
+**Forms** (REALTIME.md, rules for products): take a copy of the values when the form opens, never bind `value=` to reactive data, send `{ from: copy, to: input }` for the fields the user changed, and show a `conflict` with both values and a choice. The template's notes editor is the minimal example.
 
 ### Discussions on the product's elements
 
@@ -205,11 +256,14 @@ The product imports platform code only from here. The **bold** names are the one
 
 | Side | Export | What |
 |---|---|---|
-| both | `platformVersion` | `'0.3'` |
+| both | `platformVersion` | `'0.4'` |
 | both | **`defineProduct`** | the declaration (section 2) |
 | both | **`Projects`**, `ProjectSchema`, **`Settings`**, `Discussions` | collections and the project schema |
 | both | **`i18n`** | universe:i18n: `i18n.__('key')`; in templates `{{_ "key"}}` |
 | both | `autoValueUsername` | for the product's own schemas' `createdBy` fields |
+| both | `ProjectVersions` | the version history (0.4; section 3) |
+| server | **`updateProjectFields`**, `addItem`, `updateItem`, `removeItem`, `moveItem`, `findItem(projectId, kind, itemId)` | item operations with the per-field check (0.4; section 3) |
+| server | `recordVersion(userId, projectId, entry)`, `projectVersions(projectId)`, `COALESCE_MS` | the version history (0.4) |
 | server | **`editProject(userId, projectId, change, options)`** | see below |
 | server | `requireProjectEditor(userId, projectId)`, `requireProjectReader(userId, projectId)`, `requireLoggedIn(userId)`, `requireProjectOwnerOrAdmin(userId, projectId)`, `canEditProject(userId, projectId)`, `canReadProject(userId, projectId)` | the permission rules: the `require...` ones throw `Meteor.Error('not-authorized')` |
 | server | `publishProjectDocuments(sub, projectId => [cursors])` | a publication of what belongs to projects: only the projects the user can read, following changes of access (see "Reading" below) |
@@ -280,7 +334,15 @@ A product that uses npm packages of its own has its own `package.json` and `pack
 - After changing the product's `package.json`: `meteor npm install --package-lock-only` in the product, commit both files, then `meteor npm run install-product-deps` in `app/`.
 - A product without npm packages (OpenMetaTemplate) has no `package.json`. `npm audit` runs in each repo: the platform's no longer sees the products' packages.
 
-## 11. What changed from platform 0.2
+## 11. What changed from platform 0.3
+
+A product written for 0.3 needs these changes (OpenMetaDesign's and OpenMetaTemplate's commits on their `realtime-core` branches show them):
+
+1. `product.json`: `"platform": "0.4"`.
+2. **Versions are no longer in the project document.** Code that reads `project.versions` reads the `ProjectVersions` collection instead (`projectId`, `number`; publication `projectVersions(projectId)`). Neither product's app code did; their test scripts did. `versionsCount` stays in the project. The platform moves the versions of an existing database out at its first start on 0.4 (`server/migrations/versions_collection.js`, idempotent); a database migrated so can no longer be opened by 0.3: back it up first.
+3. Optional, recommended for anything several people edit: declare the product's arrays as `items`, and write them with the item operations and the per-field check instead of `editProject` (section 3); forms send `{ from, to }` and show conflicts. A product that keeps using `editProject` works as before (with the same lost updates under concurrent edits: REALTIME.md).
+
+## 12. What changed from platform 0.2
 
 A product written for 0.2 needs these changes (OpenMetaDesign's and OpenMetaTemplate's commits "platform 0.3" show them):
 
@@ -291,7 +353,7 @@ A product written for 0.2 needs these changes (OpenMetaDesign's and OpenMetaTemp
 
 Added later within 0.3, without a version change because nothing existing changes (branch `brand-mark`): the brand's optional `mark` and its copy in `tokens.json` (section 5). A 0.3 product without a mark works and looks as before, including one that wrote its mark into `title` (as OpenMetaDesign did before it moved it to `mark`).
 
-## 12. What changed from platform 0.1
+## 13. What changed from platform 0.1
 
 A product written for 0.1 needs these changes (OpenMetaTemplate's commit "Product Template 0.2.0" shows all of them):
 
@@ -306,7 +368,7 @@ A product written for 0.1 needs these changes (OpenMetaTemplate's commit "Produc
 9. Static files: in `public/`, with `/product/` URLs.
 10. `updateSettings` takes an object (`{ TOS, privacy, ... }`), not three strings.
 
-## 13. What the second product taught us (platform 0.1)
+## 14. What the second product taught us (platform 0.1)
 
 Found by running the platform with the template product (the test scripts, then outside the repos, now in `tests/` and the template's `tests/app/`: `notes.js`, and `routes.js`, `security.js`, `permissions.js`, `chat-trace.js` with `BASE=http://localhost:3100`), and fixed on `platform-contract` or `platform-api`:
 

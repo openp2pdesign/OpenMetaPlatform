@@ -2,6 +2,8 @@
 
 Branch `realtime-audit`, 8 December 2026, platform 0.3 (`f67c3ec`), OpenMetaDesign `69724cf`, OpenMetaTemplate `85c6501`. No code was changed: this is an audit and a proposal. The audit script is `tests/realtime-audit.js`.
 
+**Update, branch `realtime-core` (9 December 2026, platform 0.4):** the decisions of section 9 were taken (section 10) and the safety net is built (section 11); what OpenMetaDesign and OpenActivitySystems must change is in section 12. Sections 1 to 8 are the audit of 0.3, kept as it was: the "before".
+
 Every product is meant to be edited by several people at once, on the same project, with the platform's chat. This document says what really happens today when they do it, measured with two logged-in browser sessions, and proposes a collaboration model.
 
 ## 1. In short
@@ -186,3 +188,87 @@ export default defineProduct({
 4. Coalescing window (60 s proposed), and whether coalescing applies across fields of one item.
 5. Presence: a collection (works with several containers, recommended) or server memory (simpler, one container only).
 6. Co-typing of long texts (CRDT): later, or not at all.
+
+## 10. Decisions (the author, 9 December 2026)
+
+1. **No hard locks.** Several users may edit the same item, even the same modal, at the same time.
+2. **Presence is a visible warning only**: each user has a colour; the field a user is editing (focused, or changed and not saved) gets an outline in that colour and a label "X is editing this now"; the markers go when the user leaves the field, closes the modal, or their heartbeat expires. Presence data (user, project, item id, field, heartbeat) in a collection with expiry, visible only to the project's readers.
+3. **The chat is always available**, also with a modal open: a right-hand dock titled with where the chat is ("Whole project", "Activity: <title>", "Field: <name>"), tabs "Whole project" and "This item" with unread counts, reusing the platform's rooms; it follows what is open but never switches while the user is typing (it offers the switch). Two variants for a modal, for the author to choose: (A) the chat as a column inside the modal, (B) the dock above the backdrop with the modal's focus trap relaxed. Mobile: a chat button opening the dock as a drawer.
+4. **Safety net: per-field check** (section 5.2, recommended option): each save sends, per field, the value it started from and the new one; applied only if the server value still equals the start; different items or fields never conflict; the same field returns a conflict that the UI shows with both values and a choice; a deleted item returns not-found. Forms copy their values when they open, are never overwritten while the user types, and fields the user is not editing update live from others.
+5. **Item operations** `addItem`, `updateItem`, `removeItem`, `moveItem` in the platform API, with permission checks, atomic, one version built from the operation. Products declare their item arrays as `items` in `defineProduct`.
+6. **Versions out of the project document now** (0.4, breaking; no production data). Repeated edits of the same field by one user within 60 s merge into one history entry (one constant, same field only).
+7. **OpenMetaDesign keeps its copy collections** (`Activities`, `ActivityElements`, `Flows`, `Contradictions`), kept in step inside the same operation by a hook.
+8. **Co-typing of long texts (Yjs): later, not now.**
+9. No UI or behaviour change except what this needs; new UI (outlines and labels, conflict message, "who is here", chat dock) minimal, plain Bootstrap 5, approved by the author with screenshots before it ships.
+
+## 11. What was built (platform 0.4, branch `realtime-core`)
+
+### Spike: collection2 4.2.2 and array filters
+
+Ran on a fresh database (Meteor 3.6.2's `mongod`, one-node replica set), OpenMetaDesign's schema attached, `Projects.updateAsync` from `meteor shell` with the username and user id in `extendAutoValueContext`:
+
+| Update | Result |
+|---|---|
+| `$set: { 'processes.$[p].activities.$[a].title': ... }`, `arrayFilters: [{ 'p.id' }, { 'a.id' }]` | **works**: validated (a number, a title over 100 characters, an unknown field are refused, naming `processes.$[p].activities.$[a].title`), autoValues applied |
+| the same with the compare-and-set in the array filter (`{ 'a.id': id, 'a.title': from }`), `from` stale | **nothing written, but the update reports 1 document**: a stale `from` can't be told from success |
+| the compare-and-set in the selector: `processes: { $elemMatch: { activities: { $elemMatch: { id, description: from } } } }` | **works**: 0 documents when `from` is stale |
+| `$push` into `processes.$[p].activities` (also with `$each`) | **refused** by collection2: `processes.$.0 is not allowed by the schema` |
+| `$push` into `processes.$.activities`, selector `'processes.id'` | works, the item validated |
+| `$pull` from `processes.$[].activities` | works |
+| `$pull` from `processes` (OMD's processes, whose `id` is an autoValue `Random.id()`) | **pulls nothing**: collection2 runs the autoValue on the `$pull` condition (found by `tests/realtime-items.js`) |
+
+The API shape follows (`app/server/lib/items.js`): updates `$set` through array filters, with the per-field condition in the selector (`$elemMatch`); adds `$push` with the positional `$` (one level of nesting at most); removals `$pull` on the raw collection (a pull needs no validation), with `lastUpdated*` set by hand; a move is one aggregation-pipeline update on the raw collection (no classic modifier can take an item out of one array and put it into another in one write), its changed values validated against the item's schema first. Writes on the raw collection are not seen by Meteor's write fence: with oplog tailing (`meteor run`, a replica set) clients see them at once; without it (the production compose file runs a standalone MongoDB, so Meteor polls) the version and `users[]` writes that follow through collection2 make Meteor poll again, so they are seen at the same moment as the rest of the operation.
+
+### Versions
+
+- `ProjectVersions` (`app/lib/collections/project_versions.js`): one document per version, `projectId`, `number`, `id`, `updatedAt`, `updatedAtBy`, `updatedAtByID`, `edits`, and either `diff` (an `editProject` change, as before) or an operation entry (`op`, `kind`, `itemId`, `parentId`, `fields: { f: { from, to } }`, `item`, `from`, `to`). Numbers come from an atomic `$inc` of the project's `versionsCount`; unique index `(projectId, number)`.
+- Coalescing (`COALESCE_MS` = 60 s, `app/server/lib/versions.js`): an update of one field by the same user, of the same item and field as the project's last version, within 60 s, changes that version's `to` instead of adding one. `EditStats` still counts every save. If another user's version is numbered in the few milliseconds between reading the last version and merging, the merge still holds only this user's change of this field (the history stays right; only the order is off by one).
+- Publication `projectVersions(projectId)` through `publishProjectDocuments` (readers only, following changes of access). The Versions tab subscribes when the page opens and shows the history as it was then (as before: it was a snapshot); the JSON tab shows the project with its versions under `versions`, as before.
+- Migration (`app/server/migrations/versions_collection.js`), at every start, idempotent: each project's `versions` array is copied into the collection (upsert by `projectId` + `number`), `versionsCount` set to the highest number, and the array removed only if it is unchanged. **Development databases** are migrated at their first start on 0.4; afterwards 0.3 can't read their history (and its schema requires `versions`): keep a backup if you need to go back. Ran on a 0.3-shaped project: 3 versions moved, the field removed, the count kept.
+
+### Item operations and the per-field check
+
+`app/server/lib/items.js`, exported by `api.js` and registered as methods of the same names (`app/server/item_methods.js`): see the contract, section 3. Each operation checks the editor and the product's `canEditItem`, writes with one update, runs the product's `itemChanged`, records one version and the statistics. Returns `{ status: 'ok' | 'conflict' | 'not-found' }`; a conflict carries `{ from, to, current, by, at }` per field (who saved the current value, from the versions, waiting up to half a second for a save at the same moment to record its version). Only the fields whose stored value still equals `from` are written: in one save, some fields may be applied and others come back as conflicts.
+
+Not atomic across collections: the project write, the product's copy writes and the version are separate writes (no transactions: production MongoDB is standalone). A failing `itemChanged` leaves the project changed without a version; the error reaches the caller.
+
+`updateProjectFields` is the same check for the project's own fields. The platform's field editor (`EditHtml`, title, description...) still calls `editProjectField` (last write wins): it moves to `updateProjectFields` with the form rules in stage B.
+
+### Results: the audit's cases, before (0.3) and now (0.4)
+
+`tests/realtime-items.js` (a check: `ALL PASS`), the same two sessions as the audit, through the item operations. Ran on OpenMetaDesign (port 3300) and the template (port 3400, project fields only), fresh databases.
+
+| # | Case | Before (0.3, section 4) | Now (0.4) |
+|---|---|---|---|
+| 1 | Different items of one array at once | activities: one edit lost in 8/10 and 9/10 rounds; the `Activities` copy disagreed | 0 lost in 10 rounds, activities and flows; the copy agrees |
+| 2 | Different fields of one item (at once, from a stale form) | the stale modal overwrote the other's title; flows lost A's title | both kept |
+| 2 | Same field at once | last arrival wins, nobody told | exactly one saved, the other a `conflict` with both values and who saved, every round |
+| 3 | Save into an item deleted meanwhile | "Activity successfully edited", an empty version | `not-found`, no version, gone from the copies too |
+| 3 | Delete while another item is edited | a ghost activity in 1/10 rounds | none in 10 rounds |
+| 4 | Two adds at once | both numbered 16, counter +1 | two numbers, counter +2, copies and elements made |
+| 7 | 20 quick saves of one field | 20 versions | 1 version (first `from`, last `to`, `edits` 20), 20 edits counted; another field, user, or a user in between: new versions; after 61 s: a new version |
+| V | Overlapping edits in the history | one version with both changes, or two identical ones | two versions, each with only its own change and author |
+| 8 | Offline replay | A's stale copy overwrote B's title | the queued save conflicts on B's field, its other field is saved |
+| — | Move to another process while the other edits | (no move operation) | moved once, the edit kept, the copies follow |
+| — | Permissions | | a user not invited and an anonymous user get `not-authorized` on every operation |
+
+The template's notes editor is ported (`tplEditNotes(projectId, { from, to })`, `updateProjectFields` with `fields: ['notes']`): the editor takes a copy when it opens, is not changed by others' saves, and shows a conflict with their text, who saved it, and two buttons ("Save mine instead", "Take theirs into the box"); its `tests/app/notes.js` checks it with two browsers.
+
+## 12. What OpenMetaDesign and OpenActivitySystems must change
+
+### OpenMetaDesign (next step, after review)
+
+Done on its `realtime-core` branch: `"platform": "0.4"`, `items` (`processes`, `activities` in processes with the counter `activitiesCount`, `flows`, `contradictions`), `prepareItem` (a new activity's elements get ids) and `itemChanged` (its copies in step, writing only the changed fields), its test scripts read `ProjectVersions`. Its UI and methods are untouched. Still to do:
+
+1. **Methods → item operations.** `addActivity` → `addItem('activities', item, { parentId })` (the number comes from the counter: drop the `afterVersion` that `$set`s `activitiesCount`); `editActivity` → `updateItem` with only the changed fields and their `from`; `editActivityNewProcess` → `moveItem` with `fields: { processId, processTitle }`; `editActivityLocation` → `updateItem` of `location`; `deleteActivity` → `removeItem` plus the flows and contradictions that reference the activity (today one method and one version: either a `cascade` option in `removeItem` that pulls the referencing items in the same operation and records them in one version, or several operations); flows and contradictions: `addItem`/`updateItem`/`removeItem` (the contradiction's `level` is computed by `contradictionLevel`: in `prepareItem`, and again when `firstNode`/`secondNode` change).
+2. **The copy collections stay**, written only by `itemChanged`; `contradictionLevel` and `discussionTarget` keep reading them. Documents written before `fix/data-bugs` may still differ from the project.
+3. **Modals → form rules**: copy on open (not module globals), no reactive `value=`, `{ from, to }` for changed fields only, conflict message (stage B gives the platform's helper), "B is editing" outlines.
+4. **Timeline**: `this.autorun` instead of `Tracker.autorun` (the leak), depend only on the drawn fields, keep `d3.zoomTransform` on redraw (stage B gives the helper).
+5. Its test scripts: `methods-trace.js` traces will change with the methods (one op version instead of a diff); `delete-activity.js` and `versions.js` move to the item operations.
+
+### OpenActivitySystems (being ported; all its data in the project document)
+
+1. Write it on the item operations from the start: declare every array as `items`, prefer flat arrays with a parent id field to arrays inside arrays (no array filters needed, `moveItem` within one array), never `$set` a whole array built from a copy.
+2. Use `updateProjectFields` (with `fields` for its own top-level fields, from its own methods) for single fields of the project.
+3. Forms follow the rules (copy, `{ from, to }`, conflicts); views redraw by keyed joins and keep zoom; the presence and the chat dock come from the platform (stage B).
+4. `"platform": "0.4"`; nothing in it may read `project.versions`.

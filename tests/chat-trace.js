@@ -80,10 +80,10 @@ const send = async (p, text) => { await p.click(M + ' .modal-content #simple-cha
   const B = await login(b, userB);
   await openChat(B, pid);
   log.B_shown = await shown(B);
-  log.B_loadMore = !!(await B.$('#simple-chat-load-more'));
-  if (log.B_loadMore) { await B.click('#simple-chat-load-more'); await B.waitForTimeout(3000); }
+  log.B_loadMore = !!(await B.$(M + ' .modal-content #simple-chat-load-more'));
+  if (log.B_loadMore) { await B.click(M + ' .modal-content #simple-chat-load-more'); await B.waitForTimeout(3000); }
   log.B_shown_after_loadMore = await shown(B);
-  log.B_loadMore_after = !!(await B.$('#simple-chat-load-more'));
+  log.B_loadMore_after = !!(await B.$(M + ' .modal-content #simple-chat-load-more'));
   log.B_first_text = (await texts(B))[0];
   log.B_dates = await B.$$eval(M + ' .direct-chat-timestamp', e => e.slice(0, 5).map(x => x.innerText.trim()));
   // Both send through the input

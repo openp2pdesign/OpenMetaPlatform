@@ -56,5 +56,8 @@
   "settings_privacy": "Política de privacidad:",
   "tab_discussions": "Ver todas las discusiones de este proyecto",
   "tab_json": "Ver el JSON de este proyecto",
-  "tab_versions": "Ver todas las versiones de este proyecto"
+  "tab_versions": "Ver todas las versiones de este proyecto",
+  "presence_editing": "__user_name__ está editando esto ahora",
+  "presence_here_now": "Aquí ahora:",
+  "presence_you": "tú"
 }

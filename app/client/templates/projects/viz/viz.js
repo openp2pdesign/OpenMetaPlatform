@@ -9,6 +9,7 @@ import { Settings } from '../../../../lib/collections/settings.js';
 // What the product draws on the project page
 import { projectPage } from '../../../product.js';
 import { currentProjectId, setCurrentProject } from '../../../lib/current_project.js';
+import { trackPresence } from '../../../lib/presence.js';
 /*****************************************************************************/
 /* ProjectsViz: Event Handlers */
 /*****************************************************************************/
@@ -110,6 +111,9 @@ Template.ProjectsViz.onCreated(function() {
         const data = Template.currentData();
         setCurrentProject(data && data._id);
     });
+    // Who has the project open, and which fields they are editing
+    // (client/lib/presence.js)
+    trackPresence(this);
     // The product's subscriptions for its parts of the page
     projectPage.subscriptions.forEach(function(name) {
         Meteor.subscribe(name);

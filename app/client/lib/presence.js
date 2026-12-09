@@ -1,0 +1,209 @@
+// Presence on the client (platform 0.4; the server side is server/presence.js).
+//
+// - trackPresence(templateInstance): the project page calls it once; while
+//   the page is open it subscribes to projectPresence for its project and
+//   sends the heartbeat. Everything stops with the template.
+// - setEditing(key, entries): what one form (key: any string of its own) is
+//   editing, [{ itemId, field }] (itemId null: a field of the project), or []
+//   when it closes. The heartbeat sends the union of all the forms' entries,
+//   at once when it changes.
+// - editorsOf(itemId, field): reactive, the OTHER users editing that field
+//   now: [{ userId, username, color }].
+// - whoIsHere(): reactive, the users who have the current project open
+//   (each once, the user too, with `me: true`).
+// - userColor(userId): each user's colour (the same everywhere).
+// - presenceMarkers(templateInstance, { itemId, root }): outlines the
+//   [data-field] elements of the template (or of root()) that others are
+//   editing, in their colour, with a label "X is editing this now".
+import { Meteor } from 'meteor/meteor';
+import { Tracker } from 'meteor/tracker';
+import { ReactiveVar } from 'meteor/reactive-var';
+import { i18n } from 'meteor/universe:i18n';
+import { ProjectPresence, PRESENCE_BEAT_MS } from '/lib/collections/project_presence.js';
+import { currentProjectId } from './current_project.js';
+
+// Bootstrap's 600/700 shades: readable with white text on them
+const COLORS = ['#0a58ca', '#b02a37', '#146c43', '#59359a', '#984c0c', '#ab296a', '#087990', '#520dc2', '#13795b'];
+
+export const userColor = function(userId) {
+    let hash = 0;
+    const text = String(userId || '');
+    for (let i = 0; i < text.length; i++) {
+        hash = (hash * 31 + text.charCodeAt(i)) >>> 0;
+    }
+    return COLORS[hash % COLORS.length];
+};
+
+// key -> [{ itemId, field }]
+const sources = new Map();
+const sourcesChanged = new ReactiveVar(0);
+
+const editingNow = function() {
+    const seen = new Set();
+    const entries = [];
+    sources.forEach(function(list) {
+        list.forEach(function(entry) {
+            const id = (entry.itemId || '') + '\u0000' + entry.field;
+            if (!seen.has(id)) {
+                seen.add(id);
+                entries.push({ itemId: entry.itemId || null, field: entry.field });
+            }
+        });
+    });
+    return entries;
+};
+
+const sameEntries = (a, b) => a.length === b.length && a.every(function(entry, i) {
+    return (entry.itemId || null) === (b[i].itemId || null) && entry.field === b[i].field;
+});
+
+export const setEditing = function(key, entries) {
+    const list = (entries || []).filter(entry => entry && entry.field);
+    const old = sources.get(key) || [];
+    if (sameEntries(old, list)) return;
+    if (list.length) {
+        sources.set(key, list);
+    } else {
+        sources.delete(key);
+    }
+    sourcesChanged.set(sourcesChanged.get() + 1);
+};
+
+export const trackPresence = function(instance) {
+    // Changed to subscribe again when the heartbeat finds the presence swept
+    const generation = new ReactiveVar(0);
+    let subscription = null;
+    let lastSent = null;
+    const beat = function(force) {
+        const projectId = currentProjectId();
+        if (!projectId || !Meteor.userId() || !subscription || !subscription.ready()) return;
+        const editing = editingNow();
+        const key = projectId + JSON.stringify(editing);
+        if (!force && key === lastSent) return;
+        lastSent = key;
+        const ready = subscription;
+        Meteor.call('presenceBeat', projectId, editing, function(error, found) {
+            if (!error && found === false && ready === subscription) {
+                lastSent = null;
+                generation.set(generation.get() + 1);
+            }
+        });
+    };
+    instance.autorun(function() {
+        const projectId = currentProjectId();
+        const gen = generation.get();
+        if (!projectId || !Meteor.userId()) {
+            subscription = null;
+            return;
+        }
+        subscription = instance.subscribe('projectPresence', projectId, gen);
+        lastSent = null;
+    });
+    // The fields being edited changed: tell the others at once
+    instance.autorun(function() {
+        sourcesChanged.get();
+        if (subscription && subscription.ready()) {
+            Tracker.nonreactive(() => beat(false));
+        }
+    });
+    const timer = Meteor.setInterval(() => beat(true), PRESENCE_BEAT_MS);
+    instance.view.onViewDestroyed(function() {
+        Meteor.clearInterval(timer);
+    });
+};
+
+export const editorsOf = function(itemId, field) {
+    const projectId = currentProjectId();
+    if (!projectId) return [];
+    const byUser = new Map();
+    ProjectPresence.find({
+        projectId: projectId,
+        userId: { $ne: Meteor.userId() },
+        editing: { $elemMatch: { itemId: itemId || null, field: field } }
+    }, {
+        sort: { username: 1 }
+    }).forEach(function(presence) {
+        if (!byUser.has(presence.userId)) {
+            byUser.set(presence.userId, {
+                userId: presence.userId,
+                username: presence.username,
+                color: userColor(presence.userId)
+            });
+        }
+    });
+    return Array.from(byUser.values());
+};
+
+export const whoIsHere = function() {
+    const projectId = currentProjectId();
+    if (!projectId) return [];
+    const byUser = new Map();
+    ProjectPresence.find({ projectId: projectId }, { sort: { username: 1 } }).forEach(function(presence) {
+        if (!byUser.has(presence.userId)) {
+            byUser.set(presence.userId, {
+                userId: presence.userId,
+                username: presence.username,
+                color: userColor(presence.userId),
+                me: presence.userId === Meteor.userId()
+            });
+        }
+    });
+    return Array.from(byUser.values());
+};
+
+// The markers of one field element: an outline in the first editor's
+// colour, and one label per editor right after the element
+const LABELS = 'omp-presence-labels';
+const markField = function(element, editors) {
+    const field = element.getAttribute('data-field');
+    let labels = null;
+    for (let next = element.nextElementSibling; next; next = next.nextElementSibling) {
+        if (next.classList.contains(LABELS) && next.getAttribute('data-for') === field) {
+            labels = next;
+            break;
+        }
+    }
+    if (!editors.length) {
+        element.classList.remove('omp-presence-editing');
+        element.style.removeProperty('--omp-presence-color');
+        if (labels) labels.remove();
+        return;
+    }
+    element.classList.add('omp-presence-editing');
+    element.style.setProperty('--omp-presence-color', editors[0].color);
+    if (!labels) {
+        labels = document.createElement('div');
+        labels.className = LABELS;
+        labels.setAttribute('data-for', field);
+        labels.setAttribute('aria-live', 'polite');
+        element.insertAdjacentElement('afterend', labels);
+    }
+    labels.textContent = '';
+    editors.forEach(function(editor) {
+        const label = document.createElement('span');
+        label.className = 'badge omp-presence-label';
+        label.style.backgroundColor = editor.color;
+        label.dataset.userId = editor.userId;
+        label.textContent = i18n.__('presence_editing', { user_name: editor.username });
+        labels.appendChild(label);
+    });
+};
+
+export const presenceMarkers = function(instance, options) {
+    const itemIdOf = typeof options.itemId === 'function' ? options.itemId : () => options.itemId;
+    const rootOf = options.root || (() => instance.firstNode && instance.firstNode.parentNode);
+    instance.autorun(function() {
+        const itemId = itemIdOf();
+        const root = rootOf();
+        if (!root) return;
+        root.querySelectorAll('[data-field]').forEach(function(element) {
+            markField(element, editorsOf(itemId, element.getAttribute('data-field')));
+        });
+    });
+    instance.view.onViewDestroyed(function() {
+        const root = rootOf();
+        if (root) {
+            root.querySelectorAll('.' + LABELS).forEach(labels => labels.remove());
+        }
+    });
+};

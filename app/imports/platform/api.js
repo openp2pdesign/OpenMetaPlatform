@@ -19,6 +19,8 @@ export { Discussions } from '/lib/collections/discussions.js';
 export { autoValueUsername } from '/lib/collections/auto_values.js';
 // The version history (0.4: its own collection, no longer project.versions)
 export { ProjectVersions } from '/lib/collections/project_versions.js';
+// Who has a project open and what they are editing (0.4, server/presence.js)
+export { ProjectPresence } from '/lib/collections/project_presence.js';
 
 // Server only (undefined on the client)
 const server = Meteor.isServer ? require('/server/lib/platform_api.js') : {};
@@ -63,3 +65,11 @@ export const Modal = client.Modal;
 // The project of the current project page, reactive (undefined elsewhere)
 export const currentProject = client.currentProject;
 export const currentProjectId = client.currentProjectId;
+// Presence (0.4, client/lib/presence.js): editorsOf(itemId, field) the other
+// users editing a field now, whoIsHere(), userColor(userId),
+// setEditing(key, [{ itemId, field }]), presenceMarkers(template, { itemId, root })
+export const editorsOf = client.editorsOf;
+export const whoIsHere = client.whoIsHere;
+export const userColor = client.userColor;
+export const setEditing = client.setEditing;
+export const presenceMarkers = client.presenceMarkers;

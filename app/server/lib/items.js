@@ -44,15 +44,22 @@ import { Random } from 'meteor/random';
 import { EJSON } from 'meteor/ejson';
 import { Projects } from '../../lib/collections/projects.js';
 import { ProjectVersions } from '../../lib/collections/project_versions.js';
-import { productItems } from '../../lib/product.js';
 import { requireProjectEditor } from './permissions.js';
 import { autoValueContext, updateProjectAsync } from './auto_value_context.js';
 import { saveProjectChange } from './save_project_change.js';
-import { canEditItem, prepareItem, itemChanged, editableProjectFields as productEditableFields } from '../product.js';
+// The product's declarations are read when an operation runs, not when this
+// file loads: the product's server.js imports the platform's API, which
+// imports this file (a cycle in which the API would copy undefined
+// functions)
+const product = () => require('../product.js');
+const productItems = () => require('../../lib/product.js').productItems;
+const canEditItem = (...args) => product().canEditItem(...args);
+const prepareItem = (...args) => product().prepareItem(...args);
+const itemChanged = (...args) => product().itemChanged(...args);
 
 // The project's own fields that updateProjectFields can change (the same as
 // editProjectField's)
-export const editableProjectFields = ['title', 'description', 'release', 'license'].concat(productEditableFields);
+const editableProjectFields = () => ['title', 'description', 'release', 'license'].concat(product().editableProjectFields);
 
 // How many times a write is tried again when the item changed between the
 // check and the write (a field changed back to `from`, or to `to`)
@@ -60,8 +67,9 @@ const ATTEMPTS = 5;
 
 const kindDefinition = function(kind) {
     check(kind, String);
-    const definition = productItems[kind];
-    if (!definition || !Object.prototype.hasOwnProperty.call(productItems, kind)) {
+    const items = productItems();
+    const definition = items[kind];
+    if (!definition || !Object.prototype.hasOwnProperty.call(items, kind)) {
         throw new Meteor.Error('invalid-kind', 'There is no item kind ' + kind + '.');
     }
     return definition;
@@ -232,7 +240,8 @@ const fieldsModifier = function(prefix, changes, fields) {
     return modifier;
 };
 
-const pick = (changes, fields) => Object.fromEntries(fields.map(f => [f, { from: changes[f].from === undefined ? null : changes[f].from, to: changes[f].to === undefined ? null : changes[f].to }]));
+// The changes as a version records them (an empty value is null: '' is not stored)
+const pick = (changes, fields) => Object.fromEntries(fields.map(f => [f, { from: isEmpty(changes[f].from) ? null : changes[f].from, to: isEmpty(changes[f].to) ? null : changes[f].to }]));
 
 const result = async function(projectId, kind, itemId, outcome, extra) {
     const conflicts = outcome.conflicts || {};
@@ -480,7 +489,7 @@ export const moveItem = async function(userId, projectId, kind, itemId, options 
 // call may change instead, e.g. the template's notes (tplEditNotes).
 export const updateProjectFields = async function(userId, projectId, changes, options = {}) {
     check(projectId, String);
-    checkChanges(changes, options.fields || editableProjectFields);
+    checkChanges(changes, options.fields || editableProjectFields());
     await requireProjectEditor(userId, projectId);
     const outcome = await compareAndSet(changes, async function() {
         return Projects.findOneAsync({ '_id': projectId }, { fields: Object.fromEntries(Object.keys(changes).map(f => [f, 1])) });

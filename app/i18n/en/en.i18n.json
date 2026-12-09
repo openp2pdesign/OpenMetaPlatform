@@ -65,5 +65,15 @@
   "tab_versions": "View all the Versions of this project",
   "presence_editing": "__user_name__ is editing this now",
   "presence_here_now": "Here now:",
-  "presence_you": "you"
+  "presence_you": "you",
+  "form_changed_meanwhile": "__user_name__ changed this meanwhile to:",
+  "form_conflict": "__user_name__ saved this meanwhile:",
+  "form_yours": "Yours:",
+  "form_someone": "Someone else",
+  "form_use_theirs": "Use theirs",
+  "form_keep_mine": "Keep mine",
+  "form_save_mine": "Save mine instead",
+  "form_take_theirs": "Take theirs",
+  "form_deleted": "Someone else deleted this: it can't be saved.",
+  "form_empty_value": "(empty)"
 }

@@ -73,3 +73,8 @@ export const whoIsHere = client.whoIsHere;
 export const userColor = client.userColor;
 export const setEditing = client.setEditing;
 export const presenceMarkers = client.presenceMarkers;
+// The form rules (0.4, client/lib/form_session.js): formSession(template,
+// { projectId, kind, itemId, read, root }) copies the values when the form
+// opens, never overwrites what the user types, updates the other fields
+// live, saves { field: { from, to } } and shows conflicts with a choice
+export const formSession = client.formSession;

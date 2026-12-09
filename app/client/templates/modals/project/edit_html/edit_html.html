@@ -41,7 +41,7 @@
                                                 <div class="form-group row mb-3">
                                                     <label class="col-md-2 col-form-label text-md-end">{{id}}</label>
                                                     <div class="col-md-9">
-                                                        <input class="form-control" type="text" value={{field}} id="new-field" data-field={{id}}>
+                                                        <input class="form-control" type="text" id="new-field" data-field={{id}}>
                                                     </div>
                                                 </div>
                                             </form>
@@ -51,7 +51,7 @@
                                 {{/with}}
                                 <div class="modal-footer">
                                     <button type="button" class="btn btn-info" data-bs-dismiss="modal" id="cancel">{{_ "cancel"}}</button>
-                                    <button type="button" class="btn btn-warning" data-bs-dismiss="modal" id="confirm">{{_ "save_changes"}}</button>
+                                    <button type="button" class="btn btn-warning" id="confirm" data-form-save>{{_ "save_changes"}}</button>
                                 </div>
                             </div>
                             <div class="tab-pane fade" id="html-discuss-tab">

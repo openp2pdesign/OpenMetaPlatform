@@ -7,3 +7,4 @@ export { editorsOf, whoIsHere, userColor, setEditing, presenceMarkers } from './
 import './modal.js';
 // Modal: Modal.show(templateName, data), Modal.hide() (client/lib/modal.js)
 export const Modal = globalThis.Modal;
+export { formSession } from './form_session.js';

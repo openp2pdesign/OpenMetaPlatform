@@ -59,5 +59,15 @@
   "tab_versions": "Ver todas las versiones de este proyecto",
   "presence_editing": "__user_name__ está editando esto ahora",
   "presence_here_now": "Aquí ahora:",
-  "presence_you": "tú"
+  "presence_you": "tú",
+  "form_changed_meanwhile": "__user_name__ cambió esto mientras tanto a:",
+  "form_conflict": "__user_name__ guardó esto mientras tanto:",
+  "form_yours": "Lo tuyo:",
+  "form_someone": "Otra persona",
+  "form_use_theirs": "Usar lo suyo",
+  "form_keep_mine": "Mantener lo mío",
+  "form_save_mine": "Guardar lo mío",
+  "form_take_theirs": "Tomar lo suyo",
+  "form_deleted": "Otra persona eliminó esto: no se puede guardar.",
+  "form_empty_value": "(vacío)"
 }

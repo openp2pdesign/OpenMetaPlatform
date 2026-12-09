@@ -25,9 +25,13 @@ Template.VizJson.helpers({
             data.versions = ProjectVersions.find({
                 'projectId': data._id
             }, {
-                sort: { 'number': 1 },
-                fields: { '_id': 0, 'projectId': 0 }
-            }).fetch();
+                sort: { 'number': 1 }
+            }).map(function(version) {
+                // Without _id and projectId (minimongo can't observe a
+                // cursor whose fields exclude _id)
+                const { _id, projectId, ...entry } = version;
+                return entry;
+            });
         }
         return JSON.stringify(data, null, '\t');
     },

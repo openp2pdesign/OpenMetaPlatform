@@ -232,7 +232,7 @@ The API shape follows (`app/server/lib/items.js`): updates `$set` through array 
 
 Not atomic across collections: the project write, the product's copy writes and the version are separate writes (no transactions: production MongoDB is standalone). A failing `itemChanged` leaves the project changed without a version; the error reaches the caller.
 
-`updateProjectFields` is the same check for the project's own fields. The platform's field editor (`EditHtml`, title, description...) still calls `editProjectField` (last write wins): it moves to `updateProjectFields` with the form rules in stage B.
+`updateProjectFields` is the same check for the project's own fields. The platform's field editor (`EditHtml`, title, description...) called `editProjectField` (last write wins) until stage B, which moved it to `updateProjectFields` with the form rules (section 13.2).
 
 ### Results: the audit's cases, before (0.3) and now (0.4)
 
@@ -262,8 +262,8 @@ Done on its `realtime-core` branch: `"platform": "0.4"`, `items` (`processes`, `
 
 1. **Methods → item operations.** `addActivity` → `addItem('activities', item, { parentId })` (the number comes from the counter: drop the `afterVersion` that `$set`s `activitiesCount`); `editActivity` → `updateItem` with only the changed fields and their `from`; `editActivityNewProcess` → `moveItem` with `fields: { processId, processTitle }`; `editActivityLocation` → `updateItem` of `location`; `deleteActivity` → `removeItem` plus the flows and contradictions that reference the activity (today one method and one version: either a `cascade` option in `removeItem` that pulls the referencing items in the same operation and records them in one version, or several operations); flows and contradictions: `addItem`/`updateItem`/`removeItem` (the contradiction's `level` is computed by `contradictionLevel`: in `prepareItem`, and again when `firstNode`/`secondNode` change).
 2. **The copy collections stay**, written only by `itemChanged`; `contradictionLevel` and `discussionTarget` keep reading them. Documents written before `fix/data-bugs` may still differ from the project.
-3. **Modals → form rules**: copy on open (not module globals), no reactive `value=`, `{ from, to }` for changed fields only, conflict message (stage B gives the platform's helper), "B is editing" outlines.
-4. **Timeline**: `this.autorun` instead of `Tracker.autorun` (the leak), depend only on the drawn fields, keep `d3.zoomTransform` on redraw (stage B gives the helper).
+3. **Modals → form rules**: copy on open (not module globals), no reactive `value=`, `{ from, to }` for changed fields only, conflict message, "B is editing" outlines: `formSession` (section 13.2) does all of it once the modals' inputs carry `data-field` and save through `updateItem`.
+4. **Timeline**: done in stage B (section 13.5): `redrawFrom` (no leak), only the drawn fields, the zoom kept. The map view (`viz_locations.js`) still has a `Tracker.autorun`.
 5. Its test scripts: `methods-trace.js` traces will change with the methods (one op version instead of a diff); `delete-activity.js` and `versions.js` move to the item operations.
 
 ### OpenActivitySystems (being ported; all its data in the project document)
@@ -272,3 +272,54 @@ Done on its `realtime-core` branch: `"platform": "0.4"`, `items` (`processes`, `
 2. Use `updateProjectFields` (with `fields` for its own top-level fields, from its own methods) for single fields of the project.
 3. Forms follow the rules (copy, `{ from, to }`, conflicts); views redraw by keyed joins and keep zoom; the presence and the chat dock come from the platform (stage B).
 4. `"platform": "0.4"`; nothing in it may read `project.versions`.
+
+## 13. Stage B: presence, forms, the chat dock, redraws (branch `realtime-core`, 9 December 2026)
+
+Additive within 0.4: nothing changes for a product that uses none of it, except the chat dock, which every project page now has. The new UI is waiting for the author's approval (screenshots, section 13.6).
+
+### 13.1 Presence
+
+- `ProjectPresence` (`app/lib/collections/project_presence.js`, `app/server/presence.js`): one document per connection and project page, `{ projectId, userId, username, connectionId, editing: [{ itemId, field }], seenAt }`, written by the server only. The page subscribes to `projectPresence(projectId)` (readers only: a stranger receives nothing and is not recorded); the subscription records the user and removes them when it stops (page closed, connection closed: Meteor notices a closed browser at the DDP heartbeat, about 15 s). The method `presenceBeat(projectId, editing)` is the heartbeat (every 10 s, and at once when the fields being edited change); only an editor can say they are editing. A presence whose last heartbeat is older than 30 s is swept (every 5 s); a TTL index (120 s) catches what a stopped server left. A heartbeat that finds its presence swept (a laptop that slept) makes the page subscribe again.
+- Client (`app/client/lib/presence.js`): `trackPresence` (the project page), `setEditing`, `editorsOf`, `whoIsHere`, `userColor` (nine Bootstrap 600/700 shades, readable with white text; two users may share one: the label names them), `presenceMarkers`.
+- UI: "Here now:" under "Participants", one badge per user in their colour (the user marked "you"); on a field someone else is editing (focused, or changed and not saved), a 2px outline in their colour and a badge under it, "X is editing this now" (one per editor). The markers go when they leave the field unchanged, save, close the form, or their heartbeat expires.
+
+### 13.2 Forms
+
+`formSession` (`app/client/lib/form_session.js`, contract section 4): the rules of 5.5 and 10.4 as one helper. Inputs carry `data-field`; the helper copies the values when the form opens, never overwrites a field being edited (focused, or changed), updates the others live, shows a value saved meanwhile under the field with "Use theirs" / "Keep mine", saves only the changed fields with their `from`, shows a conflict with their value, who saved it and yours, "Save mine instead" / "Take theirs", and disables Save when the item is deleted. It reports the fields being edited to presence and draws the others' markers.
+
+The platform's field editor (`EditHtml`: title, description, release, licence and the product's fields) uses it: no more `value=` bound to the project, it saves with `updateProjectFields` (the per-field check) instead of `editProjectField` (last write wins), and it closes only when the save succeeded (before, it closed at once and reported errors afterwards). `editProjectField` stays, for compatibility.
+
+### 13.3 The chat dock
+
+How the rooms are named today (read in the code): a room is `<projectId>-<element>` (`server/lib/room_id.js`); the field editor uses `<projectId>-<field>`, OpenMetaDesign's activity, flow and contradiction modals `<projectId>-<item id>`, each modal setting `Session 'discussionToShow'` when it opens; `updateDiscussion` records a `Discussions` document at the first message, named by the product's `discussionTarget` or the capitalised field. There was no room for the whole project.
+
+The dock (`app/client/lib/chat_dock.js`, `app/client/templates/chat_dock/`) reuses all of it: the whole project's room is `<projectId>-project` (recorded as the discussion "Whole project"; `project` is reserved, and was already refused as an item kind), and "This item" is the room the open modal put in `discussionToShow`. The title bar says where the chat is: "Whole project", "Field: title", "Activity: <title>" (the item kind's new optional `name`, and its `label`). Unread counts are simple-chat's: the room's last 100 messages from others that the user hasn't viewed (`viewedBy`); the room shown is marked as viewed while the dock is visible. The dock follows the open modal; while the message box has text it does not switch: it says "Switch the chat to Field: description? [Switch] [Stay here]" and keeps the text. Below `lg`, a "Chat" button (with the total of unread messages) opens it as Bootstrap's offcanvas drawer. Its shape (full height under the navbar, a border on the inner side, `--omp-dock-width`) is the one a left navigation sidebar would have.
+
+The Modal helper (`client/lib/modal.js`) tells the dock when a modal opens and closes, and clears `discussionToShow` when the last modal closes (so that a modal without a room, such as the invitations, doesn't inherit the last one's).
+
+### 13.4 With a modal open: variants A and B (the author's choice)
+
+Both are implemented; `?chat=A` or `?chat=B` in the URL chooses one (kept in `localStorage`, `omp.chatVariant`; default A until the author decides).
+
+| | A: the chat as a column inside the modal | B: the page's dock above the backdrop, focus trap off |
+|---|---|---|
+| What it looks like | the modal gets wider (its width + 340 px): content on the left, the chat on the right; the page's dock says "The chat is in the open window" | the modal stays as it was, shifted left of the dock; the dock stays where it always is, not dimmed |
+| Focus and keyboard | the modal's focus trap stays: Tab cycles through the form and the chat, Escape closes the modal (and the chat column with it); a screen reader stays inside the modal (`aria-modal`), which contains the chat | the trap is off (`focus: false`), so the user can click into either; Tab leaves the modal for the rest of the page too; Escape typed in the dock does nothing, typed in the modal closes it |
+| Accessibility | correct: everything the user can reach is inside the dialog | the dock is outside an `aria-modal` dialog: screen readers treat it as inert, and keyboard users can tab out of the dialog into the dimmed page. Fixing it means making the dock part of the dialog semantics, which is variant A |
+| What is typed | the dock is rendered again inside the modal: the text being typed moves with it (checked) | the same dock: nothing moves |
+| Small screens | the chat goes under the modal's content (60% of the height), the modal scrolls: long forms get longer | the "Chat" button stays above the backdrop and opens the drawer over the modal (the drawer covers the modal on a phone) |
+| Code | the modal's dialog becomes a flex row (`.omp-modal-with-chat`); Bootstrap's `.modal-dialog` ignores clicks (`pointer-events: none`), so the column sets `pointer-events: auto` | z-index above the modal, the modal narrower by the dock's width, one Modal option |
+
+My recommendation, if asked: A, for accessibility and keyboard behaviour; B looks calmer on wide screens and keeps the chat in one place.
+
+### 13.5 Redraws, and OpenMetaDesign's timeline
+
+`redrawFrom` and `zoomKeeper` (`app/client/lib/redraw.js`, contract section 4): the view draws in the template's own autorun (it stops with the page), only when the data it draws changes (`EJSON.equals`), and what the user did to the view (zoom, pan, selection) is kept across redraws.
+
+OpenMetaDesign's timeline (`ui/projects/viz_visualization`, its `realtime-core` branch) was redrawn by a `Tracker.autorun` that never stopped: each visit of a project page (client-side routing) added one more, each of them redrawing on every change of the project; and every redraw applied the initial transform, so a remote edit reset the user's zoom and pan (the audit's finding). It now draws through `redrawFrom`: its data are the project's `processes`, `flows`, `contradictions`, `separators` and the activity elements the contradictions join (before, it read the whole project, so a version, a `lastUpdatedAt` or any field redrew it), and `zoomKeeper` keeps the zoom. Not changed (seen, reported only): the map view (`viz_locations.js`) has the same `Tracker.autorun` pattern; the timeline adds a `resize` listener (which only logs) at every visit; the timeline sets its initial transform on `#sectionsSVG` while the zoom listens on the `svg`, so the first gesture starts from the identity, not from the margin (as before).
+
+The activity methods, modals and the rest of OpenMetaDesign are not ported to the item operations yet (section 12): after the author's review.
+
+### 13.6 Tests and screenshots
+
+`tests/presence.js`, `tests/chat-dock.js`, `tests/redraw.js` (platform, any product) and OpenMetaDesign's `tests/app/timeline-redraw.js`, all in `tests/checkpoint.sh` (with `tests/realtime-items.js`). Screenshots in `tests/traces/screenshots/`: `presence-who.png`, `presence-marker.png`, `form-remote.png`, `form-conflict.png`, `dock-page.png`, `dock-unread.png`, `dock-offer.png`, `dock-variant-a.png`, `dock-variant-b.png`, `dock-mobile.png`, `dock-mobile-open.png`, `dock-mobile-variant-a.png`, `dock-mobile-variant-b.png`, `timeline-zoom-before.png`, `timeline-zoom-after.png`.

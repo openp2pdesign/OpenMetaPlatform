@@ -100,6 +100,7 @@ items: {
 - `id` (default `'id'`): the items' id field. `addItem` sets it (`Random.id()`).
 - `counter` and `numberField` (together): a `Number` field of `projectFields`, incremented atomically by each `addItem`, whose new value is the new item's `numberField` (two adds at the same moment get two numbers).
 - `label`: the field that names an item.
+- `name`: what one item is called, for people (an i18n key or plain text): the chat dock's title is `<name>: <label>` (OpenMetaDesign: `Activity: Interviews`). Default: the kind.
 
 `defineProduct` checks the shape and the top-level fields; the app checks nested paths against the project schema when it starts; `bin/check-product` reports the kinds.
 
@@ -129,7 +130,7 @@ The project write and the copy writes are separate writes (MongoDB transactions 
 
 **Versions.** One version per operation, built from the operation, never from a diff of the document: `{ op, kind, itemId, parentId, fields: { field: { from, to } }, item, from, to }`, with `projectId`, `number`, `updatedAt`, `updatedAtBy`, `updatedAtByID` and `edits`. Repeated updates of **one field** of one item by **one user** within **60 seconds** (`COALESCE_MS`), with no other version in between, merge into the last version: its `to` and time change, its first `from` stays, `edits` counts the saves (the edit statistics still count each one). `editProject` changes keep their `{ diff }` versions. The versions are published by `projectVersions(projectId)`, to the project's readers only.
 
-**Forms** (REALTIME.md, rules for products): take a copy of the values when the form opens, never bind `value=` to reactive data, send `{ from: copy, to: input }` for the fields the user changed, and show a `conflict` with both values and a choice. The template's notes editor is the minimal example.
+**Forms** (REALTIME.md, rules for products): take a copy of the values when the form opens, never bind `value=` to reactive data, send `{ from: copy, to: input }` for the fields the user changed, and show a `conflict` with both values and a choice. The platform's `formSession` (section 4, "Real-time helpers") does all of it for a form whose inputs carry `data-field="<field>"`; the platform's field editor uses it. The template's notes editor does it by hand, as the minimal example.
 
 ### Discussions on the product's elements
 
@@ -145,6 +146,8 @@ Modal.show('DiscussModal');    // a modal with the chat; or {{> Discuss}} inside
 
 - `Discuss` (the chat window of the room in `Session.get('discussionToShow')`) and `DiscussModal` (a modal around it) are the platform's templates. They and the `discussionToShow` key are **not part of the API** (`api.js`): OpenMetaDesign and the field editor use them, and a change to them will be named in the changelog.
 - The room's name is cut at its first `-`: before it, the project's id (Meteor's ids, `Random.id()`, have no `-`); after it, the element's id, which may contain `-` (`<projectId>-item-1` is the discussion of `item-1`). A room with nothing after the `-` is refused (`Meteor.Error('invalid-room')`).
+- `<projectId>-project` is the whole project's room (the chat dock's "Whole project" tab; its discussion is called "Whole project"): no item or field of a product may have the id `project`.
+- The chat dock (section 4) follows `discussionToShow` while a modal is open: a modal that sets it when it opens gets its room in the dock's "This item" tab. The Modal helper clears it when the last modal closes.
 - The hooks: when the discussion is created (its first comment), `discussionTarget(elementId, projectId)` gives its description and icon, then the discussion is added to the project's `discussions` (`{ attachedTo, discussion }`) and `discussionAdded` is called, once. Later comments call neither. (Until `discussion-fix`, both happened from the second comment on, once per comment.)
 
 ## 4. Client (`client.js`)
@@ -169,6 +172,15 @@ Everything is optional (`client/product.js` fills in the defaults); `projectPage
 - **Project fields.** The project page draws the edit buttons of the project's fields itself: every `<span class="html-edit-button" id="html-edit-button-<field>">` in the page, the product's included. A click opens the platform's field editor (`EditHtml`), which also has the field's discussion.
 - **Template names** share one namespace with the platform's and with each other: each must start with the product's `prefix` (`product.json`). The client checks it at startup, with the templates registered while the product's `client.js` loads (`imports/platform/template_names.js`); `bin/use-product` checks the `<template name="...">` of the product's `.html` files. Give CSS classes the same prefix in lowercase (`tpl-...`, `omd-...`: not checked).
 - **The current project** is `currentProject()` (the document, reactive) and `currentProjectId()`, from the platform API; undefined outside a project page. The platform no longer has the globals `thisProject` and `thisProjectID` (OpenMetaDesign still uses variables with those names, declared as its own in `ui/globals.js`).
+
+### Real-time helpers (0.4)
+
+Several people may have the same project, the same item, the same form open (REALTIME.md, sections 10 and 13). The platform gives the client side of it:
+
+- **Presence.** The project page records who has it open (`ProjectPresence`, readers only, gone when the page or the connection closes, or 30 s after the last heartbeat) and shows them under "Participants" ("Here now", each user in their colour). `setEditing(key, [{ itemId, field }])` says what one of the product's forms is editing (`[]` when it closes; `itemId` null for a field of the project); `editorsOf(itemId, field)` (reactive) are the other users editing that field; `presenceMarkers(template, { itemId, root })` outlines the `[data-field]` elements others are editing, in their colour, with the label "X is editing this now"; `whoIsHere()`, `userColor(userId)`. A warning only: nothing is locked.
+- **Forms.** `formSession(template, { projectId, kind, itemId, read, root, changedBy })`, in `onRendered`: each `input`, `textarea` or `select` with `data-field="<field>"` (a dotted path for a nested field) is a field. It copies the values when the form opens (no `value=` in the template), never overwrites what the user is typing (focused, or changed and not saved), updates the other fields live, shows a change made meanwhile under the field with "Use theirs" / "Keep mine", saves the changed fields with their `from` (`updateItem` for a `kind`, `updateProjectFields` without), shows a conflict with both values, who saved, "Save mine instead" / "Take theirs", disables the `[data-form-save]` buttons when the item is deleted, and reports presence and markers by itself. `form.save()` returns a promise of the operation's result (`status: 'unchanged'` when nothing changed): close the modal on `ok`, keep it open otherwise.
+- **Redraws.** `redrawFrom(template, { data, draw, keep, restore })` draws a D3 (or any code-drawn) view in the template's own autorun, so it stops with the page; only when `data()` changes (ask it for the fields the view draws: not the whole project, whose versions count, `lastUpdatedAt` and `users` change with every edit); `keep()` before each redraw and `restore(kept)` after it keep the user's zoom, pan and selection. `zoomKeeper(d3, { listen, target, zoom })` gives `keep` and `restore` for a d3-zoom (the platform has no D3: pass the product's). Never use `Tracker.autorun` in a template: it outlives the page (OpenMetaDesign's timeline redrew every project page visited before 0.4).
+- **The chat dock.** On a project page, the project's chat is in a column on the right (from Bootstrap's `lg` up; below it, a "Chat" button opens it as a drawer), also while a modal is open. Its tabs: "Whole project" (`<projectId>-project`) and "This item" (the room the open modal set in `discussionToShow`), with unread counts; it follows the open modal, but while the user types a message it offers the switch instead. Nothing to do for a product whose modals set `discussionToShow`; give the item kinds a `name` for the dock's title. With a modal open, the dock is either a column of the modal (variant A) or the page's dock above the backdrop with the modal's focus trap off (variant B): the author's choice is pending (`?chat=A` / `?chat=B`).
 
 ## 5. Brand
 
@@ -274,6 +286,8 @@ The product imports platform code only from here. The **bold** names are the one
 | client | **`currentProject()`**, **`currentProjectId()`** | the project of the current project page (reactive) |
 | client | **`Modal`** | `Modal.show(templateName, data)`, `Modal.hide(templateInstance)` |
 | client | `Tables`, `tabTooltips`, `inlineDateTimePicker`, `pickedDate` | the platform's tables and form helpers |
+| both | `ProjectPresence` | who has a project open and what they edit (0.4; section 4, "Real-time helpers") |
+| client | `formSession`, `editorsOf`, `whoIsHere`, `userColor`, `setEditing`, `presenceMarkers`, `redrawFrom`, `zoomKeeper` | the form rules, presence and redraws (0.4; section 4) |
 
 **`editProject`** checks that the user can edit the project (an admin, its owner or an invited user), makes the change, and saves the new version (numbered, with the diff against the project as it was), adds the user to `users[]` and counts the edit. The template's method is one call:
 
@@ -340,7 +354,8 @@ A product written for 0.3 needs these changes (OpenMetaDesign's and OpenMetaTemp
 
 1. `product.json`: `"platform": "0.4"`.
 2. **Versions are no longer in the project document.** Code that reads `project.versions` reads the `ProjectVersions` collection instead (`projectId`, `number`; publication `projectVersions(projectId)`). Neither product's app code did; their test scripts did. `versionsCount` stays in the project. The platform moves the versions of an existing database out at its first start on 0.4 (`server/migrations/versions_collection.js`, idempotent); a database migrated so can no longer be opened by 0.3: back it up first.
-3. Optional, recommended for anything several people edit: declare the product's arrays as `items`, and write them with the item operations and the per-field check instead of `editProject` (section 3); forms send `{ from, to }` and show conflicts. A product that keeps using `editProject` works as before (with the same lost updates under concurrent edits: REALTIME.md).
+3. Optional, recommended for anything several people edit: declare the product's arrays as `items`, and write them with the item operations and the per-field check instead of `editProject` (section 3); forms send `{ from, to }` and show conflicts (`formSession` does it). A product that keeps using `editProject` works as before (with the same lost updates under concurrent edits: REALTIME.md).
+4. D3 views: `redrawFrom` in the template instead of `Tracker.autorun` (section 4). No element or item may have the id `project` (the whole project's chat room).
 
 ## 12. What changed from platform 0.2
 

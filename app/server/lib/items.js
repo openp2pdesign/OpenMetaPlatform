@@ -1,0 +1,505 @@
+// Item operations (platform 0.4): change ONE item of one of the product's
+// item arrays (defineProduct's `items`, lib/items.js), or some of the
+// project's own fields, with a per-field check, in one atomic update of the
+// project document.
+//
+//   await addItem(userId, projectId, kind, item, { parentId, at })
+//   await updateItem(userId, projectId, kind, itemId, { title: { from, to } })
+//   await removeItem(userId, projectId, kind, itemId)
+//   await moveItem(userId, projectId, kind, itemId, { parentId, at, fields })
+//   await updateProjectFields(userId, projectId, { notes: { from, to } })
+//
+// Each one: checks the user (an editor of the project, then the product's
+// canEditItem), writes only that item with one MongoDB update, runs the
+// product's itemChanged hook (its copy collections), then records ONE version
+// built from the operation (server/lib/versions.js) and the edit statistics
+// (saveProjectChange). It returns, rather than throws, what a user must be
+// told about:
+//   { status: 'ok', ... }
+//   { status: 'not-found' }         the item (or its parent, or the project) is gone
+//   { status: 'conflict', applied: [fields], conflicts: { field: { from, to, current, by, at } } }
+// and throws Meteor.Error for what is a bug or an attack (not-authorized,
+// invalid-kind, invalid-field, validation errors).
+//
+// The per-field check: each changed field carries the value the user started
+// from (`from`) and the new one (`to`). A field is written only if its value
+// in the database is still `from` (the condition is in the update's selector,
+// so the check and the write are one atomic operation). Fields of other
+// items, and other fields of the same item, never conflict: the fields whose
+// value is still `from` are written, the others come back as conflicts with
+// their current value and who wrote it. A field already equal to `to` is
+// neither written nor a conflict. Empty values: null, undefined and '' are the
+// same (collection2 drops empty strings). Objects are compared leaf by leaf,
+// whatever the order of their keys.
+//
+// collection2 4.2.2 validates $set through array filters
+// (`processes.$[p].activities.$[i].title`), and that is how updateItem
+// writes; it refuses a $push through array filters, so addItem pushes into a
+// nested array with the positional `$` (one level of nesting at most); a
+// move, which takes an item out of one array and puts it into another, is
+// one aggregation-pipeline update on the raw collection, its values validated
+// here (see docs/platform/REALTIME.md, "Spike").
+import { check, Match } from 'meteor/check';
+import { Random } from 'meteor/random';
+import { EJSON } from 'meteor/ejson';
+import { Projects } from '../../lib/collections/projects.js';
+import { ProjectVersions } from '../../lib/collections/project_versions.js';
+import { productItems } from '../../lib/product.js';
+import { requireProjectEditor } from './permissions.js';
+import { autoValueContext, updateProjectAsync } from './auto_value_context.js';
+import { saveProjectChange } from './save_project_change.js';
+import { canEditItem, prepareItem, itemChanged, editableProjectFields as productEditableFields } from '../product.js';
+
+// The project's own fields that updateProjectFields can change (the same as
+// editProjectField's)
+export const editableProjectFields = ['title', 'description', 'release', 'license'].concat(productEditableFields);
+
+// How many times a write is tried again when the item changed between the
+// check and the write (a field changed back to `from`, or to `to`)
+const ATTEMPTS = 5;
+
+const kindDefinition = function(kind) {
+    check(kind, String);
+    const definition = productItems[kind];
+    if (!definition || !Object.prototype.hasOwnProperty.call(productItems, kind)) {
+        throw new Meteor.Error('invalid-kind', 'There is no item kind ' + kind + '.');
+    }
+    return definition;
+};
+
+const isPlainObject = value => value !== null && typeof value === 'object' && !Array.isArray(value) && !(value instanceof Date);
+const isEmpty = value => value === null || value === undefined || value === '';
+
+// The same value? (empty values are the same; objects whatever the order of
+// their keys)
+export const sameValue = function(a, b) {
+    if (isEmpty(a) || isEmpty(b)) return isEmpty(a) && isEmpty(b);
+    return EJSON.equals(a, b, { keyOrderSensitive: false });
+};
+
+// The selector conditions that `prefix` still has the value `value`
+const conditions = function(prefix, value, out = {}) {
+    if (isEmpty(value)) {
+        out[prefix] = { $in: [null, ''] };
+    } else if (isPlainObject(value) && Object.keys(value).length) {
+        Object.keys(value).forEach(key => conditions(prefix + '.' + key, value[key], out));
+    } else {
+        out[prefix] = value;
+    }
+    return out;
+};
+
+// changes: { field: { from, to } }, every field one of `allowed`
+const checkChanges = function(changes, allowed) {
+    check(changes, Match.Where(c => isPlainObject(c) && Object.keys(c).length > 0));
+    Object.keys(changes).forEach(function(field) {
+        if (!allowed.includes(field)) {
+            throw new Meteor.Error('invalid-field', 'The field ' + field + ' cannot be changed here.');
+        }
+        const change = changes[field];
+        if (!isPlainObject(change) || !('to' in change)) {
+            throw new Meteor.Error('invalid-field', 'A change of ' + field + ' is { from, to }.');
+        }
+    });
+};
+
+// The selector of a project that has the item with these conditions on its
+// fields ({ field: condition }, relative to the item)
+const itemSelector = function(definition, itemId, itemConditions = {}) {
+    const match = Object.assign({ [definition.id]: itemId }, itemConditions);
+    if (definition.chain.length === 1) {
+        return { [definition.path]: { $elemMatch: match } };
+    }
+    return { [definition.chain[0]]: { $elemMatch: { [definition.chain[1]]: { $elemMatch: match } } } };
+};
+
+// The array filters and the path prefix that reach the item with updates
+const itemPath = function(definition, itemId) {
+    if (definition.chain.length === 1) {
+        return {
+            prefix: definition.path + '.$[i].',
+            arrayFilters: [{ ['i.' + definition.id]: itemId }]
+        };
+    }
+    return {
+        prefix: definition.chain[0] + '.$[p].' + definition.chain[1] + '.$[i].',
+        arrayFilters: [{ ['p.' + definition.chain[1] + '.' + definition.id]: itemId }, { ['i.' + definition.id]: itemId }]
+    };
+};
+
+// The item as it is now: { item, parentId, index } or null
+export const findItem = async function(projectId, kind, itemId) {
+    const definition = kindDefinition(kind);
+    const project = await Projects.findOneAsync({ '_id': projectId }, { fields: { [definition.chain[0]]: 1 } });
+    if (!project) return null;
+    const top = project[definition.chain[0]] || [];
+    if (definition.chain.length === 1) {
+        const index = top.findIndex(item => item && item[definition.id] === itemId);
+        return index < 0 ? null : { item: top[index], parentId: null, index: index };
+    }
+    for (const parent of top) {
+        const list = (parent && parent[definition.chain[1]]) || [];
+        const index = list.findIndex(item => item && item[definition.id] === itemId);
+        if (index >= 0) return { item: list[index], parentId: parent[definition.parentId], index: index };
+    }
+    return null;
+};
+
+// Who wrote the field's current value (from the versions), for a conflict.
+// A save at the same moment may not have recorded its version yet: wait for
+// it a little (up to about half a second).
+const lastWriter = async function(projectId, kind, itemId, field, current) {
+    for (let attempt = 0; attempt < 6; attempt++) {
+        const version = await ProjectVersions.findOneAsync({
+            projectId: projectId,
+            kind: kind,
+            itemId: itemId,
+            ['fields.' + field]: { $exists: true }
+        }, { sort: { number: -1 }, fields: { updatedAtBy: 1, updatedAt: 1, fields: 1 } });
+        if (version && sameValue(version.fields[field].to, current)) {
+            return { by: version.updatedAtBy, at: version.updatedAt };
+        }
+        await new Promise(resolve => setTimeout(resolve, 100));
+    }
+    return { by: null, at: null };
+};
+
+// The project's lastUpdated fields, for the writes that bypass collection2
+const lastUpdatedFields = async function(userId) {
+    return {
+        lastUpdatedAt: new Date(),
+        lastUpdatedBy: (await autoValueContext(userId)).extendAutoValueContext.username,
+        lastUpdatedByID: userId
+    };
+};
+
+const validationError = function(error) {
+    if (error instanceof Meteor.Error) return error;
+    return new Meteor.Error('invalid', error.reason || error.message);
+};
+
+const requireItemEditor = async function(userId, projectId, kind, op, itemId) {
+    await requireProjectEditor(userId, projectId);
+    if (!await canEditItem(userId, projectId, kind, op, itemId)) {
+        throw new Meteor.Error('not-authorized', 'You cannot change this item.');
+    }
+};
+
+// The per-field compare-and-set loop shared by updateItem and
+// updateProjectFields. read(): the current values ({ field: value }) or null
+// (gone); write(pending): the number of documents updated (0: a `from` no
+// longer holds, or the item is gone).
+const compareAndSet = async function(changes, read, write) {
+    let pending = Object.keys(changes).filter(field => !sameValue(changes[field].from, changes[field].to));
+    const conflicts = {};
+    let applied = [];
+    for (let attempt = 0; attempt < ATTEMPTS && pending.length; attempt++) {
+        if (await write(pending)) {
+            applied = pending;
+            pending = [];
+            break;
+        }
+        const current = await read();
+        if (!current) return { notFound: true };
+        pending = pending.filter(function(field) {
+            const value = current[field];
+            if (sameValue(value, changes[field].from)) return true;
+            if (!sameValue(value, changes[field].to)) {
+                conflicts[field] = { from: changes[field].from, to: changes[field].to, current: value === undefined ? null : value };
+            }
+            return false;
+        });
+    }
+    if (pending.length) {
+        throw new Meteor.Error('busy', 'The item is being changed by others: try again.');
+    }
+    return { applied: applied, conflicts: conflicts };
+};
+
+// The $set / $unset of some fields (prefix: where they are)
+const fieldsModifier = function(prefix, changes, fields) {
+    const modifier = {};
+    fields.forEach(function(field) {
+        const to = changes[field].to;
+        if (isEmpty(to)) {
+            modifier.$unset = modifier.$unset || {};
+            modifier.$unset[prefix + field] = '';
+        } else {
+            modifier.$set = modifier.$set || {};
+            modifier.$set[prefix + field] = to;
+        }
+    });
+    return modifier;
+};
+
+const pick = (changes, fields) => Object.fromEntries(fields.map(f => [f, { from: changes[f].from === undefined ? null : changes[f].from, to: changes[f].to === undefined ? null : changes[f].to }]));
+
+const result = async function(projectId, kind, itemId, outcome, extra) {
+    const conflicts = outcome.conflicts || {};
+    for (const field of Object.keys(conflicts)) {
+        Object.assign(conflicts[field], await lastWriter(projectId, kind, itemId, field, conflicts[field].current));
+    }
+    return Object.assign({
+        status: Object.keys(conflicts).length ? 'conflict' : 'ok',
+        applied: outcome.applied || [],
+        conflicts: conflicts
+    }, extra);
+};
+
+// ---------------------------------------------------------------- updateItem
+export const updateItem = async function(userId, projectId, kind, itemId, changes) {
+    const definition = kindDefinition(kind);
+    check(projectId, String);
+    check(itemId, String);
+    checkChanges(changes, definition.fields.filter(field => field !== definition.id));
+    await requireItemEditor(userId, projectId, kind, 'update', itemId);
+    const { prefix, arrayFilters } = itemPath(definition, itemId);
+    const outcome = await compareAndSet(changes, async function() {
+        const found = await findItem(projectId, kind, itemId);
+        return found && found.item;
+    }, async function(fields) {
+        const itemConditions = {};
+        fields.forEach(field => conditions(field, changes[field].from, itemConditions));
+        try {
+            return await updateProjectAsync(userId, Object.assign({ '_id': projectId }, itemSelector(definition, itemId, itemConditions)),
+                fieldsModifier(prefix, changes, fields), { arrayFilters: arrayFilters });
+        } catch (error) {
+            throw validationError(error);
+        }
+    });
+    if (outcome.notFound) return { status: 'not-found' };
+    let version = null;
+    if (outcome.applied.length) {
+        const found = await findItem(projectId, kind, itemId);
+        const fields = pick(changes, outcome.applied);
+        await itemChanged({
+            op: 'update', kind: kind, projectId: projectId, itemId: itemId,
+            parentId: found ? found.parentId : null, item: found ? found.item : null,
+            fields: fields, userId: userId, writeOptions: await autoValueContext(userId)
+        });
+        version = await saveProjectChange({
+            projectId: projectId, userId: userId,
+            entry: { op: 'update', kind: kind, itemId: itemId, parentId: found ? found.parentId : null, fields: fields }
+        });
+    }
+    return result(projectId, kind, itemId, outcome, { version: version && version.number });
+};
+
+// ---------------------------------------------------------------- addItem
+export const addItem = async function(userId, projectId, kind, item, options = {}) {
+    const definition = kindDefinition(kind);
+    check(projectId, String);
+    check(item, Match.Where(isPlainObject));
+    check(options, Match.ObjectIncluding({ parentId: Match.Optional(String), at: Match.Optional(Match.Integer) }));
+    if (definition.parent && !options.parentId) {
+        throw new Meteor.Error('invalid-parent', 'A ' + kind + ' item needs its parent (' + definition.parent + ').');
+    }
+    if (!definition.parent && options.parentId) {
+        throw new Meteor.Error('invalid-parent', 'A ' + kind + ' item has no parent.');
+    }
+    await requireItemEditor(userId, projectId, kind, 'add', null);
+    const parentSelector = definition.parent ? { [definition.chain[0] + '.' + definition.parentId]: options.parentId } : {};
+    item = Object.assign({}, item, { [definition.id]: Random.id() });
+    // Its number: the counter, incremented atomically (two adds at the same
+    // moment get two numbers)
+    if (definition.counter) {
+        const counted = await Projects.rawCollection().findOneAndUpdate(Object.assign({ '_id': projectId }, parentSelector), {
+            $inc: { [definition.counter]: 1 }
+        }, { returnDocument: 'after', projection: { [definition.counter]: 1 } });
+        const doc = counted && counted.lastErrorObject ? counted.value : counted;
+        if (!doc) return { status: 'not-found' };
+        item[definition.numberField] = doc[definition.counter];
+    }
+    item = await prepareItem(kind, item, { projectId: projectId, parentId: options.parentId || null, userId: userId });
+    const target = definition.parent ? definition.chain[0] + '.$.' + definition.path : definition.path;
+    const value = options.at === undefined ? item : { $each: [item], $position: Math.max(0, options.at) };
+    let updated;
+    try {
+        updated = await updateProjectAsync(userId, Object.assign({ '_id': projectId }, parentSelector), { $push: { [target]: value } });
+    } catch (error) {
+        throw validationError(error);
+    }
+    if (!updated) return { status: 'not-found' };
+    const itemId = item[definition.id];
+    await itemChanged({
+        op: 'add', kind: kind, projectId: projectId, itemId: itemId, parentId: options.parentId || null,
+        item: item, userId: userId, writeOptions: await autoValueContext(userId)
+    });
+    const version = await saveProjectChange({
+        projectId: projectId, userId: userId,
+        entry: { op: 'add', kind: kind, itemId: itemId, parentId: options.parentId || null, item: item }
+    });
+    return { status: 'ok', itemId: itemId, number: definition.numberField ? item[definition.numberField] : undefined, version: version.number };
+};
+
+// ---------------------------------------------------------------- removeItem
+export const removeItem = async function(userId, projectId, kind, itemId) {
+    const definition = kindDefinition(kind);
+    check(projectId, String);
+    check(itemId, String);
+    await requireItemEditor(userId, projectId, kind, 'remove', itemId);
+    const found = await findItem(projectId, kind, itemId);
+    if (!found) return { status: 'not-found' };
+    // A $pull needs no validation, and collection2 would run the items'
+    // autoValues on its condition (a schema whose id is an autoValue, such
+    // as OMD's processes, would then pull nothing): it is written on the raw
+    // collection, with the lastUpdated fields set here
+    const target = definition.parent ? definition.chain[0] + '.$[].' + definition.path : definition.path;
+    const written = await Projects.rawCollection().updateOne({
+        '_id': projectId,
+        [definition.chain.join('.') + '.' + definition.id]: itemId
+    }, {
+        $pull: { [target]: { [definition.id]: itemId } },
+        $set: await lastUpdatedFields(userId)
+    });
+    if (!written.modifiedCount) return { status: 'not-found' };
+    await itemChanged({
+        op: 'remove', kind: kind, projectId: projectId, itemId: itemId, parentId: found.parentId,
+        item: found.item, userId: userId, writeOptions: await autoValueContext(userId)
+    });
+    const version = await saveProjectChange({
+        projectId: projectId, userId: userId,
+        entry: { op: 'remove', kind: kind, itemId: itemId, parentId: found.parentId, item: found.item }
+    });
+    return { status: 'ok', version: version.number };
+};
+
+// ---------------------------------------------------------------- moveItem
+// Moves an item to another place in its array, or (nested items) into another
+// parent, at `at` (default: the end), changing `fields` with it (the same
+// per-field check; e.g. OMD's processId and processTitle). One update: the
+// item never exists twice, nor nowhere.
+export const moveItem = async function(userId, projectId, kind, itemId, options = {}) {
+    const definition = kindDefinition(kind);
+    check(projectId, String);
+    check(itemId, String);
+    check(options, Match.ObjectIncluding({ parentId: Match.Optional(String), at: Match.Optional(Match.Integer), fields: Match.Optional(Object) }));
+    const changes = options.fields || {};
+    if (Object.keys(changes).length) {
+        checkChanges(changes, definition.fields.filter(field => field !== definition.id));
+    }
+    if (!definition.parent && options.parentId) {
+        throw new Meteor.Error('invalid-parent', 'A ' + kind + ' item has no parent.');
+    }
+    await requireItemEditor(userId, projectId, kind, 'move', itemId);
+    const changed = Object.keys(changes).filter(field => !sameValue(changes[field].from, changes[field].to));
+    // The new values, validated against the item's schema
+    const set = {};
+    changed.forEach(function(field) {
+        if (isEmpty(changes[field].to)) {
+            throw new Meteor.Error('invalid-field', 'A move cannot empty ' + field + '.');
+        }
+        set[field] = changes[field].to;
+    });
+    if (changed.length) {
+        try {
+            definition.schema.validate({ $set: set }, { modifier: true });
+        } catch (error) {
+            throw validationError(error);
+        }
+    }
+    const found = await findItem(projectId, kind, itemId);
+    if (!found) return { status: 'not-found' };
+    const parentId = definition.parent ? (options.parentId || found.parentId) : null;
+    const username = (await autoValueContext(userId)).extendAutoValueContext.username;
+    const id = definition.id;
+    const literal = value => ({ $literal: value });
+    // The list without the item, with the item at `at`
+    const insert = function(rest, item) {
+        if (options.at === undefined) return { $concatArrays: [rest, [item]] };
+        if (options.at <= 0) return { $concatArrays: [[item], rest] };
+        return { $concatArrays: [{ $slice: [rest, options.at] }, [item], { $slice: [rest, options.at, 1000000] }] };
+    };
+    const setFields = Object.fromEntries(Object.keys(set).map(k => [k, literal(set[k])]));
+    const without = input => ({ $filter: { input: { $ifNull: [input, []] }, as: 'x', cond: { $ne: ['$$x.' + id, literal(itemId)] } } });
+    let pipeline;
+    if (!definition.parent) {
+        const path = '$' + definition.path;
+        pipeline = [{ $set: { [definition.path]: { $let: {
+            vars: { item: { $mergeObjects: [{ $arrayElemAt: [{ $filter: { input: path, as: 'x', cond: { $eq: ['$$x.' + id, literal(itemId)] } } }, 0] }, setFields] } },
+            in: insert(without(path), '$$item')
+        } } } }];
+    } else {
+        const [top, sub] = definition.chain;
+        const all = { $reduce: { input: '$' + top, initialValue: [], in: { $concatArrays: ['$$value', { $ifNull: ['$$this.' + sub, []] }] } } };
+        pipeline = [{ $set: { [top]: { $let: {
+            vars: { item: { $mergeObjects: [{ $arrayElemAt: [{ $filter: { input: all, as: 'x', cond: { $eq: ['$$x.' + id, literal(itemId)] } } }, 0] }, setFields] } },
+            in: { $map: { input: '$' + top, as: 'p', in: { $cond: [
+                { $eq: ['$$p.' + definition.parentId, literal(parentId)] },
+                { $mergeObjects: ['$$p', { [sub]: insert(without('$$p.' + sub), '$$item') }] },
+                { $cond: [
+                    { $in: [literal(itemId), { $ifNull: ['$$p.' + sub + '.' + id, []] }] },
+                    { $mergeObjects: ['$$p', { [sub]: without('$$p.' + sub) }] },
+                    '$$p'
+                ] }
+            ] } } }
+        } } } }];
+    }
+    pipeline.push({ $set: { lastUpdatedAt: '$$NOW', lastUpdatedBy: literal(username), lastUpdatedByID: literal(userId) } });
+    const itemConditions = {};
+    changed.forEach(field => conditions(field, changes[field].from, itemConditions));
+    const selector = Object.assign({ '_id': projectId }, itemSelector(definition, itemId, itemConditions));
+    if (definition.parent) {
+        selector[definition.chain[0] + '.' + definition.parentId] = parentId;
+    }
+    const written = await Projects.rawCollection().updateOne(selector, pipeline);
+    if (!written.matchedCount) {
+        const now = await findItem(projectId, kind, itemId);
+        if (!now) return { status: 'not-found' };
+        if (definition.parent) {
+            const parentThere = await Projects.findOneAsync({ '_id': projectId, [definition.chain[0] + '.' + definition.parentId]: parentId }, { fields: { _id: 1 } });
+            if (!parentThere) return { status: 'not-found' };
+        }
+        const conflicts = {};
+        changed.forEach(function(field) {
+            if (!sameValue(now.item[field], changes[field].from)) {
+                conflicts[field] = { from: changes[field].from, to: changes[field].to, current: now.item[field] === undefined ? null : now.item[field] };
+            }
+        });
+        return result(projectId, kind, itemId, { applied: [], conflicts: conflicts }, { moved: false });
+    }
+    const after = await findItem(projectId, kind, itemId);
+    const fields = pick(changes, changed);
+    const move = { from: { parentId: found.parentId, index: found.index }, to: { parentId: after ? after.parentId : parentId, index: after ? after.index : null } };
+    await itemChanged({
+        op: 'move', kind: kind, projectId: projectId, itemId: itemId, parentId: move.to.parentId,
+        item: after ? after.item : null, fields: fields, from: move.from, to: move.to,
+        userId: userId, writeOptions: await autoValueContext(userId)
+    });
+    const version = await saveProjectChange({
+        projectId: projectId, userId: userId,
+        entry: { op: 'move', kind: kind, itemId: itemId, parentId: move.to.parentId, from: move.from, to: move.to, fields: fields }
+    });
+    return { status: 'ok', moved: true, applied: changed, conflicts: {}, version: version.number };
+};
+
+// ---------------------------------------------------------------- updateProjectFields
+// The project's own fields (title, description, release, license and the
+// product's editableProjectFields), with the same per-field check.
+// options.fields (server only, for a product's own method): the fields this
+// call may change instead, e.g. the template's notes (tplEditNotes).
+export const updateProjectFields = async function(userId, projectId, changes, options = {}) {
+    check(projectId, String);
+    checkChanges(changes, options.fields || editableProjectFields);
+    await requireProjectEditor(userId, projectId);
+    const outcome = await compareAndSet(changes, async function() {
+        return Projects.findOneAsync({ '_id': projectId }, { fields: Object.fromEntries(Object.keys(changes).map(f => [f, 1])) });
+    }, async function(fields) {
+        const selector = { '_id': projectId };
+        fields.forEach(field => conditions(field, changes[field].from, selector));
+        try {
+            return await updateProjectAsync(userId, selector, fieldsModifier('', changes, fields));
+        } catch (error) {
+            throw validationError(error);
+        }
+    });
+    if (outcome.notFound) return { status: 'not-found' };
+    let version = null;
+    if (outcome.applied.length) {
+        version = await saveProjectChange({
+            projectId: projectId, userId: userId,
+            entry: { op: 'update', kind: 'project', itemId: null, fields: pick(changes, outcome.applied) }
+        });
+    }
+    return result(projectId, 'project', null, outcome, { version: version && version.number });
+};

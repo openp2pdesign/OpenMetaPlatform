@@ -5,3 +5,5 @@ export { autoValueContext, updateProjectAsync } from './auto_value_context.js';
 export { canEditProject, canReadProject, requireLoggedIn, requireProjectEditor, requireProjectReader, requireProjectOwnerOrAdmin } from './permissions.js';
 export { publishProjectDocuments } from './project_publications.js';
 export { autocompleteCursor, publishProjectAutocomplete } from './autocomplete.js';
+export { addItem, updateItem, removeItem, moveItem, updateProjectFields, findItem } from './items.js';
+export { recordVersion, projectVersions, COALESCE_MS } from './versions.js';

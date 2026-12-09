@@ -7,7 +7,7 @@ export { i18n } from 'meteor/universe:i18n';
 
 // The version of this API (major.minor). A product says which one it was
 // written for in its product.json ("platform"); lib/product.js checks it.
-export const platformVersion = '0.3';
+export const platformVersion = '0.4';
 
 // Client and server
 // The product's declaration: each entry file ends with
@@ -17,6 +17,8 @@ export { Projects, ProjectSchema } from '/lib/collections/projects.js';
 export { Settings } from '/lib/collections/settings.js';
 export { Discussions } from '/lib/collections/discussions.js';
 export { autoValueUsername } from '/lib/collections/auto_values.js';
+// The version history (0.4: its own collection, no longer project.versions)
+export { ProjectVersions } from '/lib/collections/project_versions.js';
 
 // Server only (undefined on the client)
 const server = Meteor.isServer ? require('/server/lib/platform_api.js') : {};
@@ -34,6 +36,20 @@ export const requireProjectReader = server.requireProjectReader;
 export const publishProjectDocuments = server.publishProjectDocuments;
 export const requireProjectOwnerOrAdmin = server.requireProjectOwnerOrAdmin;
 export const autocompleteCursor = server.autocompleteCursor;
+// Item operations (0.4): one item of a declared item array (defineProduct's
+// items), or the project's own fields, with a per-field check; each returns
+// { status: 'ok' | 'conflict' | 'not-found', ... } (server/lib/items.js).
+// Also methods of the same names (server/item_methods.js).
+export const addItem = server.addItem;
+export const updateItem = server.updateItem;
+export const removeItem = server.removeItem;
+export const moveItem = server.moveItem;
+export const updateProjectFields = server.updateProjectFields;
+export const findItem = server.findItem;
+// Versions: recordVersion(userId, projectId, entry), projectVersions(projectId)
+export const recordVersion = server.recordVersion;
+export const projectVersions = server.projectVersions;
+export const COALESCE_MS = server.COALESCE_MS;
 // An autocomplete search among the documents of the projects the user can read
 export const publishProjectAutocomplete = server.publishProjectAutocomplete;
 

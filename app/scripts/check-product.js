@@ -134,7 +134,7 @@ if (hasPackage !== hasLock) bad('package.json and package-lock.json go together 
 else ok(hasPackage ? 'package.json with its package-lock.json' : 'no npm dependencies of its own');
 
 // ---------------------------------------------------------------- loading the declarations
-section('Declarations (the platform\'s startup checks: lib/define_product.js, lib/tokens.js, lib/brand_mark.js)');
+section('Declarations (the platform\'s startup checks: lib/define_product.js, lib/tokens.js, lib/brand_mark.js; items)');
 
 // An inert stand-in for anything the product imports from Meteor or npm, and
 // for Meteor's globals: any property, call or `new` gives another stand-in
@@ -364,6 +364,20 @@ const loadDeclarations = async function() {
             else bad('logo ' + url + ' is not in the product\'s public/');
         }
     }
+    // Item arrays (platform 0.4): defineProduct has checked their shape and
+    // their top-level fields against projectFields; a nested one is checked
+    // against the project schema only when the app starts (lib/items.js)
+    if (both && both.items) {
+        const kinds = Object.keys(both.items).map(k => k + (both.items[k].parent ? ' (in ' + both.items[k].parent + ')' : ''));
+        ok('items: ' + (kinds.length ? kinds.join(', ') : 'none'));
+        const nested = Object.keys(both.items).filter(k => both.items[k].parent);
+        if (nested.length) note('nested items (' + nested.join(', ') + '): their path in the parent\'s schema is checked when the app starts');
+    } else if (both) {
+        ok('no items: the item operations change only the project\'s own fields');
+    }
+    // Server hooks of the item operations
+    const hooks = ['canEditItem', 'prepareItem', 'itemChanged'].filter(k => definitions.server && definitions.server[k]);
+    if (hooks.length && !(both && both.items)) warn('server.js declares ' + hooks.join(', ') + ' but both.js declares no items');
     // Texts: tab titles and settings labels are i18n keys with an English text
     // (the client checks it at startup, client/product.js)
     const platformEn = {};

@@ -78,3 +78,9 @@ export const presenceMarkers = client.presenceMarkers;
 // opens, never overwrites what the user types, updates the other fields
 // live, saves { field: { from, to } } and shows conflicts with a choice
 export const formSession = client.formSession;
+// Redraws from reactive data (0.4, client/lib/redraw.js): redrawFrom(template,
+// { data, draw, keep, restore }) draws in the template's autorun (it stops
+// with the page), only when data() changes, keeping zoom, pan and selection;
+// zoomKeeper(d3, { listen, target, zoom }) gives keep and restore for d3-zoom
+export const redrawFrom = client.redrawFrom;
+export const zoomKeeper = client.zoomKeeper;

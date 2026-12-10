@@ -28,6 +28,11 @@ const activity = (proc, title) => ({
 });
 const flow = (title, a, b) => ({ title, description: 'fd', resource: 'r', type: 'financial resources', weight: 2, firstNode: a, secondNode: b });
 const wait = ms => new Promise(r => setTimeout(r, ms));
+const until = async (fn, ms = 8000, step = 200) => {
+  const t0 = Date.now();
+  while (Date.now() - t0 < ms) { const v = await fn(); if (v) return v; await wait(step); }
+  return null;
+};
 
 (async () => {
   const b = await chromium.launch({ channel: 'chrome' });
@@ -290,6 +295,183 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
         { move: rm.status, update: ru.status, stillInFirstProcess: inP0, inSecond: !!moved, title: moved && moved.title, copyProcess: copy && copy.processId });
       const gone = await callIn(A, 'moveItem', pid, 'activities', 'no-such-item', { parentId: p0.id });
       check('move of an item that is gone: not-found', gone.status === 'not-found', gone);
+    }
+
+    // 10. nested fields: paths into an object field of an item ('time.start', 'subject.description')
+    {
+      const elementCopy = id => db.collection('activityelements').findOne({ _id: id });
+      const x = await item(xId);
+      const startTo = new Date('2026-02-01T09:00:00Z'), endTo = new Date('2026-02-03T17:00:00Z');
+      const v0 = (await versionsOf(pid)).length;
+      const [ra, rb] = await Promise.all([
+        callIn(A, 'updateItem', pid, 'activities', xId, { 'time.start': { from: x.time.start, to: startTo } }),
+        callIn(B, 'updateItem', pid, 'activities', xId, { 'time.end': { from: x.time.end, to: endTo } })]);
+      const x2 = await item(xId), copy = await db.collection('activities').findOne({ _id: xId });
+      const vs = (await versionsOf(pid)).slice(v0);
+      check('nested fields, two parts of one object at once (time.start, time.end): both kept, a version each with its path, the copy agrees',
+        ra.status === 'ok' && rb.status === 'ok' && +x2.time.start === +startTo && +x2.time.end === +endTo &&
+        +copy.activityData.time.start === +startTo && +copy.activityData.time.end === +endTo &&
+        vs.map(v => Object.keys(v.fields).join()).sort().join('|') === 'time/end|time/start',
+        { results: [ra.status, rb.status], stored: x2.time, versions: vs.map(v => ({ by: v.updatedAtBy, fields: Object.keys(v.fields) })) },
+        { wholeActivity: 'one save replaced the whole activity: the other one\'s date lost' });
+      const [sa, sb] = await Promise.all([
+        callIn(A, 'updateItem', pid, 'activities', xId, { 'subject.description': { from: x.subject.description, to: 'subject by A' } }),
+        callIn(B, 'updateItem', pid, 'activities', xId, { 'object.description': { from: x.object.description, to: 'object by B' } })]);
+      const x3 = await item(xId);
+      const [es, eo] = [await elementCopy(x.subject.id), await elementCopy(x.object.id)];
+      check('nested fields, two elements at once (subject.description, object.description): both kept, ids kept, the element copies agree',
+        sa.status === 'ok' && sb.status === 'ok' && x3.subject.description === 'subject by A' && x3.object.description === 'object by B' &&
+        x3.subject.id === x.subject.id && x3.object.id === x.object.id && x3.subject.title === 'subject' &&
+        es.activityElementData.description === 'subject by A' && eo.activityElementData.description === 'object by B',
+        { stored: [x3.subject.description, x3.object.description], copies: [es.activityElementData.description, eo.activityElementData.description] });
+      const res = await Promise.all([
+        callIn(A, 'updateItem', pid, 'activities', xId, { 'subject.description': { from: 'subject by A', to: 'subject A2' } }),
+        callIn(B, 'updateItem', pid, 'activities', xId, { 'subject.description': { from: 'subject by A', to: 'subject B2' } })]);
+      const stored = (await item(xId)).subject.description;
+      const loser = res.find(r => r.status === 'conflict'), winner = res.find(r => r.status === 'ok');
+      const c = loser && loser.conflicts['subject.description'];
+      check('nested field, the same one at once: one saved, the other a conflict (under its path) with both values and who saved',
+        !!winner && !!c && c.current === stored && c.to !== stored && [nameA, nameB].includes(c.by) && (await elementCopy(x.subject.id)).activityElementData.description === stored,
+        { statuses: res.map(r => r.status), stored, conflict: c });
+      const stale = await callIn(B, 'updateItem', pid, 'activities', xId, { 'time.start': { from: x.time.start, to: new Date('2027-01-01T00:00:00Z') } });
+      check('nested field from a stale form: a conflict naming who wrote the current value', stale.status === 'conflict' &&
+        +new Date(stale.conflicts['time.start'].current) === +startTo && stale.conflicts['time.start'].by === nameA && +(await item(xId)).time.start === +startTo,
+        stale.conflicts && stale.conflicts['time.start']);
+      const refused = {};
+      for (const [label, changes] of [
+        ['subject.id', { 'subject.id': { from: x.subject.id, to: 'x' } }], ['subject.title', { 'subject.title': { from: 'subject', to: 'x' } }],
+        ['subject (whole)', { subject: { from: x3.subject, to: { title: 'subject', description: 'x', id: x.subject.id } } }],
+        ['processId', { processId: { from: p0.id, to: p1.id } }], ['number', { number: { from: x.number, to: 99 } }],
+        ['time with time.start', { time: { from: x2.time, to: x2.time }, 'time.start': { from: startTo, to: endTo } }],
+        ['four names', { 'time.start.a.b': { from: null, to: 1 } }], ['an operator', { 'time.$': { from: null, to: 1 } }],
+        ['an unknown field', { 'nofield.x': { from: null, to: 1 } }]]) {
+        const r = await callIn(A, 'updateItem', pid, 'activities', xId, changes);
+        refused[label] = r && (r.error || r.status);
+      }
+      check('nested fields: element ids and titles, whole elements, the process, the number and malformed paths are refused',
+        Object.values(refused).every(e => e === 'invalid-field'), refused);
+    }
+
+    // 11. contradictions: between two activity elements; the level is the server's
+    {
+      const contradictions = async () => (await project(pid)).contradictions || [];
+      const contradiction = async id => (await contradictions()).find(c => c.id === id);
+      const copyOfC = id => db.collection('contradictions').findOne({ _id: id });
+      const x = await item(xId), z = await item(zId);
+      const [ca, cb] = await Promise.all([
+        callIn(A, 'addItem', pid, 'contradictions', { title: 'C1', description: 'cd1', firstNode: x.subject.id, secondNode: x.object.id, level: 'primary' }),
+        callIn(B, 'addItem', pid, 'contradictions', { title: 'C2', description: 'cd2', firstNode: x.object.id, secondNode: z.object.id })]);
+      const [c1, c2] = [await contradiction(ca.itemId), await contradiction(cb.itemId)];
+      const [k1, k2] = [await copyOfC(ca.itemId), await copyOfC(cb.itemId)];
+      check('contradictions, two adds at once: both added, the level computed by the server (the given one ignored), copies made',
+        ca.status === 'ok' && cb.status === 'ok' && c1 && c2 && c1.level === 'secondary' && c2.level === 'tertiary' && k1 && k2 && k1.contradictionData.level === 'secondary',
+        { levels: [c1 && c1.level, c2 && c2.level], copies: [!!k1, !!k2] });
+      const foreign = await callIn(A, 'addItem', pid, 'contradictions', { title: 'C3', description: 'x', firstNode: 'no-such-element', secondNode: x.object.id });
+      check('contradiction between elements that are not in the project: refused', foreign && foreign.error === 'not-found', foreign);
+      const [ta, tb] = await Promise.all([
+        callIn(A, 'updateItem', pid, 'contradictions', ca.itemId, { title: { from: 'C1', to: 'C1 by A' } }),
+        callIn(B, 'updateItem', pid, 'contradictions', ca.itemId, { description: { from: 'cd1', to: 'cd1 by B' } })]);
+      const c1b = await contradiction(ca.itemId), k1b = await copyOfC(ca.itemId);
+      check('contradiction, different fields at once: both kept, the copy agrees', ta.status === 'ok' && tb.status === 'ok' &&
+        c1b.title === 'C1 by A' && c1b.description === 'cd1 by B' && k1b.contradictionData.title === 'C1 by A' && k1b.contradictionData.description === 'cd1 by B',
+        { stored: { title: c1b.title, description: c1b.description }, copy: { title: k1b.contradictionData.title, description: k1b.contradictionData.description } });
+      const same = await Promise.all([
+        callIn(A, 'updateItem', pid, 'contradictions', ca.itemId, { title: { from: 'C1 by A', to: 'A wins?' } }),
+        callIn(B, 'updateItem', pid, 'contradictions', ca.itemId, { title: { from: 'C1 by A', to: 'B wins?' } })]);
+      const storedTitle = (await contradiction(ca.itemId)).title, sl = same.find(r => r.status === 'conflict');
+      check('contradiction, the same field at once: one saved, one conflict with both values', same.filter(r => r.status === 'ok').length === 1 && !!sl &&
+        sl.conflicts.title.current === storedTitle && [nameA, nameB].includes(sl.conflicts.title.by), { statuses: same.map(r => r.status), stored: storedTitle });
+      const lv = await callIn(A, 'updateItem', pid, 'contradictions', ca.itemId, { level: { from: 'secondary', to: 'primary' } });
+      check('contradiction: its level can\'t be written', lv && lv.error === 'invalid-field' && (await contradiction(ca.itemId)).level === 'secondary', lv);
+      // one element changed: the level follows, in the same version
+      const v0 = (await versionsOf(pid)).length;
+      const nb = await callIn(A, 'updateItem', pid, 'contradictions', ca.itemId, { secondNode: { from: x.object.id, to: x.subject.id } });
+      const c1c = await contradiction(ca.itemId), vs = (await versionsOf(pid)).slice(v0);
+      check('contradiction, an element changed: the level recomputed (primary), in the same version as the element', nb.status === 'ok' && c1c.level === 'primary' &&
+        (await copyOfC(ca.itemId)).contradictionData.level === 'primary' && vs.length === 1 && Object.keys(vs[0].fields).sort().join() === 'level,secondNode',
+        { level: c1c.level, versions: vs.map(v => Object.keys(v.fields)) });
+      // both elements changed at once by two users: the level is the one of the pair stored
+      const levelOf = async c => {
+        const els = await db.collection('activityelements').find({ _id: { $in: [c.firstNode, c.secondNode] } }).toArray();
+        const e1 = els.find(e => e._id === c.firstNode), e2 = els.find(e => e._id === c.secondNode);
+        if (c.firstNode === c.secondNode) return 'primary';
+        if (e1.activityId === e2.activityId) return 'secondary';
+        return e1.activityElementData.title === 'object' && e2.activityElementData.title === 'object' ? 'tertiary' : 'quaternary';
+      };
+      let wrong = 0; const seen = [];
+      const pairs = [[z.object.id, x.object.id], [x.subject.id, z.subject.id], [z.tools.id, z.rules.id], [x.object.id, z.object.id], [x.rules.id, x.rules.id]];
+      for (let i = 0; i < ROUNDS; i++) {
+        const now = await contradiction(cb.itemId);
+        const [f, s] = pairs[i % pairs.length];
+        const rr = await Promise.all([
+          callIn(A, 'updateItem', pid, 'contradictions', cb.itemId, { firstNode: { from: now.firstNode, to: f } }),
+          callIn(B, 'updateItem', pid, 'contradictions', cb.itemId, { secondNode: { from: now.secondNode, to: s } })]);
+        const after = await contradiction(cb.itemId), copy = await copyOfC(cb.itemId);
+        const expected = await levelOf(after);
+        if (after.level !== expected || copy.contradictionData.level !== expected || after.firstNode !== f || after.secondNode !== s) wrong++;
+        seen.push({ statuses: rr.map(r => r.status), conflicts: rr.map(r => Object.keys(r.conflicts || {}).join()), level: after.level, expected });
+      }
+      check('contradiction, its two elements changed at once by two users: both kept, the stored level is the stored pair\'s, the copy agrees',
+        wrong === 0, { rounds: ROUNDS, roundsWithAWrongLevel: wrong, rounds_: seen.slice(0, 5) });
+    }
+
+    // 12. moves through the activity modal: its process field (a select2) moves the activity (moveActivity, the
+    // modal's own call), its other fields are an update; the user starts from the process title the modal showed
+    {
+      const pAll = await procs();
+      const p2 = pAll[2];
+      const where = async id => (await procs()).findIndex(p => (p.activities || []).some(a => a.id === id));
+      const find = async id => { const i = await where(id); return i < 0 ? null : (await acts(i)).find(a => a.id === id); };
+      const m1 = (await callIn(A, 'addItem', pid, 'activities', activity(p0, 'M1'), { parentId: p0.id })).itemId;
+      // A moves M1 in the modal (process and title, one save) while B saves its description
+      await A.setViewportSize({ width: 1440, height: 1800 }); await B.setViewportSize({ width: 1440, height: 1800 });
+      const show = async (p, processId) => {
+        await p.evaluate(d => Modal.show('OmdActivity', function() { return d; }), { project: pid, process: processId, activity: m1, mode: 'edit' });
+        await p.waitForSelector('.modal.show .modal-content'); await p.waitForTimeout(800);
+        await p.click('.modal.show .nav-tabs a[href="#activity-edit-tab"]'); await p.waitForTimeout(600);
+      };
+      const hide = async p => { await p.evaluate(() => Modal.hide()); await p.waitForSelector('.modal-backdrop', { state: 'detached' }).catch(() => {}); await p.waitForTimeout(400); };
+      await show(A, p0.id);
+      await show(B, p0.id);   // B's modal opens before A's move
+      const v0 = (await versionsOf(pid)).length;
+      await A.evaluate(t => jQuery('.modal.show [data-field="processTitle"]').val(t).trigger('change'), p1.title);
+      await A.fill('.modal.show [data-field="title"]', 'M1 moved by A');
+      await Promise.all([A.click('.modal.show #save-activity-button'),
+        callIn(B, 'updateItem', pid, 'activities', m1, { description: { from: 'd M1', to: 'M1 described by B' } })]);
+      await A.waitForSelector('.modal-backdrop', { state: 'detached', timeout: 8000 }).catch(() => {});
+      await wait(800);
+      const moved = await find(m1), copy = await db.collection('activities').findOne({ _id: m1 });
+      const els = await db.collection('activityelements').find({ activityId: m1 }).toArray();
+      const vs = (await versionsOf(pid)).slice(v0);
+      check('modal: A\'s new process and title (one save) while B saves the description: moved once, all three kept, the copies follow',
+        (await where(m1)) === 1 && moved.processTitle === p1.title && moved.processId === p1.id && moved.title === 'M1 moved by A' && moved.description === 'M1 described by B' &&
+        copy.processId === p1.id && copy.activityData.processTitle === p1.title && copy.activityData.title === 'M1 moved by A' && els.length === 7 && els.every(e => e.processId === p1.id) &&
+        vs.filter(v => v.op === 'move').length === 1,
+        { process: await where(m1), title: moved && moved.title, description: moved && moved.description, versions: vs.map(v => v.op + ':' + Object.keys(v.fields || {}).join('+')) });
+      // B's form follows A's move (B is not editing the process), then B moves it again: from what B's form shows
+      const followed = await until(async () => (await B.$eval('.modal.show [data-field="processTitle"]', e => e.value).catch(() => null)) === p1.title);
+      // a stale modal: B's form still shows the first process (its "from") and B picks the third
+      const staleMove = await callIn(B, 'moveActivity', pid, m1, { from: p0.title, to: p2.title });
+      check('modal: a move from a stale process (B\'s form opened before A\'s move): a conflict naming A, not moved; B\'s open form had followed the move',
+        staleMove.status === 'conflict' && staleMove.conflicts.processTitle && staleMove.conflicts.processTitle.current === p1.title &&
+        staleMove.conflicts.processTitle.by === nameA && (await where(m1)) === 1 && !!followed,
+        { result: staleMove.status, conflict: staleMove.conflicts && staleMove.conflicts.processTitle, formFollowed: !!followed });
+      await hide(A); await hide(B);
+      // the two users move it at once to two processes, each from what their form shows
+      const both = await Promise.all([callIn(A, 'moveActivity', pid, m1, { from: p1.title, to: p0.title }),
+                                      callIn(B, 'moveActivity', pid, m1, { from: p1.title, to: p2.title })]);
+      const at = await where(m1), placed = await find(m1);
+      const ok = both.find(r => r.status === 'ok'), lost = both.find(r => r.status === 'conflict');
+      const inCopies = (await db.collection('activities').findOne({ _id: m1 })).processId;
+      check('modal: two moves of one activity at once: one moved it, the other a conflict; it is in one process only, the copy agrees',
+        !!ok && !!lost && at >= 0 && (await procs()).filter(p => (p.activities || []).some(a => a.id === m1)).length === 1 &&
+        placed.processId === pAll[at].id && inCopies === pAll[at].id,
+        { statuses: both.map(r => r.status), process: at });
+      const vBefore = (await versionsOf(pid)).length;
+      const stay = await callIn(A, 'moveActivity', pid, m1, { from: placed.processTitle, to: placed.processTitle });
+      const nowhere = await callIn(A, 'moveActivity', pid, m1, { from: placed.processTitle, to: 'No such process' });
+      check('modal: the same process is no move (no version); an unknown process is not-found', stay.status === 'ok' && stay.moved === false &&
+        (await versionsOf(pid)).length === vBefore && nowhere.status === 'not-found', { stay, nowhere });
     }
   }
 

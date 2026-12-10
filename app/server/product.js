@@ -44,5 +44,7 @@ export const prepareChanges = product.prepareChanges || async function(kind, ite
     return changes;
 };
 // After each item write, in the same operation (before its version): the
-// product keeps its own copy collections in step
+// product keeps its own copy collections in step. It may return
+// { fields: { field: { from, to } } }: fields of the item it derived and
+// wrote itself (OMD: a contradiction's level), recorded in the same version
 export const itemChanged = product.itemChanged || async function(change) {};

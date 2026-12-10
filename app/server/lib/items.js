@@ -11,7 +11,8 @@
 //
 // Each one: checks the user (an editor of the project, then the product's
 // canEditItem), writes only that item with one MongoDB update, runs the
-// product's itemChanged hook (its copy collections), then records ONE version
+// product's itemChanged hook (its copy collections; it may return the fields
+// it derived and wrote itself: withDerived), then records ONE version
 // built from the operation (server/lib/versions.js) and the edit statistics
 // (saveProjectChange). It returns, rather than throws, what a user must be
 // told about:
@@ -268,6 +269,23 @@ const fieldsModifier = function(prefix, changes, fields) {
 export const versionKey = field => field.replace(/\./g, '/');
 const pick = (changes, fields, keyOf = versionKey) => Object.fromEntries(fields.map(f => [keyOf(f), { from: isEmpty(changes[f].from) ? null : changes[f].from, to: isEmpty(changes[f].to) ? null : changes[f].to }]));
 
+// The fields the product's itemChanged hook derived and wrote itself (it
+// returns { fields: { field: { from, to } } }, e.g. OMD's contradiction level
+// settled from the elements stored), added to the operation's version: a
+// field the operation already records keeps its `from` and takes the new
+// `to`.
+const withDerived = function(fields, returned) {
+    if (!returned || !isPlainObject(returned.fields)) return fields;
+    Object.keys(returned.fields).forEach(function(field) {
+        const change = returned.fields[field];
+        if (!isPlainObject(change) || !('to' in change) || !FIELD_PATH.test(field)) return;
+        const key = versionKey(field);
+        const from = fields[key] ? fields[key].from : (isEmpty(change.from) ? null : change.from);
+        fields[key] = { from: from, to: isEmpty(change.to) ? null : change.to };
+    });
+    return fields;
+};
+
 const result = async function(projectId, kind, itemId, outcome, extra) {
     const conflicts = outcome.conflicts || {};
     for (const field of Object.keys(conflicts)) {
@@ -309,12 +327,11 @@ export const updateItem = async function(userId, projectId, kind, itemId, change
     let version = null;
     if (outcome.applied.length) {
         const found = await findItem(projectId, kind, itemId);
-        const fields = pick(changes, outcome.applied);
-        await itemChanged({
+        const fields = withDerived(pick(changes, outcome.applied), await itemChanged({
             op: 'update', kind: kind, projectId: projectId, itemId: itemId,
             parentId: found ? found.parentId : null, item: found ? found.item : null,
             fields: pick(changes, outcome.applied, field => field), userId: userId, writeOptions: await autoValueContext(userId)
-        });
+        }));
         version = await saveProjectChange({
             projectId: projectId, userId: userId,
             entry: { op: 'update', kind: kind, itemId: itemId, parentId: found ? found.parentId : null, fields: fields }
@@ -497,13 +514,12 @@ export const moveItem = async function(userId, projectId, kind, itemId, options 
         return result(projectId, kind, itemId, { applied: [], conflicts: conflicts }, { moved: false });
     }
     const after = await findItem(projectId, kind, itemId);
-    const fields = pick(changes, changed);
     const move = { from: { parentId: found.parentId, index: found.index }, to: { parentId: after ? after.parentId : parentId, index: after ? after.index : null } };
-    await itemChanged({
+    const fields = withDerived(pick(changes, changed), await itemChanged({
         op: 'move', kind: kind, projectId: projectId, itemId: itemId, parentId: move.to.parentId,
-        item: after ? after.item : null, fields: fields, from: move.from, to: move.to,
+        item: after ? after.item : null, fields: pick(changes, changed), from: move.from, to: move.to,
         userId: userId, writeOptions: await autoValueContext(userId)
-    });
+    }));
     const version = await saveProjectChange({
         projectId: projectId, userId: userId,
         entry: { op: 'move', kind: kind, itemId: itemId, parentId: move.to.parentId, from: move.from, to: move.to, fields: fields }

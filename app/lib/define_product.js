@@ -182,7 +182,7 @@ export const checkItems = function(items, projectFields) {
 // an add is written), prepareChanges(kind, itemId, changes, context) ->
 // changes (before an update is written), itemChanged(change) (after each item write, in the same
 // operation, before the version: to keep the product's copy collections in
-// step).
+// step; it may return { fields } it derived, recorded in the version).
 const checkFunction = name => value => isFunction(value) || fail(name, 'must be an async function');
 
 // Every key a product can declare: in which entry file, and its check

@@ -263,7 +263,7 @@ Done on its `realtime-core` branch: `"platform": "0.4"`, `items` (`processes`, `
 1. **Methods → item operations.** `addActivity` → `addItem('activities', item, { parentId })` (the number comes from the counter: drop the `afterVersion` that `$set`s `activitiesCount`); `editActivity` → `updateItem` with only the changed fields and their `from`; `editActivityNewProcess` → `moveItem` with `fields: { processId, processTitle }`; `editActivityLocation` → `updateItem` of `location`; `deleteActivity` → `removeItem` plus the flows and contradictions that reference the activity (today one method and one version: either a `cascade` option in `removeItem` that pulls the referencing items in the same operation and records them in one version, or several operations); flows and contradictions: `addItem`/`updateItem`/`removeItem` (the contradiction's `level` is computed by `contradictionLevel`: in `prepareItem`, and again when `firstNode`/`secondNode` change).
 2. **The copy collections stay**, written only by `itemChanged`; `contradictionLevel` and `discussionTarget` keep reading them. Documents written before `fix/data-bugs` may still differ from the project.
 3. **Modals → form rules**: copy on open (not module globals), no reactive `value=`, `{ from, to }` for changed fields only, conflict message, "B is editing" outlines: `formSession` (section 13.2) does all of it once the modals' inputs carry `data-field` and save through `updateItem`.
-4. **Timeline**: done in stage B (section 13.5): `redrawFrom` (no leak), only the drawn fields, the zoom kept. The map view (`viz_locations.js`) still has a `Tracker.autorun`.
+4. **Timeline**: done in stage B (section 13.5): `redrawFrom` (no leak), only the drawn fields, the zoom kept. The map view (`viz_locations.js`): done in stage C (section 14.3).
 5. Its test scripts: `methods-trace.js` traces will change with the methods (one op version instead of a diff); `delete-activity.js` and `versions.js` move to the item operations.
 
 ### OpenActivitySystems (being ported; all its data in the project document)
@@ -316,9 +316,9 @@ The comparison the choice was made on:
 
 `redrawFrom` and `zoomKeeper` (`app/client/lib/redraw.js`, contract section 4): the view draws in the template's own autorun (it stops with the page), only when the data it draws changes (`EJSON.equals`), and what the user did to the view (zoom, pan, selection) is kept across redraws.
 
-OpenMetaDesign's timeline (`ui/projects/viz_visualization`, its `realtime-core` branch) was redrawn by a `Tracker.autorun` that never stopped: each visit of a project page (client-side routing) added one more, each of them redrawing on every change of the project; and every redraw applied the initial transform, so a remote edit reset the user's zoom and pan (the audit's finding). It now draws through `redrawFrom`: its data are the project's `processes`, `flows`, `contradictions`, `separators` and the activity elements the contradictions join (before, it read the whole project, so a version, a `lastUpdatedAt` or any field redrew it), and `zoomKeeper` keeps the zoom. Not changed (seen, reported only): the map view (`viz_locations.js`) has the same `Tracker.autorun` pattern; the timeline adds a `resize` listener (which only logs) at every visit; the timeline sets its initial transform on `#sectionsSVG` while the zoom listens on the `svg`, so the first gesture starts from the identity, not from the margin (as before).
+OpenMetaDesign's timeline (`ui/projects/viz_visualization`, its `realtime-core` branch) was redrawn by a `Tracker.autorun` that never stopped: each visit of a project page (client-side routing) added one more, each of them redrawing on every change of the project; and every redraw applied the initial transform, so a remote edit reset the user's zoom and pan (the audit's finding). It now draws through `redrawFrom`: its data are the project's `processes`, `flows`, `contradictions`, `separators` and the activity elements the contradictions join (before, it read the whole project, so a version, a `lastUpdatedAt` or any field redrew it), and `zoomKeeper` keeps the zoom. Not changed in stage B (seen, reported only; the first two fixed in stage C, section 14.3): the map view (`viz_locations.js`) has the same `Tracker.autorun` pattern; the timeline adds a `resize` listener (which only logs) at every visit; the timeline sets its initial transform on `#sectionsSVG` while the zoom listens on the `svg`, so the first gesture starts from the identity, not from the margin (as before).
 
-The activity methods, modals and the rest of OpenMetaDesign are not ported to the item operations yet (section 12): after the author's review.
+The activity methods, modals and the rest of OpenMetaDesign are not ported to the item operations yet (section 12): after the author's review. (Done in stage C: section 14.)
 
 ### 13.6 Tests and screenshots
 
@@ -353,3 +353,53 @@ Differences from 0.3, all intended:
 - Template's `chat.json`: the same, and dates (the reference was recorded a day earlier).
 
 Found and fixed by the suite: the dock subscribed to the last 100 messages of each room, so the room's own chat window (which shows every message of its room it has) showed 100 instead of its page of 50 and kept "Load more"; it now uses simple-chat's limit. `chat-trace.js` looks in the modal's own chat window, not in the dock's column of the same modal (variant A).
+
+## 14. Stage C: OpenMetaDesign on the item operations and the form helper (branch `realtime-core`, 10 December 2026)
+
+### 14.1 What changed
+
+Platform (additive within 0.4):
+- `updateItem` takes paths into an object field of the item: `time.start`, `subject.description`, `location.street` (up to three names, no `$` nor index; a field and a path inside it can't be changed together). Two parts of one object never conflict. Versions record a path with `/` (`time/start`); a conflict comes back under the path as sent.
+- `prepareChanges(kind, itemId, changes, { projectId, userId, item })`, a server hook: it sees an update before it is written, may refuse a field, check values, add fields.
+- `itemChanged` may return `{ fields }`: fields of the item it derived and wrote itself, added to the operation's version.
+- `formSession`: select2 selects followed (changes, focus; markers on the visible box), widgets (`dateTimeWidget(picker, element)` for the date pickers, in `api.js`), number inputs read as numbers, a custom `save`.
+
+OpenMetaDesign (its `realtime-core` branch):
+- Its methods keep their names and arguments and go through `addItem`, `updateItem`, `removeItem`, `moveItem`. Those that take a whole item save only the fields that differ, from the stored values. `deleteActivity` is one removal per item (the activity, then each flow and contradiction that joins it: one version each; on 0.3 one version). The methods return the operation's result instead of nothing.
+- The activity edit and location tabs, the flow and contradiction edit tabs use `formSession`. The activity's process is a move (`moveActivity`, from the process title the form showed); the location tab geocodes first (`editActivityLocationFields`). The flow and contradiction edit tabs now show the stored elements (before: always the first option, which a save wrote back).
+- Hooks: `prepareItem` (element ids, process, a flow's activities and a contradiction's elements checked, the level computed), `prepareChanges` (an activity's process, number, element ids and titles and a contradiction's level are not writable; new flow activities and contradiction elements must be in the project), `itemChanged` (the copy collections).
+
+### 14.2 A contradiction's level, two users at once
+
+Found by the new cases of `tests/realtime-items.js`: `prepareChanges` computed the level from the new element and the other element as stored before the write. When A changed the first element and B the second at the same moment, each stored the level of a pair that never existed: 9 rounds of 10 ended with a wrong level. Now `prepareChanges` only checks the elements; `itemChanged` settles the level from the contradiction as stored after the write (a conditional write, read again if the contradiction changed meanwhile), writes it to the copy, and returns it, so that it is in the same version as the element (10 rounds of 10 right).
+
+### 14.3 The map view and the timeline's resize listener
+
+The map's markers were drawn by a `Tracker.autorun` that never stopped and never cleared them: each change of an activity added every marker again (on the old code, three markers for one activity after one title change), every visited project page's map went on adding them, and each visit added a tab handler that was never removed. They now draw through `redrawFrom` (only when places, numbers or titles change): each draw replaces the markers; the view is fitted to them the first time and kept when someone else's edit arrives; the tab handler and the map go with the page.
+
+The timeline's `resize` listener (added at every visit, it only logged the size) is one listener per page, removed with it, and the container's size is part of what `redrawFrom` watches: a resize redraws the timeline once, its zoom kept (before, a resize redrew nothing). OpenMetaDesign's `tests/app/timeline-redraw.js` checks both.
+
+Seen, not changed: the timeline's data are the whole `processes`, so a change of an activity's place redraws it too (once).
+
+### 14.4 The settings check
+
+"admin receives a secret field" failed on every run whose database had no secret stored (OpenMetaDesign's `GoogleMapsAPIkey` is set by hand on the Admin page; a fresh database has none) and passed on every run that had one (the runs `fix-omd2` and `move-new`). The code was right; the test expected a field that didn't exist. `tests/settings.js` now stores the missing secret fields for its checks and removes them at the end.
+
+### 14.5 The modals' screenshots: the border pixels
+
+`modal-shots.js` photographs `.modal-content`. The chat column (variant A) is beside it in `.modal-dialog`, not in the picture, and there is no new wrapper. But the dialog is a flex row that stretches `.modal-content` to the column's minimum height (24rem): a shorter modal is 384 px tall. Bootstrap's `.modal-content` has a translucent border (`--bs-border-color-translucent`) over `background-clip: padding-box`. Its border pixels therefore show the dimmed page behind the modal, and that page differs with the data and the layout (the differing pixels repeated every 54 px, the height of the page's table rows). Two runs of the same code differed in those pixels too, wherever the page behind differed. `modal-shots.js` now hides the page behind the modal (the backdrop stays) while it photographs `.modal-content`. Then two runs of the same code are identical except the delete tab, which shows the item's id. The old code (platform 0a62c72, OpenMetaDesign 3d484e7) and the new one differ only where the port meant them to: the flow and contradiction edit tabs show the stored second element. A run on a database with other flows draws the flow's view tab differently: its line's thickness is scaled by the weights of every flow the client has, other projects' included (seen, not changed). Images: `tests/traces/screenshots/modal-pixels/`.
+
+### 14.6 Whole suite, and comparison with platform 0.3 (10 December 2026)
+
+A new 0.3 database was seeded through the 0.3 app (platform `master`, OpenMetaDesign `master`): `tester1` first, two more users, a project with two activities and five versions in the document. Two fresh copies: one for `tests/checkpoint.sh master03` on 0.3 (0.3's own scripts), one for `tests/checkpoint.sh stagec --against master03` on this branch with OpenMetaDesign `realtime-core`. The template: `tests/checkpoint.sh stagec` on a new database (`tester1` registered first).
+
+- OpenMetaDesign, 0.4: every check passes (`settings` too). Two checks first failed on 0.3's expectations: `delete-activity.js` (three versions instead of one) and `activity-elements.js` (the methods' results). Both tests were updated, and both pass when run again alone.
+- OpenMetaDesign, 0.3: `settings` fails (no secret stored: 14.4), `discussion-attach.js` fails (its MongoDB port derived from the app's, fixed on this branch). All else passes.
+- Template: every check passes; `chat.json` differs from stage B's run (`stageb-chat`) only in the dates of the trace's messages (relative to the day).
+
+Differences from 0.3 (OpenMetaDesign), all intended:
+- `methods.json`: the methods return the operation's result instead of nothing; the project has no `versions` (stage A). `versionsCount`, `editstats` and the stats' count are 16 instead of 15 (deleting an activity with a flow is two removals). On 0.3 the versions of an activity's new title and of its move held only `lastUpdatedAt`; 0.4 records the changed fields.
+- `page.json`: the templates `ChatDock` and `PresenceList`. `brand.json`: the `chat_*`, `form_*` and `presence_*` texts (en, es).
+- `routes.json`: more text on `/admin` (the users table: the 0.4 suite registers more users before `routes.js` runs) and on the project page (the dock, "Here now").
+- `chat.json`: as in stage B (13.7): the dock marks the messages it shows as viewed by B, simple-chat records B's join, and the trace's last messages shift by one.
+- `modal-shots.json`: new (no reference on 0.3).

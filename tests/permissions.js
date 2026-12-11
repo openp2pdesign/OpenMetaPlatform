@@ -65,13 +65,19 @@ const activity = (proc, title) => ({
   async function actor(label, p, rules, invites) {
     const f = await fixture(); const { pid, p0, p1, a1, a2, f1, c1 } = f;
     const me = await p.evaluate(() => Meteor.userId()); const res = {};
-    const versionsBefore = (await project(pid)).versions.length;
+    const versionsBefore = (await project(pid)).versionsCount;
     const run = async (method, want, ...args) => {
       const r = await callIn(p, method, ...args); const v = verdict(r);
       res[method + (res[method] ? ' #2' : '')] = `${v} ${show(r)} -> ${expect(label, method, v, want)}`;
     };
     await run('editProjectField', rules.edit, pid, 'title', 'Edited by ' + label);
+    // Platform 0.4: the per-field operations (the project's own fields; the declared items)
+    await run('updateProjectFields', rules.edit, pid, { release: { from: '0.1', to: '0.2' } });
     if (omd) {
+    await run('updateItem', rules.edit, pid, 'flows', f1.id, { description: { from: f1.description, to: 'fd by ' + label } });
+    await run('addItem', rules.edit, pid, 'flows', { title: 'F item by ' + label, description: 'fd', resource: 'r', type: 'financial resources', weight: 1, firstNode: a1.id, secondNode: a2.id });
+    await run('moveItem', rules.edit, pid, 'activities', a1.id, { parentId: p0.id, at: 0 });
+    await run('removeItem', rules.edit, pid, 'contradictions', 'no-such-contradiction');
     await run('addActivity', rules.edit, pid, p0.id, activity(p0, 'by ' + label));
     await run('editActivity', rules.edit, pid, p0.id, a1.id, { ...a1, title: 'A1 by ' + label });
     await run('editActivityNewProcess', rules.edit, pid, p0.id, p1.id, a2.id, { ...a2, processId: p1.id, processTitle: p1.title });
@@ -90,7 +96,7 @@ const activity = (proc, title) => ({
     await run('deleteActivity', rules.edit, pid, p0.id, a1.id);
     }
     const after = await project(pid);
-    res['(project versions: ' + versionsBefore + ' -> ' + (after ? after.versions.length : 'deleted') + ')'] = '';
+    res['(project versions: ' + versionsBefore + ' -> ' + (after ? after.versionsCount : 'deleted') + ')'] = '';
     await run('deleteProject', rules.delete, pid);
     const left = await project(pid);
     if (!left) res['(project deleted)'] = expect(label, 'project gone', 'gone', rules.delete === 'ALLOWED' ? 'gone' : 'there');

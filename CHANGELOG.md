@@ -2,11 +2,36 @@
 
 The platform's changes that matter to products, newest first. The **contract version** is `platformVersion` in `app/imports/platform/api.js`; a product names the one it is written for in `product.json` (`"platform"`), and the platform refuses any other. A new minor version (0.2 → 0.3) breaks existing products; changes within a version add things and break nothing.
 
-How to move a product from one version to the next: the [product contract](docs/platform/PRODUCT-CONTRACT.md), sections 11 and 12.
+How to move a product from one version to the next: the [product contract](docs/platform/PRODUCT-CONTRACT.md), sections 11 to 13.
 
 The platform has no release of its own yet. The tags `v1.0` to `v1.6.1` in this repo's history are OpenMetaDesign's, from before the platform was cut out of it.
 
-## Unreleased (contract 0.3)
+## Unreleased (contract 0.4)
+
+Branch `realtime-core` (December 2026): editing by several people at once (docs/platform/REALTIME.md). Breaks 0.3 products: `product.json` must say `"platform": "0.4"`.
+
+Breaking:
+- The version history moved out of the project document into its own collection, `ProjectVersions` (one document per version: `projectId`, `number`, and either `diff`, for `editProject` changes, or an operation entry). `project.versions` no longer exists; `versionsCount` stays. Publication `projectVersions(projectId)`, for the project's readers; the Versions and JSON tabs read it. A startup migration moves existing versions out (development databases are migrated at their first start on 0.4 and can't go back to 0.3 without a backup).
+
+Added:
+- Item operations, on the server (`api.js`) and as methods: `addItem`, `updateItem`, `removeItem`, `moveItem`, `updateProjectFields`, with a **per-field check**: each changed field carries the value the user started from, and is written only if the stored value still equals it (one atomic update); otherwise `{ status: 'conflict' }` with both values and who saved; a deleted item gives `{ status: 'not-found' }` and no version. One version per operation, built from the operation (contract, section 3).
+- `defineProduct`: `items` (the product's item arrays: `path`, `parent`, `id`, `counter`, `numberField`, `label`), checked at startup and by `bin/check-product`; server hooks `canEditItem`, `prepareItem`, `itemChanged` (the product's copy collections kept in step within the operation).
+- Repeated updates of one field by one user within 60 s merge into one version (`COALESCE_MS`); the edit statistics still count each save.
+- `tests/realtime-items.js`: two-session checks of all this (results next to the 0.3 audit's).
+- Stage B (REALTIME.md section 13), additive: presence (`ProjectPresence`, publication `projectPresence`, method `presenceBeat`; client `setEditing`, `editorsOf`, `whoIsHere`, `userColor`, `presenceMarkers`; "Here now" under Participants; "X is editing this now" markers); the form helper `formSession`; the redraw helpers `redrawFrom` and `zoomKeeper`; the chat dock on project pages (rooms `<projectId>-project` and the open modal's, unread counts, a column of the open modal, a drawer on small screens); `items` kinds may have a `name`. Tests `presence.js`, `chat-dock.js`, `redraw.js`, run by `checkpoint.sh` with `realtime-items.js`.
+
+- Stage C (REALTIME.md section 14), additive: `updateItem` takes paths into an object field of the item (`time.start`, `subject.description`), recorded in versions with `/`; server hook `prepareChanges` (sees an update before it is written: refuse a field, check values, add fields); `itemChanged` may return `{ fields }` it derived and wrote (added to the operation's version); `formSession` follows select2 selects and widgets (`widgets`, and `dateTimeWidget` for the date pickers, in `api.js`), reads number inputs as numbers and takes a custom `save`; presence markers outline a select2's box. `tests/realtime-items.js` also covers contradictions, nested fields and moves through OpenMetaDesign's activity modal; `tests/settings.js` stores a secret field for its checks when the database has none (it failed on fresh databases).
+
+- Follow-up (REALTIME.md section 14.7), additive: `removeItem(userId, projectId, kind, itemId, { with: [{ kind, itemId }] })` on the server removes the item's dependents in the same update (a cascade: OpenMetaDesign's flows and contradictions of a deleted activity), with `canEditItem` and `itemChanged` for each, and records **one** version, its `cascade` listing the dependents as they were removed (shown in the Versions tab); the result's `removed` lists them. The `removeItem` method takes no options; removing one item is unchanged. `tests/realtime-items.js` checks it.
+
+Changed (behaviour):
+- The platform's field editor saves with `updateProjectFields` (per-field check) and closes only when the save succeeded; a conflict stays open with both values.
+- The element id `project` is reserved: `<projectId>-project` is the whole project's chat room ("Whole project").
+- The Modal helper clears `Session 'discussionToShow'` when the last modal closes.
+- Fixed: the JSON tab was empty since the versions moved out (minimongo refused the cursor's `{ _id: 0 }`).
+- The chat with a modal open is a column of the modal (the author's choice, variant A); variant B (the page's dock above the backdrop, the modal's focus trap off) and the `?chat=A|B` switch were removed.
+
+## Unreleased within 0.3 (before realtime-core)
 
 Branch `student-protocol`. Nothing changes for an existing product.
 

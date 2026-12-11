@@ -1,0 +1,8 @@
+<template name="PresenceList">
+    <p class="omp-presence-list" aria-live="polite">
+        <span class="text-body-secondary small">{{_ "presence_here_now"}}</span>
+        {{#each user in users}}
+        <span class="badge omp-presence-user" style="background-color: {{user.color}}" data-user-id="{{user.userId}}">@{{user.username}}{{#if user.me}} ({{_ "presence_you"}}){{/if}}</span>
+        {{/each}}
+    </p>
+</template>

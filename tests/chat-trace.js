@@ -38,9 +38,10 @@ async function openChat(p, pid) {
   await p.evaluate(() => { const el = document.querySelector('.activity-button[data-activity-mode="edit"]'); el.dispatchEvent(new MouseEvent('click', { bubbles: true })); });
   await p.waitForSelector('#activity-modal.show'); await p.click('#discuss-tab-li a'); await p.waitForSelector('#simple-chat-message', { state: 'visible' }); await p.waitForTimeout(3000);
 }
-const shown = p => p.$$eval(M + ' .direct-chat-text', e => e.length);
-const texts = p => p.$$eval(M + ' .direct-chat-text', e => e.map(x => x.innerText.trim()));
-const send = async (p, text) => { await p.click('#simple-chat-message'); await p.keyboard.type(text, { delay: 10 }); await p.keyboard.press('Enter'); await p.waitForTimeout(2500); };
+// The modal's own chat window (.modal-content): the chat dock is a column of the same modal
+const shown = p => p.$$eval(M + ' .modal-content .direct-chat-text', e => e.length);
+const texts = p => p.$$eval(M + ' .modal-content .direct-chat-text', e => e.map(x => x.innerText.trim()));
+const send = async (p, text) => { await p.click(M + ' .modal-content #simple-chat-message'); await p.keyboard.type(text, { delay: 10 }); await p.keyboard.press('Enter'); await p.waitForTimeout(2500); };
 (async () => {
   const b = await chromium.launch({ channel: 'chrome' });
   const c = await MongoClient.connect(mongoUrl); const db = c.db();
@@ -79,10 +80,10 @@ const send = async (p, text) => { await p.click('#simple-chat-message'); await p
   const B = await login(b, userB);
   await openChat(B, pid);
   log.B_shown = await shown(B);
-  log.B_loadMore = !!(await B.$('#simple-chat-load-more'));
-  if (log.B_loadMore) { await B.click('#simple-chat-load-more'); await B.waitForTimeout(3000); }
+  log.B_loadMore = !!(await B.$(M + ' .modal-content #simple-chat-load-more'));
+  if (log.B_loadMore) { await B.click(M + ' .modal-content #simple-chat-load-more'); await B.waitForTimeout(3000); }
   log.B_shown_after_loadMore = await shown(B);
-  log.B_loadMore_after = !!(await B.$('#simple-chat-load-more'));
+  log.B_loadMore_after = !!(await B.$(M + ' .modal-content #simple-chat-load-more'));
   log.B_first_text = (await texts(B))[0];
   log.B_dates = await B.$$eval(M + ' .direct-chat-timestamp', e => e.slice(0, 5).map(x => x.innerText.trim()));
   // Both send through the input

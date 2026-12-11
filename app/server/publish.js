@@ -3,6 +3,7 @@ import { Settings } from '../lib/collections/settings.js';
 import { Discussions } from '../lib/collections/discussions.js';
 import { ProjectStats } from '../lib/collections/projectstats.js';
 import { InvitedUsersToProjects } from '../lib/collections/invited_users_to_projects.js';
+import { ProjectVersions } from '../lib/collections/project_versions.js';
 import { autocompleteSearch, publishProjectAutocomplete } from './lib/autocomplete.js';
 import { publishProjectDocuments, publishProjectMembers } from './lib/project_publications.js';
 import { settingsFields } from '../lib/product.js';
@@ -102,6 +103,14 @@ Meteor.publish('discussions', function() {
 // Publish the stats of the projects the user can read
 Meteor.publish('projectstats', function() {
     return publishProjectDocuments(this, projectId => [ProjectStats.find({ 'projectId': projectId })]);
+});
+
+// The version history of one project (platform 0.4: no longer in the project
+// document), for its Versions and JSON tabs: its readers only, and only while
+// they can read it
+Meteor.publish('projectVersions', function(projectId) {
+    check(projectId, String);
+    return publishProjectDocuments(this, id => id === projectId ? [ProjectVersions.find({ 'projectId': id })] : []);
 });
 
 // Publish projects for autocomplete forms (among the ones the user can read)

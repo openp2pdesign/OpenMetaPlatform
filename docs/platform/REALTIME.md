@@ -2,6 +2,8 @@
 
 Branch `realtime-audit`, 8 December 2026, platform 0.3 (`f67c3ec`), OpenMetaDesign `69724cf`, OpenMetaTemplate `85c6501`. No code was changed: this is an audit and a proposal. The audit script is `tests/realtime-audit.js`.
 
+**Update, branch `realtime-core` (9 December 2026, platform 0.4):** the decisions of section 9 were taken (section 10) and the safety net is built (section 11); what OpenMetaDesign and OpenActivitySystems must change is in section 12. Sections 1 to 8 are the audit of 0.3, kept as it was: the "before".
+
 Every product is meant to be edited by several people at once, on the same project, with the platform's chat. This document says what really happens today when they do it, measured with two logged-in browser sessions, and proposes a collaboration model.
 
 ## 1. In short
@@ -186,3 +188,229 @@ export default defineProduct({
 4. Coalescing window (60 s proposed), and whether coalescing applies across fields of one item.
 5. Presence: a collection (works with several containers, recommended) or server memory (simpler, one container only).
 6. Co-typing of long texts (CRDT): later, or not at all.
+
+## 10. Decisions (the author, 9 December 2026)
+
+1. **No hard locks.** Several users may edit the same item, even the same modal, at the same time.
+2. **Presence is a visible warning only**: each user has a colour; the field a user is editing (focused, or changed and not saved) gets an outline in that colour and a label "X is editing this now"; the markers go when the user leaves the field, closes the modal, or their heartbeat expires. Presence data (user, project, item id, field, heartbeat) in a collection with expiry, visible only to the project's readers.
+3. **The chat is always available**, also with a modal open: a right-hand dock titled with where the chat is ("Whole project", "Activity: <title>", "Field: <name>"), tabs "Whole project" and "This item" with unread counts, reusing the platform's rooms; it follows what is open but never switches while the user is typing (it offers the switch). Two variants for a modal, for the author to choose: (A) the chat as a column inside the modal, (B) the dock above the backdrop with the modal's focus trap relaxed (A chosen on 9 December 2026: section 13.4). Mobile: a chat button opening the dock as a drawer.
+4. **Safety net: per-field check** (section 5.2, recommended option): each save sends, per field, the value it started from and the new one; applied only if the server value still equals the start; different items or fields never conflict; the same field returns a conflict that the UI shows with both values and a choice; a deleted item returns not-found. Forms copy their values when they open, are never overwritten while the user types, and fields the user is not editing update live from others.
+5. **Item operations** `addItem`, `updateItem`, `removeItem`, `moveItem` in the platform API, with permission checks, atomic, one version built from the operation. Products declare their item arrays as `items` in `defineProduct`.
+6. **Versions out of the project document now** (0.4, breaking; no production data). Repeated edits of the same field by one user within 60 s merge into one history entry (one constant, same field only).
+7. **OpenMetaDesign keeps its copy collections** (`Activities`, `ActivityElements`, `Flows`, `Contradictions`), kept in step inside the same operation by a hook.
+8. **Co-typing of long texts (Yjs): later, not now.**
+9. No UI or behaviour change except what this needs; new UI (outlines and labels, conflict message, "who is here", chat dock) minimal, plain Bootstrap 5, approved by the author with screenshots before it ships.
+
+## 11. What was built (platform 0.4, branch `realtime-core`)
+
+### Spike: collection2 4.2.2 and array filters
+
+Ran on a fresh database (Meteor 3.6.2's `mongod`, one-node replica set), OpenMetaDesign's schema attached, `Projects.updateAsync` from `meteor shell` with the username and user id in `extendAutoValueContext`:
+
+| Update | Result |
+|---|---|
+| `$set: { 'processes.$[p].activities.$[a].title': ... }`, `arrayFilters: [{ 'p.id' }, { 'a.id' }]` | **works**: validated (a number, a title over 100 characters, an unknown field are refused, naming `processes.$[p].activities.$[a].title`), autoValues applied |
+| the same with the compare-and-set in the array filter (`{ 'a.id': id, 'a.title': from }`), `from` stale | **nothing written, but the update reports 1 document**: a stale `from` can't be told from success |
+| the compare-and-set in the selector: `processes: { $elemMatch: { activities: { $elemMatch: { id, description: from } } } }` | **works**: 0 documents when `from` is stale |
+| `$push` into `processes.$[p].activities` (also with `$each`) | **refused** by collection2: `processes.$.0 is not allowed by the schema` |
+| `$push` into `processes.$.activities`, selector `'processes.id'` | works, the item validated |
+| `$pull` from `processes.$[].activities` | works |
+| `$pull` from `processes` (OMD's processes, whose `id` is an autoValue `Random.id()`) | **pulls nothing**: collection2 runs the autoValue on the `$pull` condition (found by `tests/realtime-items.js`) |
+
+The API shape follows (`app/server/lib/items.js`): updates `$set` through array filters, with the per-field condition in the selector (`$elemMatch`); adds `$push` with the positional `$` (one level of nesting at most); removals `$pull` on the raw collection (a pull needs no validation), with `lastUpdated*` set by hand; a move is one aggregation-pipeline update on the raw collection (no classic modifier can take an item out of one array and put it into another in one write), its changed values validated against the item's schema first. Writes on the raw collection are not seen by Meteor's write fence: with oplog tailing (`meteor run`, a replica set) clients see them at once; without it (the production compose file runs a standalone MongoDB, so Meteor polls) the version and `users[]` writes that follow through collection2 make Meteor poll again, so they are seen at the same moment as the rest of the operation.
+
+### Versions
+
+- `ProjectVersions` (`app/lib/collections/project_versions.js`): one document per version, `projectId`, `number`, `id`, `updatedAt`, `updatedAtBy`, `updatedAtByID`, `edits`, and either `diff` (an `editProject` change, as before) or an operation entry (`op`, `kind`, `itemId`, `parentId`, `fields: { f: { from, to } }`, `item`, `from`, `to`). Numbers come from an atomic `$inc` of the project's `versionsCount`; unique index `(projectId, number)`.
+- Coalescing (`COALESCE_MS` = 60 s, `app/server/lib/versions.js`): an update of one field by the same user, of the same item and field as the project's last version, within 60 s, changes that version's `to` instead of adding one. `EditStats` still counts every save. If another user's version is numbered in the few milliseconds between reading the last version and merging, the merge still holds only this user's change of this field (the history stays right; only the order is off by one).
+- Publication `projectVersions(projectId)` through `publishProjectDocuments` (readers only, following changes of access). The Versions tab subscribes when the page opens and shows the history as it was then (as before: it was a snapshot); the JSON tab shows the project with its versions under `versions`, as before.
+- Migration (`app/server/migrations/versions_collection.js`), at every start, idempotent: each project's `versions` array is copied into the collection (upsert by `projectId` + `number`), `versionsCount` set to the highest number, and the array removed only if it is unchanged. **Development databases** are migrated at their first start on 0.4; afterwards 0.3 can't read their history (and its schema requires `versions`): keep a backup if you need to go back. Ran on a 0.3-shaped project: 3 versions moved, the field removed, the count kept.
+
+### Item operations and the per-field check
+
+`app/server/lib/items.js`, exported by `api.js` and registered as methods of the same names (`app/server/item_methods.js`): see the contract, section 3. Each operation checks the editor and the product's `canEditItem`, writes with one update, runs the product's `itemChanged`, records one version and the statistics. Returns `{ status: 'ok' | 'conflict' | 'not-found' }`; a conflict carries `{ from, to, current, by, at }` per field (who saved the current value, from the versions, waiting up to half a second for a save at the same moment to record its version). Only the fields whose stored value still equals `from` are written: in one save, some fields may be applied and others come back as conflicts.
+
+Not atomic across collections: the project write, the product's copy writes and the version are separate writes (no transactions: production MongoDB is standalone). A failing `itemChanged` leaves the project changed without a version; the error reaches the caller.
+
+`updateProjectFields` is the same check for the project's own fields. The platform's field editor (`EditHtml`, title, description...) called `editProjectField` (last write wins) until stage B, which moved it to `updateProjectFields` with the form rules (section 13.2).
+
+### Results: the audit's cases, before (0.3) and now (0.4)
+
+`tests/realtime-items.js` (a check: `ALL PASS`), the same two sessions as the audit, through the item operations. Ran on OpenMetaDesign (port 3300) and the template (port 3400, project fields only), fresh databases.
+
+| # | Case | Before (0.3, section 4) | Now (0.4) |
+|---|---|---|---|
+| 1 | Different items of one array at once | activities: one edit lost in 8/10 and 9/10 rounds; the `Activities` copy disagreed | 0 lost in 10 rounds, activities and flows; the copy agrees |
+| 2 | Different fields of one item (at once, from a stale form) | the stale modal overwrote the other's title; flows lost A's title | both kept |
+| 2 | Same field at once | last arrival wins, nobody told | exactly one saved, the other a `conflict` with both values and who saved, every round |
+| 3 | Save into an item deleted meanwhile | "Activity successfully edited", an empty version | `not-found`, no version, gone from the copies too |
+| 3 | Delete while another item is edited | a ghost activity in 1/10 rounds | none in 10 rounds |
+| 4 | Two adds at once | both numbered 16, counter +1 | two numbers, counter +2, copies and elements made |
+| 7 | 20 quick saves of one field | 20 versions | 1 version (first `from`, last `to`, `edits` 20), 20 edits counted; another field, user, or a user in between: new versions; after 61 s: a new version |
+| V | Overlapping edits in the history | one version with both changes, or two identical ones | two versions, each with only its own change and author |
+| 8 | Offline replay | A's stale copy overwrote B's title | the queued save conflicts on B's field, its other field is saved |
+| — | Move to another process while the other edits | (no move operation) | moved once, the edit kept, the copies follow |
+| — | Permissions | | a user not invited and an anonymous user get `not-authorized` on every operation |
+
+The template's notes editor is ported (`tplEditNotes(projectId, { from, to })`, `updateProjectFields` with `fields: ['notes']`): the editor takes a copy when it opens, is not changed by others' saves, and shows a conflict with their text, who saved it, and two buttons ("Save mine instead", "Take theirs into the box"); its `tests/app/notes.js` checks it with two browsers.
+
+## 12. What OpenMetaDesign and OpenActivitySystems must change
+
+### OpenMetaDesign (next step, after review)
+
+Done on its `realtime-core` branch: `"platform": "0.4"`, `items` (`processes`, `activities` in processes with the counter `activitiesCount`, `flows`, `contradictions`), `prepareItem` (a new activity's elements get ids) and `itemChanged` (its copies in step, writing only the changed fields), its test scripts read `ProjectVersions`. Its UI and methods are untouched. Still to do:
+
+1. **Methods → item operations.** `addActivity` → `addItem('activities', item, { parentId })` (the number comes from the counter: drop the `afterVersion` that `$set`s `activitiesCount`); `editActivity` → `updateItem` with only the changed fields and their `from`; `editActivityNewProcess` → `moveItem` with `fields: { processId, processTitle }`; `editActivityLocation` → `updateItem` of `location`; `deleteActivity` → `removeItem` plus the flows and contradictions that reference the activity (today one method and one version: either a `cascade` option in `removeItem` that pulls the referencing items in the same operation and records them in one version, or several operations); flows and contradictions: `addItem`/`updateItem`/`removeItem` (the contradiction's `level` is computed by `contradictionLevel`: in `prepareItem`, and again when `firstNode`/`secondNode` change).
+2. **The copy collections stay**, written only by `itemChanged`; `contradictionLevel` and `discussionTarget` keep reading them. Documents written before `fix/data-bugs` may still differ from the project.
+3. **Modals → form rules**: copy on open (not module globals), no reactive `value=`, `{ from, to }` for changed fields only, conflict message, "B is editing" outlines: `formSession` (section 13.2) does all of it once the modals' inputs carry `data-field` and save through `updateItem`.
+4. **Timeline**: done in stage B (section 13.5): `redrawFrom` (no leak), only the drawn fields, the zoom kept. The map view (`viz_locations.js`): done in stage C (section 14.3).
+5. Its test scripts: `methods-trace.js` traces will change with the methods (one op version instead of a diff); `delete-activity.js` and `versions.js` move to the item operations.
+
+### OpenActivitySystems (being ported; all its data in the project document)
+
+1. Write it on the item operations from the start: declare every array as `items`, prefer flat arrays with a parent id field to arrays inside arrays (no array filters needed, `moveItem` within one array), never `$set` a whole array built from a copy.
+2. Use `updateProjectFields` (with `fields` for its own top-level fields, from its own methods) for single fields of the project.
+3. Forms follow the rules (copy, `{ from, to }`, conflicts); views redraw by keyed joins and keep zoom; the presence and the chat dock come from the platform (stage B).
+4. `"platform": "0.4"`; nothing in it may read `project.versions`.
+
+## 13. Stage B: presence, forms, the chat dock, redraws (branch `realtime-core`, 9 December 2026)
+
+Additive within 0.4: nothing changes for a product that uses none of it, except the chat dock, which every project page now has. The new UI is waiting for the author's approval (screenshots, section 13.6).
+
+### 13.1 Presence
+
+- `ProjectPresence` (`app/lib/collections/project_presence.js`, `app/server/presence.js`): one document per connection and project page, `{ projectId, userId, username, connectionId, editing: [{ itemId, field }], seenAt }`, written by the server only. The page subscribes to `projectPresence(projectId)` (readers only: a stranger receives nothing and is not recorded); the subscription records the user and removes them when it stops (page closed, connection closed: Meteor notices a closed browser at the DDP heartbeat, about 15 s). The method `presenceBeat(projectId, editing)` is the heartbeat (every 10 s, and at once when the fields being edited change); only an editor can say they are editing. A presence whose last heartbeat is older than 30 s is swept (every 5 s); a TTL index (120 s) catches what a stopped server left. A heartbeat that finds its presence swept (a laptop that slept) makes the page subscribe again.
+- Client (`app/client/lib/presence.js`): `trackPresence` (the project page), `setEditing`, `editorsOf`, `whoIsHere`, `userColor` (nine Bootstrap 600/700 shades, readable with white text; two users may share one: the label names them), `presenceMarkers`.
+- UI: "Here now:" under "Participants", one badge per user in their colour (the user marked "you"); on a field someone else is editing (focused, or changed and not saved), a 2px outline in their colour and a badge under it, "X is editing this now" (one per editor). The markers go when they leave the field unchanged, save, close the form, or their heartbeat expires.
+
+### 13.2 Forms
+
+`formSession` (`app/client/lib/form_session.js`, contract section 4): the rules of 5.5 and 10.4 as one helper. Inputs carry `data-field`; the helper copies the values when the form opens, never overwrites a field being edited (focused, or changed), updates the others live, shows a value saved meanwhile under the field with "Use theirs" / "Keep mine", saves only the changed fields with their `from`, shows a conflict with their value, who saved it and yours, "Save mine instead" / "Take theirs", and disables Save when the item is deleted. It reports the fields being edited to presence and draws the others' markers.
+
+The platform's field editor (`EditHtml`: title, description, release, licence and the product's fields) uses it: no more `value=` bound to the project, it saves with `updateProjectFields` (the per-field check) instead of `editProjectField` (last write wins), and it closes only when the save succeeded (before, it closed at once and reported errors afterwards). `editProjectField` stays, for compatibility.
+
+### 13.3 The chat dock
+
+How the rooms are named today (read in the code): a room is `<projectId>-<element>` (`server/lib/room_id.js`); the field editor uses `<projectId>-<field>`, OpenMetaDesign's activity, flow and contradiction modals `<projectId>-<item id>`, each modal setting `Session 'discussionToShow'` when it opens; `updateDiscussion` records a `Discussions` document at the first message, named by the product's `discussionTarget` or the capitalised field. There was no room for the whole project.
+
+The dock (`app/client/lib/chat_dock.js`, `app/client/templates/chat_dock/`) reuses all of it: the whole project's room is `<projectId>-project` (recorded as the discussion "Whole project"; `project` is reserved, and was already refused as an item kind), and "This item" is the room the open modal put in `discussionToShow`. The title bar says where the chat is: "Whole project", "Field: title", "Activity: <title>" (the item kind's new optional `name`, and its `label`). Unread counts are simple-chat's: the room's last 50 messages (simple-chat's page: a larger subscription would put more messages in the room's own window and break its "Load more") from others that the user hasn't viewed (`viewedBy`); the room shown is marked as viewed while the dock is visible. The dock follows the open modal; while the message box has text it does not switch: it says "Switch the chat to Field: description? [Switch] [Stay here]" and keeps the text. Below `lg`, a "Chat" button (with the total of unread messages) opens it as Bootstrap's offcanvas drawer. Its shape (full height under the navbar, a border on the inner side, `--omp-dock-width`) is the one a left navigation sidebar would have.
+
+The Modal helper (`client/lib/modal.js`) tells the dock when a modal opens and closes, and clears `discussionToShow` when the last modal closes (so that a modal without a room, such as the invitations, doesn't inherit the last one's).
+
+### 13.4 With a modal open: the chat as a column of the modal
+
+The author chose variant A on 9 December 2026 (the comparison is kept below). The dock is rendered into the open modal's `.modal-dialog`, as a column beside its content (below `lg`: under it); the page's dock says "The chat is in the open window". Variant B (the page's dock above the backdrop, the modal's focus trap off), the `?chat=A|B` switch and its `localStorage` key `omp.chatVariant` were removed (a stored key is ignored). `tests/chat-dock.js` checks that the form and the chat can both be typed in, that Tab stays inside the modal, and that `?chat=B` changes nothing.
+
+The comparison the choice was made on:
+
+| | A: the chat as a column inside the modal | B: the page's dock above the backdrop, focus trap off |
+|---|---|---|
+| What it looks like | the modal gets wider (its width + 340 px): content on the left, the chat on the right; the page's dock says "The chat is in the open window" | the modal stays as it was, shifted left of the dock; the dock stays where it always is, not dimmed |
+| Focus and keyboard | the modal's focus trap stays: Tab cycles through the form and the chat, Escape closes the modal (and the chat column with it); a screen reader stays inside the modal (`aria-modal`), which contains the chat | the trap is off (`focus: false`), so the user can click into either; Tab leaves the modal for the rest of the page too; Escape typed in the dock does nothing, typed in the modal closes it |
+| Accessibility | correct: everything the user can reach is inside the dialog | the dock is outside an `aria-modal` dialog: screen readers treat it as inert, and keyboard users can tab out of the dialog into the dimmed page. Fixing it means making the dock part of the dialog semantics, which is variant A |
+| What is typed | the dock is rendered again inside the modal: the text being typed moves with it (checked) | the same dock: nothing moves |
+| Small screens | the chat goes under the modal's content (60% of the height), the modal scrolls: long forms get longer | the "Chat" button stays above the backdrop and opens the drawer over the modal (the drawer covers the modal on a phone) |
+| Code | the modal's dialog becomes a flex row (`.omp-modal-with-chat`); Bootstrap's `.modal-dialog` ignores clicks (`pointer-events: none`), so the column sets `pointer-events: auto` | z-index above the modal, the modal narrower by the dock's width, one Modal option |
+
+### 13.5 Redraws, and OpenMetaDesign's timeline
+
+`redrawFrom` and `zoomKeeper` (`app/client/lib/redraw.js`, contract section 4): the view draws in the template's own autorun (it stops with the page), only when the data it draws changes (`EJSON.equals`), and what the user did to the view (zoom, pan, selection) is kept across redraws.
+
+OpenMetaDesign's timeline (`ui/projects/viz_visualization`, its `realtime-core` branch) was redrawn by a `Tracker.autorun` that never stopped: each visit of a project page (client-side routing) added one more, each of them redrawing on every change of the project; and every redraw applied the initial transform, so a remote edit reset the user's zoom and pan (the audit's finding). It now draws through `redrawFrom`: its data are the project's `processes`, `flows`, `contradictions`, `separators` and the activity elements the contradictions join (before, it read the whole project, so a version, a `lastUpdatedAt` or any field redrew it), and `zoomKeeper` keeps the zoom. Not changed in stage B (seen, reported only; the first two fixed in stage C, section 14.3): the map view (`viz_locations.js`) has the same `Tracker.autorun` pattern; the timeline adds a `resize` listener (which only logs) at every visit; the timeline sets its initial transform on `#sectionsSVG` while the zoom listens on the `svg`, so the first gesture starts from the identity, not from the margin (as before).
+
+The activity methods, modals and the rest of OpenMetaDesign are not ported to the item operations yet (section 12): after the author's review. (Done in stage C: section 14.)
+
+### 13.6 Tests and screenshots
+
+`tests/presence.js`, `tests/chat-dock.js`, `tests/redraw.js` (platform, any product) and OpenMetaDesign's `tests/app/timeline-redraw.js`, all in `tests/checkpoint.sh` (with `tests/realtime-items.js`). Screenshots in `tests/traces/screenshots/`: `presence-who.png`, `presence-marker.png`, `form-remote.png`, `form-conflict.png`, `dock-page.png`, `dock-unread.png`, `dock-offer.png`, `dock-modal.png`, `dock-mobile.png`, `dock-mobile-open.png`, `dock-mobile-modal.png` (until variant A was chosen: `dock-variant-a.png`, `dock-variant-b.png`, `dock-mobile-variant-a.png`, `dock-mobile-variant-b.png`), `timeline-zoom-before.png`, `timeline-zoom-after.png`.
+
+### 13.6a Presence markers: where they appear, and how to see them
+
+**Where.** A marker is drawn by the form, on its own fields: a form that uses `formSession` (or `presenceMarkers`) tells the others which of its fields the user is editing (focused, or changed and not saved), and outlines the fields that others are editing in the same item. Until stage C, the only such form was the platform's field editor (`EditHtml`: the pencil next to the project's title, release and description, and OpenMetaDesign's community and designers). OpenMetaDesign's activity, flow and contradiction modals did not use it: they reported nothing and drew nothing. **That is why two users editing the same activity saw no marker.** The "Here now" list (under Participants) did work there: it only needs the project page. Since stage C (section 14) those modals use `formSession` too.
+
+Also needed for a marker: both users have the same project page open; the one editing is an editor of the project (owner, invited, admin: a reader's editing is not reported); the other has **the same form open on the same item** (the marker is on the field of their copy of the form, not on the page).
+
+**How to see it** (two browsers, or one normal and one private window):
+
+1. Log in as two users of the same project, A and B (e.g. the owner and an invited user), and open the project page in both. Under Participants, "Here now:" shows both, each in their colour (the own badge says "you").
+2. Both open the same form: the pencil next to the project's title (or, since stage C, the same activity's edit tab, the same flow's or contradiction's edit tab, the same activity's location tab).
+3. B clicks into a field (or starts typing). In A's form that field gets a 2 px outline in B's colour, and under it a badge in the same colour, "B is editing this now". Two editors of one field: two badges; the outline in the first one's colour.
+4. The marker goes when B leaves the field unchanged, saves, or closes the form, and within about 30 s if B's browser is closed or asleep (the heartbeat). A field B changed and did not save keeps it while B edits other fields.
+
+Screenshots: `presence-marker.png` (the field editor); since stage C `omd-presence-*.png` (OpenMetaDesign's modals).
+
+### 13.7 Whole suite, and comparison with platform 0.3 (9 December 2026)
+
+Run: `tests/checkpoint.sh stageb --against master` with OpenMetaDesign (`realtime-core`) in the slot, and `tests/checkpoint.sh master` on platform 0.3 (`master`) with OpenMetaDesign `master`, each on its own copy of the same database (a 0.3 database seeded through the 0.3 app: `tester1` first, three users, a project with two activities and five versions in the document; 0.4 moved them to `projectVersions` at startup). The template: `tests/checkpoint.sh stageb --against move-new` (stage A's run, on another database).
+
+Every check passes on both products except `settings` ("admin receives a secret field"), which fails in the same way on 0.3 (not caused by this branch; to look at separately). On 0.3 `discussion-attach.js` failed once because its MongoDB port was derived from the app's (3501); it passes on 0.4.
+
+Differences from 0.3, all intended:
+- `methods.json`: the project no longer has `versions` (stage A: they are in `projectVersions`); with the ids renumbered, nothing else differs.
+- `page.json`: two new templates, `ChatDock` and `PresenceList`. `brand.json`: the new `chat_*`, `form_*` and `presence_*` texts (en, es), nothing else.
+- `routes.json`: more visible text on `/admin` and on the project page (the dock and "Here now"); same routes, no errors.
+- `chat.json`: messages in the description's room are marked as viewed by B (the dock shows that room while B's modal is open, and marks what it shows); simple-chat's `join` record of B for that room (the dock subscribes); the trace's last messages shift by one because of it. Counts, "Load more" and the modal's chat window are as on 0.3.
+- Template's `chat.json`: the same, and dates (the reference was recorded a day earlier).
+
+Found and fixed by the suite: the dock subscribed to the last 100 messages of each room, so the room's own chat window (which shows every message of its room it has) showed 100 instead of its page of 50 and kept "Load more"; it now uses simple-chat's limit. `chat-trace.js` looks in the modal's own chat window, not in the dock's column of the same modal (variant A).
+
+## 14. Stage C: OpenMetaDesign on the item operations and the form helper (branch `realtime-core`, 10 December 2026)
+
+### 14.1 What changed
+
+Platform (additive within 0.4):
+- `updateItem` takes paths into an object field of the item: `time.start`, `subject.description`, `location.street` (up to three names, no `$` nor index; a field and a path inside it can't be changed together). Two parts of one object never conflict. Versions record a path with `/` (`time/start`); a conflict comes back under the path as sent.
+- `prepareChanges(kind, itemId, changes, { projectId, userId, item })`, a server hook: it sees an update before it is written, may refuse a field, check values, add fields.
+- `itemChanged` may return `{ fields }`: fields of the item it derived and wrote itself, added to the operation's version.
+- `removeItem`'s `with` (server only, added after the first run of stage C, 14.7): the items removed with the item, in the same update and the same version (`cascade`).
+- `formSession`: select2 selects followed (changes, focus; markers on the visible box), widgets (`dateTimeWidget(picker, element)` for the date pickers, in `api.js`), number inputs read as numbers, a custom `save`.
+
+OpenMetaDesign (its `realtime-core` branch):
+- Its methods keep their names and arguments and go through `addItem`, `updateItem`, `removeItem`, `moveItem`. Those that take a whole item save only the fields that differ, from the stored values. `deleteActivity` is one removal with a cascade (14.7): the activity and each flow and contradiction that joins it in one update, one version, as on 0.3 (at first it was one removal per item, one version each). The methods return the operation's result instead of nothing.
+- The activity edit and location tabs, the flow and contradiction edit tabs use `formSession`. The activity's process is a move (`moveActivity`, from the process title the form showed); the location tab geocodes first (`editActivityLocationFields`). The flow and contradiction edit tabs now show the stored elements (before: always the first option, which a save wrote back).
+- Hooks: `prepareItem` (element ids, process, a flow's activities and a contradiction's elements checked, the level computed), `prepareChanges` (an activity's process, number, element ids and titles and a contradiction's level are not writable; new flow activities and contradiction elements must be in the project), `itemChanged` (the copy collections).
+
+### 14.2 A contradiction's level, two users at once
+
+Found by the new cases of `tests/realtime-items.js`: `prepareChanges` computed the level from the new element and the other element as stored before the write. When A changed the first element and B the second at the same moment, each stored the level of a pair that never existed: 9 rounds of 10 ended with a wrong level. Now `prepareChanges` only checks the elements; `itemChanged` settles the level from the contradiction as stored after the write (a conditional write, read again if the contradiction changed meanwhile), writes it to the copy, and returns it, so that it is in the same version as the element (10 rounds of 10 right).
+
+### 14.3 The map view and the timeline's resize listener
+
+The map's markers were drawn by a `Tracker.autorun` that never stopped and never cleared them: each change of an activity added every marker again (on the old code, three markers for one activity after one title change), every visited project page's map went on adding them, and each visit added a tab handler that was never removed. They now draw through `redrawFrom` (only when places, numbers or titles change): each draw replaces the markers; the view is fitted to them the first time and kept when someone else's edit arrives; the tab handler and the map go with the page.
+
+The timeline's `resize` listener (added at every visit, it only logged the size) is one listener per page, removed with it, and the container's size is part of what `redrawFrom` watches: a resize redraws the timeline once, its zoom kept (before, a resize redrew nothing). OpenMetaDesign's `tests/app/timeline-redraw.js` checks both.
+
+Seen, not changed: the timeline's data are the whole `processes`, so a change of an activity's place redraws it too (once).
+
+### 14.4 The settings check
+
+"admin receives a secret field" failed on every run whose database had no secret stored (OpenMetaDesign's `GoogleMapsAPIkey` is set by hand on the Admin page; a fresh database has none) and passed on every run that had one (the runs `fix-omd2` and `move-new`). The code was right; the test expected a field that didn't exist. `tests/settings.js` now stores the missing secret fields for its checks and removes them at the end.
+
+### 14.5 The modals' screenshots: the border pixels
+
+`modal-shots.js` photographs `.modal-content`. The chat column (variant A) is beside it in `.modal-dialog`, not in the picture, and there is no new wrapper. But the dialog is a flex row that stretches `.modal-content` to the column's minimum height (24rem): a shorter modal is 384 px tall. Bootstrap's `.modal-content` has a translucent border (`--bs-border-color-translucent`) over `background-clip: padding-box`. Its border pixels therefore show the dimmed page behind the modal, and that page differs with the data and the layout (the differing pixels repeated every 54 px, the height of the page's table rows). Two runs of the same code differed in those pixels too, wherever the page behind differed. `modal-shots.js` now hides the page behind the modal (the backdrop stays) while it photographs `.modal-content`. Then two runs of the same code are identical except the delete tab, which shows the item's id. The old code (platform 0a62c72, OpenMetaDesign 3d484e7) and the new one differ only where the port meant them to: the flow and contradiction edit tabs show the stored second element. A run on a database with other flows draws the flow's view tab differently: its line's thickness was scaled by the weights of every flow the client has, other projects' included (seen then; fixed in 14.7). Images: `tests/traces/screenshots/modal-pixels/`.
+
+### 14.6 Whole suite, and comparison with platform 0.3 (10 December 2026)
+
+A new 0.3 database was seeded through the 0.3 app (platform `master`, OpenMetaDesign `master`): `tester1` first, two more users, a project with two activities and five versions in the document. Two fresh copies: one for `tests/checkpoint.sh master03` on 0.3 (0.3's own scripts), one for `tests/checkpoint.sh stagec --against master03` on this branch with OpenMetaDesign `realtime-core`. The template: `tests/checkpoint.sh stagec` on a new database (`tester1` registered first).
+
+- OpenMetaDesign, 0.4: every check passes (`settings` too). Two checks first failed on 0.3's expectations: `delete-activity.js` (three versions instead of one) and `activity-elements.js` (the methods' results). Both tests were updated, and both pass when run again alone.
+- OpenMetaDesign, 0.3: `settings` fails (no secret stored: 14.4), `discussion-attach.js` fails (its MongoDB port derived from the app's, fixed on this branch). All else passes.
+- Template: every check passes; `chat.json` differs from stage B's run (`stageb-chat`) only in the dates of the trace's messages (relative to the day).
+
+Differences from 0.3 (OpenMetaDesign), all intended:
+- `methods.json`: the methods return the operation's result instead of nothing; the project has no `versions` (stage A). `versionsCount`, `editstats` and the stats' count were 16 instead of 15 (deleting an activity with a flow was two removals); since 14.7, 15, as on 0.3. On 0.3 the versions of an activity's new title and of its move held only `lastUpdatedAt`; 0.4 records the changed fields.
+- `page.json`: the templates `ChatDock` and `PresenceList`. `brand.json`: the `chat_*`, `form_*` and `presence_*` texts (en, es).
+- `routes.json`: more text on `/admin` (the users table: the 0.4 suite registers more users before `routes.js` runs) and on the project page (the dock, "Here now").
+- `chat.json`: as in stage B (13.7): the dock marks the messages it shows as viewed by B, simple-chat records B's join, and the trace's last messages shift by one.
+- `modal-shots.json`: new (no reference on 0.3).
+
+### 14.7 Follow-ups (11 December 2026)
+
+**Deleting an activity is one version again.** On 0.3 `deleteActivity` was one `editProject`: one version (a diff holding the activity, its flows and contradictions) and one edit counted. The port (14.1) made it one `removeItem` per item: an activity with a flow and a contradiction made three versions and three edits, and the history no longer said that the flow went because the activity did. Now `removeItem` takes `with`, the dependent items (server only: the `removeItem` method takes no options, so a client can't name items to remove with another). The item and its dependents are pulled in one `findOneAndUpdate`, and the document as it was before the update says what was removed: a dependent removed or changed by someone else at the same moment is recorded as it was when this update took it, or left out if it was already gone. `itemChanged` runs for each removed item, then ONE version: `{ op: 'remove', kind, itemId, item, cascade: [{ kind, itemId, parentId, item }] }`. The Versions tab shows the `cascade`. Removing one item (a flow, a contradiction, `deleteActivityButNotFlowsContradictions`) is unchanged: one item, one version. `tests/realtime-items.js` checks it (one version, the two dependents in its cascade, one edit counted, gone from the project and the copies; a flow edited while its activity is deleted: gone everywhere, recorded as it was removed; a `with` sent to the method is ignored), and OpenMetaDesign's `delete-activity.js` expects one version and one edit again.
+
+Seen, not changed: the dependents are chosen by the product from the project as it is before the removal, so a flow added to the activity in the milliseconds between that read and the removal stays, joined to an activity that is gone (as with the per-item removals before, and on 0.3 between the read and the write of `editProject`).
+
+**The flow view's line.** Its thickness is scaled by the weights of the flows of the flow's own project only (14.5: it was every flow the client had, and an admin has every project's). OpenMetaDesign's `tests/app/flow-weight.js` checks it: with another project's flow of weight 100 in the browser, a project's flows of weights 1 and 3 are drawn 5 and 20 thick (on the old query, 5 and 5.3).
+
+**Whole suite (11 December 2026).** Each product on a new, empty database (its own `mongod`, a one-node replica set, `tester1` signed up first), `tests/checkpoint.sh followups --against stagec`; `bin/check-product` on both. Every check passes, OpenMetaDesign's `flow-weight.js` included. Traces that differ from `stagec`: `methods.json` as intended (each removal's result has `removed`; `versionsCount`, `editstats` and the stats' count 15 instead of 16, as on 0.3); `chat.json` only in the dates relative to the day (both products); `routes.json` (OpenMetaDesign) only in the length of the text of `/projects/list`, `/me` and `/admin`: `stagec` ran on a copy of a seeded 0.3 database (14.6), this run on an empty one (fewer projects and users). The same as `stagec`: both products' `security.json` and `security2.json`, the template's `routes.json`, OpenMetaDesign's `page.json`, `brand.json` and `modal-shots.json`.

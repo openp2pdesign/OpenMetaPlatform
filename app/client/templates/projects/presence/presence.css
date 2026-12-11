@@ -1,0 +1,23 @@
+/* Presence (platform 0.4): "who is here", and the markers of a field that
+   someone else is editing (client/lib/presence.js) */
+.omp-presence-list .badge {
+    margin-right: 0.25rem;
+    font-weight: 500;
+}
+
+.omp-presence-editing {
+    outline: 2px solid var(--omp-presence-color);
+    outline-offset: 1px;
+}
+
+.omp-presence-labels {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 0.25rem;
+    margin-top: 0.125rem;
+}
+
+.omp-presence-label {
+    font-weight: 500;
+}

@@ -45,7 +45,7 @@ The template has each of these in its smallest form. Grow it one step at a time,
    - *Drawing*: D3 or SVG code that turns data into a picture. It moves over, with a new frame around it.
    - *Everything else*: state, storage, users, routing, the UI framework, fetch calls. It is replaced.
 2. **Write the data model** (brief section 5) as `projectFields` or collections. Few, small elements can live in the project document, with no collection, no publication and fewer hooks; many, large or often-edited ones belong in collections ([contract, section 3](../platform/PRODUCT-CONTRACT.md#3-the-project), "A product's data in the project document only"). Load the product, create a project, look at the JSON tab.
-3. **Write one method per edit action** (brief section 3), each with `editProject`. Try each from the browser console (`Meteor.call('mytAddItem', projectId, {...})`) and watch the Versions tab.
+3. **Write the edit actions** (brief section 3). Arrays of elements: declare them as `items` and use the platform's item operations, which need no method of your own (`Meteor.call('updateItem', projectId, 'cards', cardId, { title: { from: copy.title, to: newTitle } })`): one atomic write per element, conflicts reported, one version each ([contract, section 3](../platform/PRODUCT-CONTRACT.md#item-operations-and-the-per-field-check-04)). Prefer flat arrays with a parent id field to arrays inside arrays. Anything else: one method per action, with `editProject`. Try each from the browser console and watch the Versions tab.
 4. **Draw**: the main view, then the tabs. Read the data with `currentProject()` (or your collections), never from a variable the template filled once.
 5. **Edit from the UI**: buttons and modals that call the methods.
 6. **Texts and look**: i18n keys, `tokens.json`.
@@ -117,6 +117,7 @@ Template.MytView.onRendered(function() {
 - Make `draw` idempotent: D3's `join()` instead of `append()` on every call, or clear the SVG first.
 - Select inside the template (`this.find`, `this.$`), never `d3.select('body')` or a global id: the page has other things on it.
 - Clicks on the drawing call methods (`Meteor.call`), they never change the data in place. The change comes back through `currentProject()` and the autorun redraws.
+- Others edit the same project at the same time: a form takes a copy when it opens and never binds `value=` to reactive data; it sends `{ from, to }` and shows a conflict. A redraw keeps the user's zoom and pan.
 - `autorun`s stop by themselves with the template; stop your own timers and window listeners in `onDestroyed`.
 - Prefix the CSS classes (`myt-`), and give your container a height in your CSS: the platform fixes none, so a drawing sized from `clientHeight` gets 0 ([contract, section 4](../platform/PRODUCT-CONTRACT.md#4-client-clientjs)).
 - Saving what is not content (node positions after a drag, a zoom) with `editProject` makes a version per drag. Use `requireProjectEditor` and then `updateProjectAsync`: no version ([contract, section 8](../platform/PRODUCT-CONTRACT.md#8-platform-api-importsplatformapijs)).
@@ -134,6 +135,7 @@ Template.MytView.onRendered(function() {
 
 - Writing from the client (`Projects.update(...)` in a template): denied. Call a method.
 - A method without `editProject` (or without `requireProjectEditor`): anyone could change any project.
+- Saving a whole array (or a whole element) built from a copy the client read earlier: another user's change made meanwhile is lost. Change one element, and only the fields the user changed (the item operations).
 - Synchronous database calls on the server (`findOne`, `update`): use `findOneAsync`, `updateAsync`, and `await` them.
 - Looking a document up by its id alone: select by `_id` **and** `projectId`, or an editor of one project reaches another's.
 - A template, method, setting or i18n key without your prefix: templates are refused at startup; the others clash silently with another product's.

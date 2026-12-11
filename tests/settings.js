@@ -3,7 +3,8 @@
 // The fields: the platform's (TOS, privacy) and the product's settingsFields, which the product lists in its
 // tests/app/suite.json, "settings": { "public": { key: 'text' | 'textarea' }, "secret": { ... } } (see README.md).
 // - publications: an anonymous and a normal user get only the public fields (from 'settings'; 'adminSettings' gives
-//   them nothing); an admin also gets the secret ones (from 'adminSettings');
+//   them nothing); an admin also gets the secret ones (from 'adminSettings'); a secret field that is not stored
+//   (a fresh database) is stored for these checks and removed at the end;
 // - updateSettings: anonymous and normal users are refused; an admin's unknown keys, wrong types and the old
 //   three-string call are rejected and change nothing; declared keys are saved;
 // - the Admin page draws one input per declared field and saves them;
@@ -76,13 +77,21 @@ const fieldsFrom = (p, anon, pub) => p.evaluate(([anon, pub]) => new Promise(asy
   const secretKeys = Object.keys(P.secret).sort();
   const declared = Object.assign({}, P.public, P.secret, PLATFORM);
   console.log('product', name, '| stored keys:', Object.keys(original).filter(k => k !== '_id').sort().join(', '));
+  // A secret field that is not stored can't be received by anyone: store one for the publication checks (a fresh
+  // database has none; restore() removes it at the end)
+  const missing = secretKeys.filter(k => !(k in original));
+  if (missing.length) {
+    await settings.updateOne({ _id: original._id }, { $set: Object.fromEntries(missing.map(k => [k, 'settings test secret ' + t])) });
+    console.log('stored for the checks (removed at the end):', missing.join(', '));
+  }
+  const stored = await settings.findOne();
 
   // Publications
   for (const [label, p, anonymous] of [['anonymous', anon, true], ['user', user, false], ['admin', admin, false]]) {
     const pub = await fieldsFrom(p, anonymous, 'settings');
     const sec = await fieldsFrom(p, anonymous, 'adminSettings');
-    check(label + ': settings publication gives the public fields only', pub, publicKeys.filter(k => k in original));
-    check(label + ': adminSettings publication', sec, label === 'admin' ? secretKeys.filter(k => k in original) : []);
+    check(label + ': settings publication gives the public fields only', pub, publicKeys.filter(k => k in stored));
+    check(label + ': adminSettings publication', sec, label === 'admin' ? secretKeys.filter(k => k in stored) : []);
     if (secretKeys.length) check(label + ': receives a secret field', [...pub, ...sec].some(k => secretKeys.includes(k)), label === 'admin');
   }
 

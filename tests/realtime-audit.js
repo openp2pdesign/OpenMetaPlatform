@@ -1,6 +1,7 @@
 // Real-time collaboration audit (branch realtime-audit, docs/platform/REALTIME.md): what happens today when two
 // users edit the same project at the same time. Not a check: it records what it sees (nothing PASSes or FAILs) and
-// changes no code. Run it against a FRESH database: it signs up users and makes projects.
+// changes no code. Its results on platform 0.3 are in REALTIME.md (section 4); realtime-items.js checks the same cases
+// on 0.4 through the item operations. Run it against a FRESH database: it signs up users and makes projects.
 // Usage: BASE=http://localhost:3300 node tests/realtime-audit.js [out.json]
 // Two logged-in browser contexts, A (the project's owner) and B (invited), both on the project page. The calls are
 // the ones the UI makes (Meteor.apply from each page), fired at the same moment with Promise.all for the races.
@@ -30,7 +31,8 @@ const flow = (title, a, b) => ({ title, description: 'fd', resource: 'r', type: 
 (async () => {
   const b = await chromium.launch({ channel: 'chrome' });
   const db = (await MongoClient.connect(mongoUrl)).db();
-  const project = id => db.collection('projects').findOne({ _id: id });
+  // Platform 0.4 moved the versions to their own collection: read them into project.versions, so the audit still runs
+  const project = async id => { const pr = await db.collection('projects').findOne({ _id: id }); if (pr && !pr.versions) pr.versions = await db.collection('projectVersions').find({ projectId: id }).sort({ number: 1 }).toArray(); return pr; };
   const report = { base, cases: {} };
   const note = (key, value) => { report.cases[key] = value; console.log('\n== ' + key + '\n' + JSON.stringify(value, null, 1)); };
 

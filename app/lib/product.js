@@ -9,6 +9,7 @@ import { platformVersion } from '/imports/platform/api.js';
 import { productDefinition } from './define_product.js';
 import { checkTokensMatchBrand } from './tokens.js';
 import { withMark } from './brand_mark.js';
+import { resolveItems } from './items.js';
 import productInfo from '/imports/product/product.json';
 import * as both from '/imports/product/both.js';
 
@@ -49,3 +50,7 @@ Settings.attachSchema(settingsSchema(settingsFields));
 
 ProjectSchema.extend(definition.projectFields || {});
 Projects.attachSchema(ProjectSchema);
+
+// The product's item kinds (defineProduct's items), resolved against the
+// project schema (lib/items.js): checked here, at startup
+export const productItems = resolveItems(definition.items, ProjectSchema);

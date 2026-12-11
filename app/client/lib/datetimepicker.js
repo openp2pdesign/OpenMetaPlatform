@@ -8,6 +8,7 @@
 //
 //   const picker = inlineDateTimePicker(element, date);
 //   pickedDate(picker)  // the chosen Date
+//   dateTimeWidget(picker, element)  // the picker as a field of formSession (form_session.js)
 import { TempusDominus, DateTime } from '@eonasdan/tempus-dominus';
 
 // The app has Font Awesome 4 (Tempus Dominus defaults to Font Awesome 6)
@@ -46,4 +47,24 @@ export const inlineDateTimePicker = function(element, date) {
 export const pickedDate = function(picker) {
     const date = picker.dates.picked[0];
     return date ? new Date(date.valueOf()) : undefined;
+};
+
+// A picker as a field of the form helper (formSession's widgets): element is
+// the picker's element (with data-field="..."); the value is a Date
+export const dateTimeWidget = function(picker, element) {
+    return {
+        element: element,
+        get: () => pickedDate(picker),
+        set: function(date) {
+            if (date) {
+                picker.dates.setValue(DateTime.convert(new Date(date)));
+            } else {
+                picker.dates.clear();
+            }
+        },
+        subscribe: function(onChange) {
+            const subscription = picker.subscribe('change.td', onChange);
+            return () => subscription.unsubscribe();
+        }
+    };
 };

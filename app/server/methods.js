@@ -13,6 +13,7 @@ import { InvitedUsersToProjects } from '../lib/collections/invited_users_to_proj
 import { autoValueContext, updateProjectAsync } from './lib/auto_value_context.js';
 import { saveProjectChange, resampleStats } from './lib/save_project_change.js';
 import { editProject } from './lib/edit_project.js';
+import { removeProjectVersions } from './lib/versions.js';
 import { parseRoomId } from './lib/room_id.js';
 import { requireLoggedIn, requireAdmin, requireSelfOrAdmin, requireProjectEditor, requireProjectOwnerOrAdmin, projectMemberIds } from './lib/permissions.js';
 import { initialProject, editableProjectFields as productEditableFields, removeProjectData, discussionTarget, discussionAdded } from './product.js';
@@ -188,9 +189,11 @@ Meteor.methods({
         // it always was), stored as a string: get it back with JSON.parse()
         var differences = diff({}, newProject);
         var firstVersionDiff = JSON.stringify(differences);
-        // Save the project; its first version is pushed by saveProjectChange
-        // below, like every other change
-        newProject.versions = [];
+        // Save the project; its first version is recorded by
+        // saveProjectChange below, like every other change (in the
+        // ProjectVersions collection: the diff above still names "versions",
+        // as every first version always has)
+        delete newProject.versions;
         var projectId = await Projects.insertAsync(newProject, await autoValueContext(this.userId));
         console.log("Project", projectId, "created successfully.");
         // Create the Project stats with a first Edit
@@ -255,6 +258,7 @@ Meteor.methods({
             await InvitedUsersToProjects.removeAsync({
                 "projectId": projectId
             });
+            await removeProjectVersions(projectId);
         } else {
             console.log("Cannot found project", projectId);
         }
@@ -347,7 +351,11 @@ Meteor.methods({
             var icon = "";
             // What the discussion is attached to: one of the product's
             // elements of this project, or else a field of the project
-            var target = await discussionTarget(attachedTo, projectId);
+            // The whole project's room (the chat dock, client/lib/chat_dock.js)
+            var target = attachedTo === 'project' ? {
+                description: 'Whole project',
+                icon: 'fa fa-comments'
+            } : await discussionTarget(attachedTo, projectId);
             if (target) {
                 attachedToDescription = target.description;
                 icon = target.icon;

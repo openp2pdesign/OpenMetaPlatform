@@ -119,6 +119,72 @@ const checkPages = function(pages) {
     });
 };
 
+// The product's item arrays (platform 0.4): the arrays of the project
+// document whose items the platform's item operations change one at a time
+// (addItem, updateItem, removeItem, moveItem: server/lib/items.js).
+//   items: {
+//       processes:  { path: 'processes', label: 'title' },
+//       activities: { path: 'activities', parent: 'processes',
+//                     counter: 'activitiesCount', numberField: 'number', label: 'title' },
+//       flows:      { path: 'flows' }
+//   }
+// - path: the array's field: a field of projectFields (an Array of objects),
+//   or, with parent, a field of the parent's items;
+// - parent (optional): another declared kind, itself not nested (one level of
+//   nesting at most);
+// - id (optional, default 'id'): the items' id field;
+// - counter and numberField (optional, together): a Number field of
+//   projectFields, incremented atomically by each addItem, whose new value is
+//   written in the new item's numberField;
+// - label (optional): the field that names an item (the chat, the version
+//   list);
+// - name (optional): what one item is called, for people (the chat dock's
+//   title, "Activity: <label>"); default: the kind.
+// Here: the shape, and the top-level fields against projectFields; at startup
+// lib/product.js also checks the nested ones against the project schema.
+const ITEM_KEY = /^[A-Za-z][A-Za-z0-9_]*$/;
+export const checkItems = function(items, projectFields) {
+    if (!isObject(items)) fail('items', 'must be an object { kind: { path, ... } }');
+    const fields = projectFields || {};
+    Object.keys(items).forEach(function(kind) {
+        const where = 'items.' + kind;
+        const item = items[kind];
+        if (!ITEM_KEY.test(kind) || kind === 'project') fail(where, 'the kind must be a word (letters, digits, _), not "project"');
+        if (!isObject(item)) fail(where, 'must be an object { path, ... }');
+        checkKeys(where, item, ['path', 'parent', 'id', 'counter', 'numberField', 'label', 'name'], ['path']);
+        if (item.name !== undefined && (!isString(item.name) || !item.name.trim())) fail(where, 'name must be a non-empty string');
+        ['path', 'parent', 'id', 'counter', 'numberField', 'label'].forEach(function(key) {
+            if (item[key] !== undefined && (!isString(item[key]) || !ITEM_KEY.test(item[key]))) {
+                fail(where, key + ' must be a field name (letters, digits, _; no dots)');
+            }
+        });
+        if (item.parent !== undefined) {
+            const parent = items[item.parent];
+            if (!parent) fail(where, 'parent "' + item.parent + '" is not a declared item kind');
+            if (parent.parent !== undefined) fail(where, 'parent "' + item.parent + '" is itself nested: one level of nesting at most');
+        } else {
+            const field = fields[item.path];
+            if (!field || field.type !== Array) fail(where, 'path "' + item.path + '" must be an Array field of projectFields');
+        }
+        if ((item.counter === undefined) !== (item.numberField === undefined)) {
+            fail(where, 'counter and numberField go together');
+        }
+        if (item.counter !== undefined) {
+            const counter = fields[item.counter];
+            if (!counter || counter.type !== Number) fail(where, 'counter "' + item.counter + '" must be a Number field of projectFields');
+        }
+    });
+};
+
+// Server hooks of the item operations (server/lib/items.js), each optional:
+// canEditItem(userId, projectId, kind, op, itemId) -> boolean (after the
+// platform's editor check), prepareItem(kind, item, context) -> item (before
+// an add is written), prepareChanges(kind, itemId, changes, context) ->
+// changes (before an update is written), itemChanged(change) (after each item write, in the same
+// operation, before the version: to keep the product's copy collections in
+// step; it may return { fields } it derived, recorded in the version).
+const checkFunction = name => value => isFunction(value) || fail(name, 'must be an async function');
+
 // Every key a product can declare: in which entry file, and its check
 export const PRODUCT_KEYS = {
     // both.js
@@ -127,12 +193,18 @@ export const PRODUCT_KEYS = {
     settingsFields: { side: 'both', check: checkSettingsFields },
     // Its design tokens (its tokens.json; lib/tokens.js), optional
     tokens: { side: 'both', check: tokenVariables },
+    // Its item arrays (above; checked against projectFields in defineProduct)
+    items: { side: 'both', check: value => isObject(value) || fail('items', 'must be an object') },
     // server.js
     initialProject: { side: 'server', check: value => isFunction(value) || fail('initialProject', 'must be a function') },
     editableProjectFields: { side: 'server', check: value => isArrayOf(isString)(value) || fail('editableProjectFields', 'must be an array of field names') },
     removeProjectData: { side: 'server', check: value => isFunction(value) || fail('removeProjectData', 'must be an async function') },
     discussionTarget: { side: 'server', check: value => isFunction(value) || fail('discussionTarget', 'must be an async function') },
     discussionAdded: { side: 'server', check: value => isFunction(value) || fail('discussionAdded', 'must be an async function') },
+    canEditItem: { side: 'server', check: checkFunction('canEditItem') },
+    prepareItem: { side: 'server', check: checkFunction('prepareItem') },
+    prepareChanges: { side: 'server', check: checkFunction('prepareChanges') },
+    itemChanged: { side: 'server', check: checkFunction('itemChanged') },
     // client.js
     projectPage: { side: 'client', check: checkProjectPage },
     pages: { side: 'client', check: checkPages }
@@ -147,6 +219,9 @@ export const defineProduct = function(definition) {
         }
         PRODUCT_KEYS[key].check(definition[key]);
     });
+    if (definition.items !== undefined) {
+        checkItems(definition.items, definition.projectFields);
+    }
     return Object.freeze(Object.assign({ [DEFINITION]: true }, definition));
 };
 

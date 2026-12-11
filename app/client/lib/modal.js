@@ -7,9 +7,10 @@
 // (https://github.com/PeppeL-G/bootstrap-3-modal), kept in the app because
 // that package requires Meteor's jquery package 1.x, which conflicts with
 // Meteor 3's packages. Changes: Modal is set on the global object
-// explicitly, and it calls .modal('show') (Bootstrap 5). Bootstrap's
-// modal plugin comes from npm bootstrap (see
-// bootstrap.js).
+// explicitly, and it calls .modal('show') (Bootstrap 5); the chat dock
+// (client/lib/chat_dock.js) is told when a modal opens and closes, and adds
+// itself to it as a column. Bootstrap's modal plugin comes from npm
+// bootstrap (see bootstrap.js).
 //
 // Licence of the original code:
 //
@@ -35,6 +36,8 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
+import { modalShowing, modalHidden } from './chat_dock.js';
+
 var $soloModal = null; // Used when allowMultiple = false.
 
 global.Modal = {
@@ -51,13 +54,15 @@ global.Modal = {
                 $modal.find('[autofocus]').focus();
             });
             $modal.on('hidden.bs.modal', function(event) {
+                modalHidden($modal);
                 Blaze.remove(view);
                 $soloModal = null;
             });
             $soloModal = $modal;
             // Bootstrap 5's $.fn.modal(options) only creates the modal
             // (Bootstrap 3 also showed it)
-            $modal.modal(options ? options : {});
+            options = modalShowing($modal, options ? options : {});
+            $modal.modal(options);
             $modal.modal('show');
         }
     },

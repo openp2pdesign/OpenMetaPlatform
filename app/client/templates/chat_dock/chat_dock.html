@@ -1,0 +1,55 @@
+<!-- The chat dock (platform 0.4, client/lib/chat_dock.js): on a project page,
+     a column on the right of the page (from lg up), a drawer opened by the
+     "Chat" button below lg. host: 'page' (the layout's) or 'modal' (a column
+     of the open modal). -->
+<template name="ChatDock">
+    {{#if shown}}
+    <aside class="omp-chat-dock {{hostClasses}}" id="{{dockId}}" tabindex="-1" aria-labelledby="{{dockId}}-title" data-host="{{host}}">
+        <div class="omp-chat-dock-header">
+            <i class="fa fa-comments" aria-hidden="true"></i>
+            <h2 class="omp-chat-dock-title" id="{{dockId}}-title" title="{{title}}">{{title}}</h2>
+            {{#if isPage}}
+            <button type="button" class="btn-close d-lg-none" data-bs-dismiss="offcanvas" data-bs-target="#omp-chat-dock" aria-label="{{_ 'chat_close'}}"></button>
+            {{/if}}
+        </div>
+        {{#if inModal}}
+        <p class="omp-chat-dock-elsewhere">{{_ "chat_in_modal"}}</p>
+        {{else}}
+        <ul class="nav nav-tabs nav-fill omp-chat-dock-tabs" role="tablist">
+            <li class="nav-item" role="presentation">
+                <button type="button" class="nav-link {{#if projectActive}}active{{/if}}" data-tab="project" role="tab" aria-selected="{{#if projectActive}}true{{else}}false{{/if}}">
+                    {{_ "chat_whole_project"}}
+                    {{#if unread 'project'}}<span class="badge rounded-pill text-bg-danger omp-chat-unread" data-tab="project">{{unread 'project'}}<span class="visually-hidden"> {{_ "chat_unread"}}</span></span>{{/if}}
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button type="button" class="nav-link {{#if itemActive}}active{{/if}}" data-tab="item" role="tab" aria-selected="{{#if itemActive}}true{{else}}false{{/if}}" disabled={{noItem}}>
+                    {{_ "chat_this_item"}}
+                    {{#if unread 'item'}}<span class="badge rounded-pill text-bg-danger omp-chat-unread" data-tab="item">{{unread 'item'}}<span class="visually-hidden"> {{_ "chat_unread"}}</span></span>{{/if}}
+                </button>
+            </li>
+        </ul>
+        {{#if offer}}
+        <div class="alert alert-info omp-chat-offer" role="status">
+            <div>{{_ "chat_offer"}} <strong>{{offerTitle}}</strong>?</div>
+            <div class="d-flex gap-1 mt-1">
+                <button type="button" class="btn btn-sm btn-primary omp-chat-switch">{{_ "chat_switch"}}</button>
+                <button type="button" class="btn btn-sm btn-outline-secondary omp-chat-stay">{{_ "chat_stay"}}</button>
+            </div>
+        </div>
+        {{/if}}
+        <div class="omp-chat-dock-body" role="tabpanel">
+            {{#each room in shownRooms}}
+            {{> SimpleChatWindow roomId=room._id username=username name=fullName avatar=avatar inputTemplate="DiscussionInput"}}
+            {{/each}}
+        </div>
+        {{/if}}
+    </aside>
+    {{#if isPage}}
+    <button type="button" class="btn btn-primary d-lg-none omp-chat-toggle" data-bs-toggle="offcanvas" data-bs-target="#omp-chat-dock" aria-controls="omp-chat-dock">
+        <i class="fa fa-comments" aria-hidden="true"></i> {{_ "chat_button"}}
+        {{#if totalUnread}}<span class="badge rounded-pill text-bg-danger">{{totalUnread}}<span class="visually-hidden"> {{_ "chat_unread"}}</span></span>{{/if}}
+    </button>
+    {{/if}}
+    {{/if}}
+</template>

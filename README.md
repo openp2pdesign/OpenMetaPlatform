@@ -106,10 +106,10 @@ Check the product in the slot without starting the app with `bin/check-product`:
 
 The products approved for this list (the same as [`docs/products.json`](docs/products.json)). A listing is optional: it merges no code into the platform and hosts nothing; each product runs on its own maintainer's server. Only the maintainer approves and adds entries, after a proposal by issue or pull request ([docs/students/PROTOCOL.md](docs/students/PROTOCOL.md#5-listing-optional)).
 
-| Product | What it is | Contract | Maintainer | Status |
-|---|---|---|---|---|
-| [OpenMetaDesign](https://github.com/openp2pdesign/OpenMetaDesign) | The collaborative design of collaborative design processes (activities, flows, contradictions, a timeline and a map). The platform was extracted from it. AGPL-3.0. | 0.3 | Massimo Menichinelli | maintained |
-| [OpenMetaTemplate](https://github.com/openp2pdesign/OpenMetaTemplate) | A minimal product (projects with notes), the starting point for a new one, and the default product. MIT. | 0.3 | Massimo Menichinelli | maintained |
+| Product | Mark | What it is | Contract | Maintainer | Status |
+|---|---|---|---|---|---|
+| [OpenMetaDesign](https://github.com/openp2pdesign/OpenMetaDesign) | `÷÷÷` | The collaborative design of collaborative design processes (activities, flows, contradictions, a timeline and a map). The platform was extracted from it. AGPL-3.0. | 0.3 | Massimo Menichinelli | maintained |
+| [OpenMetaTemplate](https://github.com/openp2pdesign/OpenMetaTemplate) | `□□□` | A minimal product (projects with notes), the starting point for a new one, and the default product. MIT. | 0.3 | Massimo Menichinelli | maintained |
 
 ## Documentation
 

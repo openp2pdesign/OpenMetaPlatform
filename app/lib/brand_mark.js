@@ -3,10 +3,11 @@
 // Checked for the brand (lib/define_product.js) and for the tokens' copy of it
 // (lib/tokens.js, read by the project website).
 //
-// The platform joins the mark and the text with nothing in between: any
-// spacing is the product's, written in its mark ("÷÷÷" is attached to the
-// name; a product that wants "◆ Name" writes the mark "◆ "). So the mark is
-// written once, the same way, wherever it is read (page, navbar, website).
+// The platform joins the mark and the text with nothing in between: the mark
+// is written exactly as given. By convention a mark is one symbol repeated
+// three times, attached to the name ("÷÷÷", the template's "□□□", the
+// platform's own "■■■" in platform.json). So the mark is written once, the
+// same way, wherever it is read (page, navbar, website).
 
 export const MARK_MAX_LENGTH = 8;
 

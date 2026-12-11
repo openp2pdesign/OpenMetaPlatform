@@ -22,6 +22,8 @@ Added:
 
 - Stage C (REALTIME.md section 14), additive: `updateItem` takes paths into an object field of the item (`time.start`, `subject.description`), recorded in versions with `/`; server hook `prepareChanges` (sees an update before it is written: refuse a field, check values, add fields); `itemChanged` may return `{ fields }` it derived and wrote (added to the operation's version); `formSession` follows select2 selects and widgets (`widgets`, and `dateTimeWidget` for the date pickers, in `api.js`), reads number inputs as numbers and takes a custom `save`; presence markers outline a select2's box. `tests/realtime-items.js` also covers contradictions, nested fields and moves through OpenMetaDesign's activity modal; `tests/settings.js` stores a secret field for its checks when the database has none (it failed on fresh databases).
 
+- Follow-up (REALTIME.md section 14.7), additive: `removeItem(userId, projectId, kind, itemId, { with: [{ kind, itemId }] })` on the server removes the item's dependents in the same update (a cascade: OpenMetaDesign's flows and contradictions of a deleted activity), with `canEditItem` and `itemChanged` for each, and records **one** version, its `cascade` listing the dependents as they were removed (shown in the Versions tab); the result's `removed` lists them. The `removeItem` method takes no options; removing one item is unchanged. `tests/realtime-items.js` checks it.
+
 Changed (behaviour):
 - The platform's field editor saves with `updateProjectFields` (per-field check) and closes only when the save succeeded; a conflict stays open with both values.
 - The element id `project` is reserved: `<projectId>-project` is the whole project's chat room ("Whole project").

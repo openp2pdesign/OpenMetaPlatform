@@ -40,6 +40,9 @@ Not OMD's, although a grep finds them: `ProjectActivityViz` (the platform's char
 - OMD's `logo/favicon/manifest.json` lists its icons at the site root (`/android-icon-36x36.png`...), where they never were: the web app manifest's icons don't load (also before the move to `/product/`).
 - OMD's geocoding errors (a wrong key, an address not found) reach the client as a generic 500, not as a `Meteor.Error` with a reason.
 - OMD's `editActivity`, `editActivityNewProcess` and `editActivityLocation` change a shallow copy of the project, so the version's diff is probably taken against an already-changed `processes` array (read in the code, not checked; kept as it was, since `methods-trace.js` compares the dumps).
+- OMD's contradiction modal (`ui/modals/project/contradiction_edit/contradiction_edit.js`) calls a `contradictionLevel` method when an element is picked, to show the level before saving: there is no such method (the level is computed on the server by `items.js`'s `contradictionLevel` function, not a method), so the call fails and the live level preview has never worked. The saved level is right. (OMD's `tests/app/methods-trace.js` also calls it and records the error.)
+- OMD's timeline redraws when an activity's place changes, which it doesn't draw: what its `redrawFrom` watches is the whole `processes` (REALTIME.md section 14.3). Once per change, its zoom kept; watching only the fields it draws would avoid it.
+- OMD's `ui/globals.js` declares `width` and `height`: the flow and contradiction views assign them (the container's size) and nothing reads them. They can go, with the two assignments.
 
 ## Then
 

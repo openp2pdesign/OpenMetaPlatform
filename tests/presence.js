@@ -4,7 +4,7 @@
 // Usage: BASE=http://localhost:3300 tests/run presence.js [out.json]   (a dev database: it signs users up)
 // Presence: "who is here" shows B on A's page; a stranger receives no presence and leaves none; the outline and the
 // label "B is editing this now" appear on A's field editor when B focuses the same field, move with B to another
-// field, stay while B has an unsaved change, and go when B leaves the field unchanged, saves, closes the editor,
+// field, and go when B leaves the field (changed or not), saves, closes the editor,
 // stops their heartbeat (expiry) or closes the page.
 // The field editor (the platform's form helper, client/lib/form_session.js): a field A is not editing follows B's
 // save live; a field A is typing in is never overwritten, B's value is shown with a choice; saving from a stale value
@@ -101,16 +101,19 @@ const until = async (fn, ms, step = 250) => {
     check('marker goes when B leaves the field unchanged', !!r.after, { marker: await markerOn(A), afterMs: r.after });
   }
   {
-    // B types and leaves the field: changed and not saved, the marker stays
+    // B types and leaves the field: changed and not saved, the marker goes all the same (one active field, the one
+    // B is in: the rule of 11 December 2026; before, it stayed)
     await B.focus('.edit-html .modal.show #new-field');
     await B.fill('.edit-html .modal.show #new-field', 'B is typing a title');
     await B.evaluate(() => document.activeElement.blur());
-    await wait(1500);
-    const m = await markerOn(A);
-    check('marker stays while B has an unsaved change (field not focused)', m && m.outlined && m.labels.length === 1, { marker: m });
+    const r = await until(async () => { const m = await markerOn(A); return m && !m.outlined && m.labels.length === 0; }, 3000, 100);
+    check('marker goes when B leaves a field B changed and did not save', !!r.after, { marker: await markerOn(A), afterMs: r.after });
   }
   {
-    // B closes the editor without saving: the marker goes
+    // B goes back into the field, then closes the editor without saving: the marker goes
+    await B.focus('.edit-html .modal.show #new-field');
+    const on = await until(async () => { const m = await markerOn(A); return m && m.outlined && m; }, 3000, 100);
+    if (!on.after) check('marker back when B focuses the field again', false, { marker: await markerOn(A) });
     await closeEditor(B);
     const r = await until(async () => { const m = await markerOn(A); return m && !m.outlined; }, 3000, 100);
     check('marker goes when B closes the editor', !!r.after, { marker: await markerOn(A), afterMs: r.after });

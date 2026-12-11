@@ -36,8 +36,9 @@
 //   (updateItem / updateProjectFields: the per-field check), and shows a
 //   conflict with both values and a choice ("Save mine instead" / "Take
 //   theirs"); a deleted item disables the [data-form-save] buttons;
-// - tells the others which fields the user is editing (presence: focused or
-//   changed and not saved), and outlines the fields others are editing.
+// - tells the others which field the user is in (presence: at most one per
+//   form, the field focused or the widget clicked; none once the user leaves
+//   it, even if it was changed), and outlines the fields others are in.
 import { Meteor } from 'meteor/meteor';
 import { Tracker } from 'meteor/tracker';
 import { ReactiveVar } from 'meteor/reactive-var';
@@ -195,13 +196,11 @@ export const formSession = function(instance, options) {
     const isDirty = state => !sameValue(state.get(), state.start);
     const isBeingEdited = (field, state) => focused === field || isDirty(state);
 
-    // Presence: the fields focused, or changed and not saved
+    // Presence: the one field the user is in (focused, or a widget clicked),
+    // if any. A field changed and not saved is not reported once the user
+    // leaves it (the rule of 11 December 2026: one active field per form)
     const report = function() {
-        const itemId = itemIdOf();
-        const entries = [];
-        fields.forEach(function(state, field) {
-            if (isBeingEdited(field, state)) entries.push({ itemId: itemId, field: field });
-        });
+        const entries = focused && fields.has(focused) ? [{ itemId: itemIdOf(), field: focused }] : [];
         setEditing(key, deleted.get() ? [] : entries);
     };
 
@@ -272,19 +271,56 @@ export const formSession = function(instance, options) {
         const field = owner && owner.getAttribute && owner.getAttribute('data-field');
         return field && fields.has(field) ? field : null;
     };
-    const onFocusIn = function(event) {
-        focused = fieldOf(event.target);
-        report();
+    // The field the user is in: the one focused, or a widget clicked (a date
+    // picker has nothing to focus). It changes when the focus or a click
+    // goes elsewhere, inside the form or not (another form, the page, the
+    // chat), and when the window loses the focus (another tab or window).
+    // Being in the open dropdown of a select2 (outside the form, or inside it
+    // with a dropdownParent) is being in its field.
+    const inOpenDropdown = function(element) {
+        return !!(element && element.closest && element.closest('.select2-dropdown') && focused &&
+            fieldAnchor(fields.get(focused).element).classList.contains('select2-container--open'));
     };
-    const onFocusOut = function(event) {
-        if (fieldOf(event.target) === focused) focused = null;
+    const setFocused = function(field) {
+        if (field === focused) return;
+        focused = field;
+        report();
         // A field left unchanged follows the others again
         Meteor.defer(() => refresh(lastDoc));
+    };
+    const onFocusIn = function(event) {
+        const target = event.target;
+        if (inOpenDropdown(target)) {
+            // The dropdown of the select2 the user is in (in the form or not:
+            // a product may give it a dropdownParent)
+        } else if (target && target.nodeType === 1 && root.contains(target)) {
+            setFocused(fieldOf(target));
+        } else if (target && target.contains && target.contains(root)) {
+            // An element around the form (the modal, after a click on
+            // something that can't take the focus): onPointerDown decided
+        } else {
+            setFocused(null);
+        }
+    };
+    const onFocusOut = function(event) {
+        // The focus goes nowhere (the window lost it, the element went):
+        // otherwise onFocusIn says where it went
+        if (!event.relatedTarget && fieldOf(event.target) === focused) setFocused(null);
+    };
+    const onPointerDown = function(event) {
+        const target = event.target;
+        if (inOpenDropdown(target)) return;
+        setFocused(target && target.nodeType === 1 && root.contains(target) ? fieldOf(target) : null);
+    };
+    const onWindowBlur = function() {
+        setFocused(null);
     };
     const onInput = function() {
         report();
     };
-    root.addEventListener('focusin', onFocusIn);
+    document.addEventListener('focusin', onFocusIn);
+    document.addEventListener('pointerdown', onPointerDown, true);
+    window.addEventListener('blur', onWindowBlur);
     root.addEventListener('focusout', onFocusOut);
     root.addEventListener('input', onInput);
     root.addEventListener('change', onInput);
@@ -328,7 +364,9 @@ export const formSession = function(instance, options) {
 
     instance.view.onViewDestroyed(function() {
         setEditing(key, []);
-        root.removeEventListener('focusin', onFocusIn);
+        document.removeEventListener('focusin', onFocusIn);
+        document.removeEventListener('pointerdown', onPointerDown, true);
+        window.removeEventListener('blur', onWindowBlur);
         root.removeEventListener('focusout', onFocusOut);
         root.removeEventListener('input', onInput);
         root.removeEventListener('change', onInput);

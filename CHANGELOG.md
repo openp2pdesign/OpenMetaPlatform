@@ -30,6 +30,7 @@ Changed (behaviour):
 - The Modal helper clears `Session 'discussionToShow'` when the last modal closes.
 - Fixed: the JSON tab was empty since the versions moved out (minimongo refused the cursor's `{ _id: 0 }`).
 - The chat with a modal open is a column of the modal (the author's choice, variant A); variant B (the page's dock above the backdrop, the modal's focus trap off) and the `?chat=A|B` switch were removed.
+- Presence (REALTIME.md section 14.8): a form reports one field, the one the user is in (focused, or a widget clicked), and none once the user leaves it, even if it was changed and not saved (before: every changed field, so one person showed in several fields); the user leaves it with another field, a click outside, closing the form, another tab or window. `editorsOf` leaves out this session only, not this user: another window of the same account is shown. A page that goes (reload, closed) clears its fields at once.
 
 ## Unreleased within 0.3 (before realtime-core)
 

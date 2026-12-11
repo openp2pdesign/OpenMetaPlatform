@@ -7,8 +7,9 @@
 //   editing, [{ itemId, field }] (itemId null: a field of the project), or []
 //   when it closes. The heartbeat sends the union of all the forms' entries,
 //   at once when it changes.
-// - editorsOf(itemId, field): reactive, the OTHER users editing that field
-//   now: [{ userId, username, color }].
+// - editorsOf(itemId, field): reactive, the users editing that field now in
+//   another session (another browser window, the same user's too; never this
+//   one): [{ userId, username, color }].
 // - whoIsHere(): reactive, the users who have the current project open
 //   (each once, the user too, with `me: true`).
 // - userColor(userId): each user's colour (the same everywhere).
@@ -107,8 +108,17 @@ export const trackPresence = function(instance) {
         }
     });
     const timer = Meteor.setInterval(() => beat(true), PRESENCE_BEAT_MS);
+    // The page goes (reload, another address, closed): say at once that it
+    // edits nothing. The server may notice the closed connection only at its
+    // heartbeat, and the presence would show the field until then
+    const onPageHide = function() {
+        const projectId = currentProjectId();
+        if (projectId && Meteor.userId() && subscription) Meteor.call('presenceBeat', projectId, [], () => {});
+    };
+    window.addEventListener('pagehide', onPageHide);
     instance.view.onViewDestroyed(function() {
         Meteor.clearInterval(timer);
+        window.removeEventListener('pagehide', onPageHide);
     });
 };
 
@@ -116,9 +126,11 @@ export const editorsOf = function(itemId, field) {
     const projectId = currentProjectId();
     if (!projectId) return [];
     const byUser = new Map();
+    // Presence is per connection: this one's is never shown (DDP's session id
+    // is the server's connection.id)
     ProjectPresence.find({
         projectId: projectId,
-        userId: { $ne: Meteor.userId() },
+        connectionId: { $ne: Meteor.connection._lastSessionId || null },
         editing: { $elemMatch: { itemId: itemId || null, field: field } }
     }, {
         sort: { username: 1 }

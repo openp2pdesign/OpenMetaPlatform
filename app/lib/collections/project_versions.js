@@ -6,7 +6,9 @@
 //   from the operation itself (server/lib/items.js), so that nobody else's
 //   write can get into it:
 //     { op: 'add' | 'update' | 'remove' | 'move', kind, itemId, parentId,
-//       fields: { <field>: { from, to } }, item, from, to }
+//       fields: { <field>: { from, to } }, item, from, to, cascade }
+//   (cascade: a removal's dependent items, removed with it in the same
+//   operation, [{ kind, itemId, parentId, item }])
 //   (kind 'project' for the project's own fields, server/lib/items.js
 //   updateProjectFields), or
 // - a diff: the deep-diff between the project before and after a change made

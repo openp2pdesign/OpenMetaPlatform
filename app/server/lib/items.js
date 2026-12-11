@@ -5,7 +5,7 @@
 //
 //   await addItem(userId, projectId, kind, item, { parentId, at })
 //   await updateItem(userId, projectId, kind, itemId, { title: { from, to } })
-//   await removeItem(userId, projectId, kind, itemId)
+//   await removeItem(userId, projectId, kind, itemId, { with: [{ kind, itemId }] })
 //   await moveItem(userId, projectId, kind, itemId, { parentId, at, fields })
 //   await updateProjectFields(userId, projectId, { notes: { from, to } })
 //
@@ -163,6 +163,11 @@ export const findItem = async function(projectId, kind, itemId) {
     const definition = kindDefinition(kind);
     const project = await Projects.findOneAsync({ '_id': projectId }, { fields: { [definition.chain[0]]: 1 } });
     if (!project) return null;
+    return locate(project, definition, itemId);
+};
+
+// The item in a project document: { item, parentId, index } or null
+const locate = function(project, definition, itemId) {
     const top = project[definition.chain[0]] || [];
     if (definition.chain.length === 1) {
         const index = top.findIndex(item => item && item[definition.id] === itemId);
@@ -388,35 +393,88 @@ export const addItem = async function(userId, projectId, kind, item, options = {
 };
 
 // ---------------------------------------------------------------- removeItem
-export const removeItem = async function(userId, projectId, kind, itemId) {
+// options.with (server only, for a product's own method): the items that go
+// with this one ([{ kind, itemId }], e.g. OMD's flows and contradictions of a
+// deleted activity), a cascade: removed in the same update, each with the
+// product's canEditItem and itemChanged, and recorded in the same ONE
+// version (its `cascade`: the dependent items removed, as they were). A
+// dependent already gone is left out of it. Without `with`, one item and one
+// version, as before.
+export const removeItem = async function(userId, projectId, kind, itemId, options = {}) {
     const definition = kindDefinition(kind);
     check(projectId, String);
     check(itemId, String);
+    check(options, Match.ObjectIncluding({ with: Match.Optional([Match.ObjectIncluding({ kind: String, itemId: String })]) }));
     await requireItemEditor(userId, projectId, kind, 'remove', itemId);
-    const found = await findItem(projectId, kind, itemId);
-    if (!found) return { status: 'not-found' };
-    // A $pull needs no validation, and collection2 would run the items'
-    // autoValues on its condition (a schema whose id is an autoValue, such
-    // as OMD's processes, would then pull nothing): it is written on the raw
-    // collection, with the lastUpdated fields set here
-    const target = definition.parent ? definition.chain[0] + '.$[].' + definition.path : definition.path;
-    const written = await Projects.rawCollection().updateOne({
+    // The dependents: each once, never the item itself
+    const seen = new Set([kind + '\u0000' + itemId]);
+    const dependents = [];
+    for (const dependent of options.with || []) {
+        const key = dependent.kind + '\u0000' + dependent.itemId;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        const dependentDefinition = kindDefinition(dependent.kind);
+        // Two kinds in one top-level array (a process and its activities)
+        // can't be pulled in one update
+        if (dependent.kind !== kind && dependentDefinition.chain[0] === definition.chain[0]) {
+            throw new Meteor.Error('invalid-kind', 'A ' + dependent.kind + ' item cannot be removed with a ' + kind + ' item.');
+        }
+        if (!await canEditItem(userId, projectId, dependent.kind, 'remove', dependent.itemId)) {
+            throw new Meteor.Error('not-authorized', 'You cannot change this item.');
+        }
+        dependents.push({ kind: dependent.kind, itemId: dependent.itemId, definition: dependentDefinition });
+    }
+    for (const other of dependents) {
+        if (other.kind !== kind && dependents.some(d => d.kind !== other.kind && d.definition.chain[0] === other.definition.chain[0])) {
+            throw new Meteor.Error('invalid-kind', 'A ' + other.kind + ' item cannot be removed with the others.');
+        }
+    }
+    // One $pull per array: the item, and the dependents of each kind. A $pull
+    // needs no validation, and collection2 would run the items' autoValues on
+    // its condition (a schema whose id is an autoValue, such as OMD's
+    // processes, would then pull nothing): it is written on the raw
+    // collection, with the lastUpdated fields set here. The document as it
+    // was before the update says what was removed.
+    const all = [{ kind: kind, itemId: itemId, definition: definition }].concat(dependents);
+    const pull = {};
+    const projection = {};
+    all.forEach(function({ itemId: id, definition: d }) {
+        const target = d.parent ? d.chain[0] + '.$[].' + d.path : d.path;
+        pull[target] = pull[target] || { [d.id]: { $in: [] } };
+        pull[target][d.id].$in.push(id);
+        projection[d.chain[0]] = 1;
+    });
+    const written = await Projects.rawCollection().findOneAndUpdate({
         '_id': projectId,
         [definition.chain.join('.') + '.' + definition.id]: itemId
     }, {
-        $pull: { [target]: { [definition.id]: itemId } },
+        $pull: pull,
         $set: await lastUpdatedFields(userId)
-    });
-    if (!written.modifiedCount) return { status: 'not-found' };
+    }, { returnDocument: 'before', projection: projection });
+    const before = written && written.lastErrorObject ? written.value : written;
+    if (!before) return { status: 'not-found' };
+    const found = locate(before, definition, itemId);
+    if (!found) return { status: 'not-found' };
+    const removed = [];
+    for (const dependent of dependents) {
+        const was = locate(before, dependent.definition, dependent.itemId);
+        if (was) removed.push({ kind: dependent.kind, itemId: dependent.itemId, parentId: was.parentId, item: was.item });
+    }
+    const writeOptions = await autoValueContext(userId);
     await itemChanged({
         op: 'remove', kind: kind, projectId: projectId, itemId: itemId, parentId: found.parentId,
-        item: found.item, userId: userId, writeOptions: await autoValueContext(userId)
+        item: found.item, userId: userId, writeOptions: writeOptions
     });
-    const version = await saveProjectChange({
-        projectId: projectId, userId: userId,
-        entry: { op: 'remove', kind: kind, itemId: itemId, parentId: found.parentId, item: found.item }
-    });
-    return { status: 'ok', version: version.number };
+    for (const r of removed) {
+        await itemChanged({
+            op: 'remove', kind: r.kind, projectId: projectId, itemId: r.itemId, parentId: r.parentId,
+            item: r.item, userId: userId, writeOptions: writeOptions
+        });
+    }
+    const entry = { op: 'remove', kind: kind, itemId: itemId, parentId: found.parentId, item: found.item };
+    if (removed.length) entry.cascade = removed;
+    const version = await saveProjectChange({ projectId: projectId, userId: userId, entry: entry });
+    return { status: 'ok', version: version.number, removed: removed.map(r => ({ kind: r.kind, itemId: r.itemId })) };
 };
 
 // ---------------------------------------------------------------- moveItem

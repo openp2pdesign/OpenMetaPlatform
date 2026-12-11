@@ -14,7 +14,7 @@ const versionBody = function(version) {
         return JSON.stringify(JSON.parse(version.diff), null, '\t');
     }
     const body = {};
-    ['op', 'kind', 'itemId', 'parentId', 'fields', 'item', 'from', 'to', 'edits'].forEach(function(key) {
+    ['op', 'kind', 'itemId', 'parentId', 'fields', 'item', 'cascade', 'from', 'to', 'edits'].forEach(function(key) {
         if (version[key] !== undefined) body[key] = version[key];
     });
     return JSON.stringify(body, null, '\t');

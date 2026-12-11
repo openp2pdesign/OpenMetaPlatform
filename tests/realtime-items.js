@@ -213,6 +213,51 @@ const until = async (fn, ms = 8000, step = 200) => {
       check('delete one item while another is edited: no ghost, no lost edit', ghosts === 0, { rounds: ROUNDS, roundsWithAGhostOrALostEdit: ghosts }, { ghost: '1/10 (0/10 in the other run)' });
     }
 
+    // 4b. deleting an activity (OMD's deleteActivity): a cascade, one version with every item removed, as on 0.3
+    {
+      const e1 = (await callIn(A, 'addItem', pid, 'activities', activity(p0, 'E1'), { parentId: p0.id })).itemId;
+      const e1item = await item(e1), y = await item(yId);
+      const ef = (await callIn(A, 'addItem', pid, 'flows', flow('EF', e1, yId))).itemId;
+      const ec = (await callIn(A, 'addItem', pid, 'contradictions', { title: 'EC', description: 'x', firstNode: e1item.subject.id, secondNode: y.object.id })).itemId;
+      const v0 = (await versionsOf(pid)).length, s0 = await editsOf(pid);
+      const del = await callIn(A, 'deleteActivity', pid, p0.id, e1);
+      const vs = (await versionsOf(pid)).slice(v0), v = vs[0];
+      const pr = await project(pid);
+      const gone = !(await item(e1)) && !(pr.flows || []).some(f => f.id === ef) && !(pr.contradictions || []).some(c => c.id === ec) &&
+        !(await db.collection('activities').findOne({ _id: e1 })) && !(await db.collection('flows').findOne({ _id: ef })) &&
+        !(await db.collection('contradictions').findOne({ _id: ec })) && (await db.collection('activityelements').countDocuments({ activityId: e1 })) === 0;
+      const cascade = v && (v.cascade || []).map(c => c.kind + ':' + c.itemId + ':' + (c.item && c.item.title)).sort();
+      check('delete an activity with a flow and a contradiction: one version (the activity, the two others in its cascade), one edit counted, gone everywhere',
+        del.status === 'ok' && del.flows === 1 && del.contradictions === 1 && vs.length === 1 && v.op === 'remove' && v.kind === 'activities' && v.itemId === e1 &&
+        v.item.title === 'E1' && JSON.stringify(cascade) === JSON.stringify(['contradictions:' + ec + ':EC', 'flows:' + ef + ':EF'].sort()) &&
+        (await editsOf(pid)) - s0 === 1 && gone,
+        { result: del.status, versionsAdded: vs.length, version: v && { op: v.op, kind: v.kind, item: v.item && v.item.title, cascade }, editsAdded: (await editsOf(pid)) - s0, goneEverywhere: gone },
+        { versionsAdded: 1, note: 'on 0.4 before this change: three versions, one per item' });
+      // a dependent edited while the activity is deleted: no ghost; the version records the flow as it was removed
+      let ghosts = 0;
+      for (let i = 0; i < ROUNDS; i++) {
+        const g = (await callIn(A, 'addItem', pid, 'activities', activity(p0, 'G' + i), { parentId: p0.id })).itemId;
+        const gf = (await callIn(A, 'addItem', pid, 'flows', flow('GF' + i, g, yId))).itemId;
+        const w0 = (await versionsOf(pid)).length;
+        const [rd, re] = await Promise.all([callIn(A, 'deleteActivity', pid, p0.id, g),
+          callIn(B, 'updateItem', pid, 'flows', gf, { title: { from: 'GF' + i, to: 'GF edited ' + i } })]);
+        const ws = (await versionsOf(pid)).slice(w0), removal = ws.find(x => x.op === 'remove');
+        const inP = ((await project(pid)).flows || []).some(f => f.id === gf), inC = !!(await db.collection('flows').findOne({ _id: gf }));
+        const recorded = removal && (removal.cascade || []).find(c => c.itemId === gf);
+        const titleOk = recorded && (re.status === 'ok' ? recorded.item.title === 'GF edited ' + i : recorded.item.title === 'GF' + i);
+        if (rd.status !== 'ok' || inP || inC || !titleOk || !['ok', 'not-found'].includes(re.status)) ghosts++;
+      }
+      check('delete an activity while its flow is edited: the flow gone everywhere, the cascade holds it as it was removed', ghosts === 0,
+        { rounds: ROUNDS, roundsWithAGhostOrAWrongRecord: ghosts });
+      // the client can't name dependents: removeItem's method takes no `with`
+      const h = (await callIn(A, 'addItem', pid, 'activities', activity(p0, 'H'), { parentId: p0.id })).itemId;
+      const hf = (await callIn(A, 'addItem', pid, 'flows', flow('HF', xId, yId))).itemId;
+      const hr = await callIn(A, 'removeItem', pid, 'activities', h, { with: [{ kind: 'flows', itemId: hf }] });
+      const hfStays = ((await project(pid)).flows || []).some(f => f.id === hf);
+      check('the removeItem method ignores a `with` from the client (an unrelated flow stays)', hr.status === 'ok' && !hr.removed.length && hfStays, { result: hr, flowStays: hfStays });
+      await callIn(A, 'removeItem', pid, 'flows', hf);
+    }
+
     // 5. two adds at once
     {
       const before = (await project(pid)).activitiesCount;

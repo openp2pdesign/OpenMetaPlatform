@@ -19,7 +19,7 @@
 }
 
 .slogan {
-    font-family: var(--omp-font-display);
+    font-family: var(--omp-font-body);
     font-weight: 300;
     color: var(--omp-color-muted);
     background: #fff;

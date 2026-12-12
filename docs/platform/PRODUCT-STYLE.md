@@ -9,7 +9,7 @@ Status: **implemented** on branch `product-style` (platform, OpenMetaDesign and 
 | `client/stylesheets/main.css` | `@import` of Google Fonts Dosis 300/700 and Fira Sans 300/400/500; `font-family: 'Fira Sans'` (body, notifications); navbar links `#337ab7` / `#23527c`; `--bs-body-font-size: 14px` | `--omp-font-body`, `--omp-color-navbar-link*`, `--omp-font-size-base`; no request to Google |
 | `client/templates/projects/viz/viz.css` | `#f57f2a`, `#ee471a` (field buttons, tab icons), `#fff` on them, `Fira Sans` (SVG, tooltips), `#6aedc7` / `#39c2c9` (legend of the edits chart) | `--omp-color-accent`, `-accent-hover`, `-on-accent`, `--omp-font-body`, `--omp-color-chart-1`, `-chart-2` |
 | `client/templates/modals/project/edit_html/edit_html.css` | `#f57f2a` (`.icon-background`, everywhere), `#fff` | `--omp-color-accent`, `-on-accent` |
-| `client/templates/home/home.css` | the tagline in `Dosis` 300, `#7c7c7c` | `--omp-font-display`, `--omp-color-muted` |
+| `client/templates/home/home.css` | the tagline in `Dosis` 300, `#7c7c7c` | `--omp-font-display` (`--omp-font-body` since `font-plex`, section 5), `--omp-color-muted` |
 | `client/templates/login/login.css` | Bootstrap 3 blues `#337ab7`, `#2e6da4`, `#286090` on the account forms' buttons | `--omp-color-form-button`, `-border`, `-hover` |
 | `app/package.json` | `d3`, `leaflet`, `node-geocoder` | OpenMetaDesign's own `package.json` |
 
@@ -21,7 +21,7 @@ Decisions (December 2026):
 
 - `tokens.json` at the product's root, in the W3C Design Tokens Community Group format, so that the project website reads the same file from each product's repo at build time. It has the colours, the font families, the font files, the logo paths and the product's display name.
 - Each token is a CSS variable `--omp-<group>-<name>`.
-- Without tokens: plain Bootstrap 5, 16px (OpenMetaTemplate has none).
+- Without tokens: plain Bootstrap 5, 16px (OpenMetaTemplate has none), with the platform's default fonts (section 5, since 2026-12-12; before: Bootstrap's system fonts).
 - OpenMetaDesign gets its colours, fonts and 14px base through its own tokens, with its fonts self-hosted in its `public/fonts/` (no Google Fonts).
 
 Why the vocabulary is what it is: each token stands for exactly one value the platform's CSS used to hard-code, applied to exactly the same rules, so that OpenMetaDesign looks the same after the move. A broader token (say `color.link` mapped to `--bs-link-color`, or `color.primary` to every `.btn-primary`) would have changed OMD's other links and buttons, which were Bootstrap's own. A product that wants those changed does it in its own CSS. The design's earlier `space.unit` and `space.radius` were dropped: nothing in the platform used them.
@@ -63,3 +63,16 @@ See the branch's report for the details. In short:
 - The template with no tokens.
 - The checkpoint.
 - Docker builds of both products from local paths.
+
+## 5. Fonts: IBM Plex, Dosis for the brand (2026-12-12)
+
+Decided by the author on 2026-12-12 (branch `font-plex`, platform, OpenMetaDesign and OpenMetaTemplate):
+
+- **Fonts belong to the product's tokens** (`font.body`, `font.display`, `font.mono`, and the files in `$extensions["org.openmetadesign"].fonts`). The platform's defaults (`client/stylesheets/tokens.css`) are what a product without font tokens gets.
+- **The new default**, the same in the platform and in OpenMetaDesign's tokens: **IBM Plex Sans** for all text (body, headings, the UI), **IBM Plex Mono** for monospace text in the UI (`code`, `pre`, `kbd`: the JSON tab, the versions' diffs), **Dosis only for the branding**: the brand name with its mark (`.brand-name`: the navbar brand when it is text, the generic home page's heading, OpenMetaDesign's home heading and its name in the about and help texts). Nothing else uses Dosis: the home page's tagline, in Dosis 300 before, is in the body font (weight 300). Space Grotesk, which the project website uses for its headings, is not used. Fira Sans, OpenMetaDesign's body font since its first version, is gone.
+- **The brand's markup** follows the website: `<span class="brand-name"><span class="brand-mark">MARK</span>Name</span>`, `.brand-mark { display: inline-block; min-width: 1.4em; }`, so that marks of different symbols take about the same room. Plain strings (the page's `<title>`, alt texts, the tests) stay `MARK + Name`, with no space.
+- **The marks, aligned with the website** (the same day): OpenMetaDesign `÷÷÷` (unchanged), OpenMetaPlatform `+++` (`platform.json`; `■■■` before), OpenMetaTemplate `---` (its `brand.js` since `ea294db`; `□□□` before, still written in its comment, its checklist, `docs/products.json`, the README's products table, the contract and the student docs). The page titles: `÷÷÷Open Meta Design`, `---OpenMetaTemplate`; the platform's mark is not in the app (only the website reads `platform.json`).
+- **New token `font.mono`**: monospace text had no token (the platform's `pre` said `monospace`, Bootstrap's `code` its own stack); it also sets `--bs-font-monospace`. `font.display` keeps its name; its use is narrowed to the brand. No colour, size or spacing token changed.
+- **Heavier headings** (the author's visual check, the same day): new tokens `font.h1-weight` (700, IBM Plex Sans Bold) and `font.heading-weight` (600, SemiBold, `h2` to `h6`), `$type` `fontWeight`, instead of Bootstrap's 500 for all six; one rule in `client/stylesheets/main.css`. Both files exist (the platform's and OpenMetaDesign's), and a product that gives its body font's files must have a file of each heading weight (checked at startup), so that no bold is synthesised. Rules with their own weight keep it (the chat dock's title, 600; the brand, 700).
+- **The brand** is one rule on `.brand-name` and `.brand-mark`: the brand token, weight 700 (the only Dosis file), `font-synthesis: none`, so that no heading, `strong` or product class changes it.
+- **Files**, self-hosted as WOFF2, no npm dependency: IBM Plex Sans 300, 400, 400 italic, 500, 600, 700 and IBM Plex Mono 400, 700 from IBM's official releases on GitHub (`@ibm/plex-sans@1.3.6`, `@ibm/plex-mono@2.5.0`, the `complete` WOFF2 files, unchanged, one per weight, no `unicode-range`); Dosis 700 as OpenMetaDesign already self-hosted it (Google Fonts' files, three subsets). The weights are the ones the CSS uses (Bootstrap's headings 500, bold 700, the chat dock 600, the tagline 300, `em` in italic). The platform's copies are in `app/public/fonts/` (served at `/fonts/`, `@font-face` in `client/stylesheets/fonts.css`); OpenMetaDesign's in its `public/fonts/`, declared in its `tokens.json` (the website reads them from there). Licences (SIL OFL 1.1) next to the files.

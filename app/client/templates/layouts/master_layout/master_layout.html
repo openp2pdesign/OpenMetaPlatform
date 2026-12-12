@@ -6,7 +6,7 @@
                 <img class="img-fluid d-lg-none" src="{{brand.logo.small}}" alt="{{brand.displayName}}">
                 <img class="img-fluid d-none d-lg-inline" src="{{brand.logo.large}}" alt="{{brand.displayName}}">
                 {{else}}
-                {{brand.displayName}}
+                {{> BrandName}}
                 {{/if}}
             {{/linkTo}}
             <button type="button" class="navbar-toggler" data-bs-toggle="collapse" data-bs-target="#navigationbar" aria-controls="navigationbar" aria-expanded="false">

@@ -96,7 +96,7 @@ A product is a folder (not a Meteor package) with:
 
 - `product.json`: `name`, `title`, `description`, `version`, `platform` (the platform API version it is written for: this is platform `0.3`), `prefix` (every template's name starts with it) and `license`;
 - three entry files, `both.js`, `server.js` and `client.js`, each ending with `export default defineProduct({...})`: its project fields, collections, methods and publications, the project page's tabs and visualization, its brand (name, title, description, logos, and an optional mark shown before the name, such as OpenMetaDesign's `÷÷÷`);
-- optionally `tokens.json`, its design tokens (colours, fonts and their files, display name and logos, in the W3C Design Tokens format; without it the platform looks like plain Bootstrap), `package.json` and `package-lock.json` (its own npm packages, installed in the slot; the platform's are peer dependencies), `i18n/` (its texts), `public/` (served at `/product/...`), and anything else (a `README.md`, a `LICENSE`).
+- optionally `tokens.json`, its design tokens (colours, fonts and their files, display name and logos, in the W3C Design Tokens format; without it the platform looks like plain Bootstrap, with the platform's fonts: IBM Plex Sans, IBM Plex Mono, Dosis for the brand), `package.json` and `package-lock.json` (its own npm packages, installed in the slot; the platform's are peer dependencies), `i18n/` (its texts), `public/` (served at `/product/...`), and anything else (a `README.md`, a `LICENSE`).
 
 Product code reaches the platform only through `app/imports/platform/api.js`, and changes a project only with `editProject` (which checks who may edit it and records the version).
 
@@ -109,7 +109,7 @@ The products approved for this list (the same as [`docs/products.json`](docs/pro
 | Product | Mark | What it is | Contract | Maintainer | Status |
 |---|---|---|---|---|---|
 | [OpenMetaDesign](https://github.com/openp2pdesign/OpenMetaDesign) | `÷÷÷` | The collaborative design of collaborative design processes (activities, flows, contradictions, a timeline and a map). The platform was extracted from it. AGPL-3.0. | 0.3 | Massimo Menichinelli | maintained |
-| [OpenMetaTemplate](https://github.com/openp2pdesign/OpenMetaTemplate) | `□□□` | A minimal product (projects with notes), the starting point for a new one, and the default product. MIT. | 0.3 | Massimo Menichinelli | maintained |
+| [OpenMetaTemplate](https://github.com/openp2pdesign/OpenMetaTemplate) | `---` | A minimal product (projects with notes), the starting point for a new one, and the default product. MIT. | 0.3 | Massimo Menichinelli | maintained |
 
 ## Documentation
 

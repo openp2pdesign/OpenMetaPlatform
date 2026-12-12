@@ -346,12 +346,12 @@ const loadDeclarations = async function() {
     if (both && both.brand) {
         ok('brand: ' + (both.brand.mark ? 'mark ' + JSON.stringify(both.brand.mark) + ', ' : 'no mark, ') + 'name ' + JSON.stringify(both.brand.name) + ', title ' + JSON.stringify(both.brand.title));
         if (both.brand.mark && /[^ -~]/.test(both.brand.mark)) {
-            note('the mark ' + JSON.stringify(both.brand.mark) + ' has characters outside ASCII (expected for a symbol such as ÷÷÷ or □□□): the platform checks its characters, not your fonts. Check in the browser that the product\'s fonts (tokens font.body, font.display, or the system\'s) draw them');
+            note('the mark ' + JSON.stringify(both.brand.mark) + ' has characters outside ASCII (expected for a symbol such as ÷÷÷): the platform checks its characters, not your fonts. Check in the browser that the product\'s fonts (tokens font.display, the brand\'s, and font.body, or the platform\'s defaults) draw them');
         }
         // The convention (not a rule): one symbol repeated three times, attached
         const symbols = both.brand.mark ? Array.from(both.brand.mark) : [];
         if (both.brand.mark && !(symbols.length === 3 && symbols.every(c => c === symbols[0] && c !== ' '))) {
-            note('the mark ' + JSON.stringify(both.brand.mark) + ' is not one symbol repeated three times, attached to the name (the convention: ÷÷÷, □□□); allowed, but check that it is what you want');
+            note('the mark ' + JSON.stringify(both.brand.mark) + ' is not one symbol repeated three times, attached to the name (the convention: ÷÷÷, +++, ---); allowed, but check that it is what you want');
         }
         if (both.tokens) {
             try {
@@ -361,7 +361,7 @@ const loadDeclarations = async function() {
                 bad('tokens.json: ' + error.message);
             }
         } else {
-            ok('no tokens: the platform\'s defaults (plain Bootstrap)');
+            ok('no tokens: the platform\'s defaults (plain Bootstrap, with the platform\'s fonts: IBM Plex Sans, IBM Plex Mono, Dosis for the brand)');
         }
         for (const url of [].concat(both.brand.logo ? Object.values(both.brand.logo) : [])) {
             if (!url.startsWith('/product/')) continue;

@@ -2,7 +2,9 @@
 /* The product's design tokens: their defaults                               */
 /*****************************************************************************/
 /* Every colour and font of the platform's own CSS is one of these variables.
-   Their defaults are plain Bootstrap 5 (its blue, its system fonts, 16px). A
+   Their defaults are plain Bootstrap 5 (its blue, 16px), with the platform's
+   own fonts (fonts.css, set by the author on 2026-12-12): IBM Plex Sans for
+   all text, IBM Plex Mono for monospace text, Dosis for the brand only. A
    product changes them with its tokens.json (docs/platform/PRODUCT-CONTRACT.md):
    server/brand.js puts its values in a <style> in the head, after this
    stylesheet, so they win. Bootstrap's own variables are set from them only
@@ -27,11 +29,18 @@
     /* The legend of the edits chart (its lines are --bs-primary and --bs-success) */
     --omp-color-chart-1: var(--bs-primary);
     --omp-color-chart-2: var(--bs-success);
-    /* Fonts: the body text (also SVG, tooltips, notifications), the home
-       page's tagline, and the base size */
-    --omp-font-body: var(--bs-font-sans-serif);
-    --omp-font-display: var(--omp-font-body);
+    /* Fonts: the body text (all text: headings and the UI too; also SVG,
+       tooltips, notifications), the brand (its name with its mark,
+       .brand-name, and nothing else), monospace text (code, pre, kbd: the
+       JSON and versions tabs), and the base size */
+    --omp-font-body: "IBM Plex Sans", var(--bs-font-sans-serif);
+    --omp-font-display: "Dosis", var(--omp-font-body);
+    --omp-font-mono: "IBM Plex Mono", SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
     --omp-font-size-base: 1rem;
+    /* The headings' weights (in font.body: files 700 and 600 in fonts.css) */
+    --omp-font-h1-weight: 700;
+    --omp-font-heading-weight: 600;
 
     --bs-body-font-size: var(--omp-font-size-base);
+    --bs-font-monospace: var(--omp-font-mono);
 }

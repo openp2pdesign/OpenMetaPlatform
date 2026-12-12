@@ -30,7 +30,7 @@ Each entry file ends with `export default defineProduct({ ... })` (from `/import
 | `brand` | `both.js` | object, required (section 5) | |
 | `projectFields` | `both.js` | SimpleSchema fields, added to the project schema | `{}` |
 | `settingsFields` | `both.js` | array (section 7) | `[]` |
-| `tokens` | `both.js` | the product's `tokens.json` (section 5) | the platform's defaults: plain Bootstrap |
+| `tokens` | `both.js` | the product's `tokens.json` (section 5) | the platform's defaults: plain Bootstrap, with the platform's fonts |
 | `items` | `both.js` | the product's item arrays (section 3, "Item operations"), 0.4 | none: the item operations change only the project's own fields |
 | `canEditItem`, `prepareItem`, `prepareChanges`, `itemChanged` | `server.js` | the item operations' hooks (section 3), 0.4 | yes / unchanged / unchanged / nothing |
 | `initialProject`, `editableProjectFields`, `removeProjectData`, `discussionTarget`, `discussionAdded` | `server.js` | section 3 | section 3 |
@@ -188,7 +188,7 @@ Several people may have the same project, the same item, the same form open (REA
 ```js
 export const brand = {
     name: 'OpenMetaTemplate',            // the product's name in texts
-    mark: '□□□',                         // optional: shown before the name and the title
+    mark: '---',                         // optional: shown before the name and the title
     title: 'OpenMetaTemplate',           // the page title (after the mark)
     description: '...',                  // the meta description, and the generic home's slogan
     logo: { small: url, large: url },    // the navbar's logos ({{brand.logo.small}})
@@ -198,14 +198,15 @@ export const brand = {
 
 `name`, `title` and `description` are required, `mark`, `logo` and `headTags` optional; no other key. All of it is in the served HTML (`server/brand.js`). Templates read it with `{{brand.*}}`. URLs of the product's own files start with `/product/` (section 6).
 
-The **mark** is a short string shown before the product's name. By convention it is **one symbol repeated three times, attached to the name with no space**: OpenMetaDesign's `÷÷÷`, the template's `□□□` (U+25A1 three times), the platform's own `■■■` (U+25A0 three times, in `platform.json`, below).
-- The platform writes the mark followed by the text, with nothing in between: the page title is `mark + title` (OpenMetaDesign: `÷÷÷` + `Open Meta Design` = `÷÷÷Open Meta Design`), and the navbar brand is `mark + name`, as the logo images' text alternative, or as text when the product has no logo. The generic home page's heading is `mark + title` too. Templates get the two as `{{brand.pageTitle}}` and `{{brand.displayName}}`. Without a mark: the title and the name alone.
-- The platform adds no space: a mark is written exactly as given, so it reads the same wherever it is used (the app, the project website). A space at the end of a mark would show as a gap before the name; the convention is no gap (`□□□OpenMetaTemplate`). The convention is not enforced: `bin/check-product` notes a mark that doesn't follow it.
+The **mark** is a short string shown before the product's name. By convention it is **one symbol repeated three times, attached to the name with no space**: OpenMetaDesign's `÷÷÷`, the template's `---` (the hyphen-minus three times), the platform's own `+++` (the plus sign three times, in `platform.json`, below).
+- The platform writes the mark followed by the text, with nothing in between: the page title is `mark + title` (OpenMetaDesign: `÷÷÷` + `Open Meta Design` = `÷÷÷Open Meta Design`), and the navbar brand is `mark + name`, as the logo images' text alternative, or as text when the product has no logo. The generic home page's heading is `mark + title` too. Templates get the two as `{{brand.pageTitle}}` and `{{brand.displayName}}` (plain strings: the `<title>`, alt texts). Without a mark: the title and the name alone.
+- **Shown as text, the brand is markup** in the brand font (`font.display`): `{{> BrandName}}` (mark + name) and `{{> BrandTitle}}` (mark + title) render `<span class="brand-name"><span class="brand-mark">MARK</span>Name</span>` (no `brand-mark` span without a mark), as the project website does. `.brand-mark` is `display: inline-block; min-width: 1.4em`, so marks of different symbols take about the same room; the page's text still reads `mark + name`, with nothing in between. The platform uses them for the navbar brand without a logo and the generic home page's heading; a product uses them wherever it writes its name as the brand (OpenMetaDesign: its home page's heading and its name in the about and help texts). Nothing else is in the brand font.
+- The platform adds no space: a mark is written exactly as given, so it reads the same wherever it is used (the app, the project website). A space at the end of a mark would show as a gap before the name; the convention is no gap (`---OpenMetaTemplate`). The convention is not enforced: `bin/check-product` notes a mark that doesn't follow it.
 - Plain text, checked at startup (`lib/brand_mark.js`): at most 8 characters; no markup or entity characters (`<`, `>`, `&`, quotes, backticks), control or invisible formatting characters, line breaks, tabs or double spaces; it must not start with a space; an empty string is refused (leave the key out instead).
 - A logo drawn as an image (OpenMetaDesign's SVGs) carries its own picture of the mark: the platform doesn't add text next to it.
-- **The check limits the characters, not the fonts.** The platform doesn't know which characters the product's fonts (`font.body`, `font.display`, or the browser's default without tokens) can draw: a mark such as `÷÷÷` or `□□□` that the font lacks is drawn in a fallback font, or as an empty box. Check it in the browser; with self-hosted fonts split by `unicodeRange`, check that a subset covers the mark. `bin/check-product` notes a mark with characters outside ASCII (expected for these marks: the note asks you to look at it in the browser).
+- **The check limits the characters, not the fonts.** The platform doesn't know which characters the product's fonts (`font.display` for the brand, `font.body`, or the platform's default fonts without tokens) can draw: a mark such as `÷÷÷` that the font lacks is drawn in a fallback font, or as an empty box. Check it in the browser; with self-hosted fonts split by `unicodeRange`, check that a subset covers the mark. `bin/check-product` notes a mark with characters outside ASCII (expected for these marks: the note asks you to look at it in the browser).
 
-**The platform's own identity** is `platform.json` at the root of the platform repo: `{ "name": "OpenMetaPlatform", "title": "OpenMetaPlatform", "mark": "■■■" }` (only these three keys). It is for the project website, which shows the platform as `■■■OpenMetaPlatform`; the app doesn't read it: every page of the running app, the generic home and help pages included, carries the product's brand. Its mark follows the same rules as a product's, checked by `docs/check-products.mjs` with `lib/brand_mark.js`.
+**The platform's own identity** is `platform.json` at the root of the platform repo: `{ "name": "OpenMetaPlatform", "title": "OpenMetaPlatform", "mark": "+++" }` (only these three keys). It is for the project website, which shows the platform as `+++OpenMetaPlatform`; the app doesn't read it: every page of the running app, the generic home and help pages included, carries the product's brand. Its mark follows the same rules as a product's, checked by `docs/check-products.mjs` with `lib/brand_mark.js`.
 
 ### Design tokens (`tokens.json`)
 
@@ -216,7 +217,7 @@ import tokens from './tokens.json';
 export default defineProduct({ brand, tokens, ... });
 ```
 
-Without tokens (OpenMetaTemplate), the platform looks like plain Bootstrap 5: its blue, its system fonts, 16px. The platform knows a fixed set of tokens; each is a CSS variable `--omp-<group>-<name>`, whose default is in `app/client/stylesheets/tokens.css`. An unknown token, a wrong `$type` or a malformed value stops the app at startup (`lib/tokens.js`).
+Without tokens (OpenMetaTemplate), the platform looks like plain Bootstrap 5 (its blue, 16px) with the platform's own fonts: IBM Plex Sans for all text, IBM Plex Mono for monospace text, Dosis only for the brand (the default set by the author on 2026-12-12; the files are the platform's, `app/public/fonts/`, served at `/fonts/`, `@font-face` rules in `app/client/stylesheets/fonts.css`). Fonts are the product's choice: a product's `font.*` tokens and its own font files replace these. The platform knows a fixed set of tokens; each is a CSS variable `--omp-<group>-<name>`, whose default is in `app/client/stylesheets/tokens.css`. An unknown token, a wrong `$type` or a malformed value stops the app at startup (`lib/tokens.js`).
 
 | Token | `$type` | Default | Used for |
 |---|---|---|---|
@@ -226,11 +227,13 @@ Without tokens (OpenMetaTemplate), the platform looks like plain Bootstrap 5: it
 | `color.form-button`, `-border`, `-hover` | color | Bootstrap primary, `#0b5ed7` | the buttons of the account forms (login, sign-up...) |
 | `color.muted` | color | Bootstrap's secondary text | the generic home page's tagline |
 | `color.chart-1`, `color.chart-2` | color | Bootstrap primary, success | the legend of the edits chart (edits, comments) |
-| `font.body` | fontFamily | Bootstrap's system fonts | the body text, SVG, tooltips, notifications |
-| `font.display` | fontFamily | `font.body` | the generic home page's tagline (and the product's own logo text, if it uses it) |
+| `font.body` | fontFamily | `"IBM Plex Sans"`, then Bootstrap's system fonts | all text: the body, headings and the UI, SVG, tooltips, notifications, the generic home page's tagline |
+| `font.display` | fontFamily | `"Dosis"`, then `font.body` | only the brand: its name with its mark (`.brand-name`, `{{> BrandName}}`, `{{> BrandTitle}}`) |
+| `font.mono` | fontFamily | `"IBM Plex Mono"`, then Bootstrap's monospace fonts | monospace text: `code`, `pre`, `kbd` (the JSON and versions tabs); also `--bs-font-monospace` |
+| `font.h1-weight`, `font.heading-weight` | fontWeight | `700`, `600` | the weight of `h1` (`.h1`), and of `h2` to `h6` (Bootstrap: 500 for all); a whole number from 1 to 1000, which must be the weight of one of the product's files of its body font when it gives them |
 | `font.size-base` | dimension | `1rem` (16px) | the body text's size (`--bs-body-font-size`) |
 
-- Values: a colour is a hex string (`"#f57f2a"`) or the format's object `{ "colorSpace": "srgb", "components": [r, g, b], "hex": "#..." }` (components from 0 to 1, `hex` must match them); a dimension is `{ "value": 14, "unit": "px" }` (`px` or `rem`); a font family is a name or an array of names (`["Fira Sans", "sans-serif"]`). A group may give the `$type` of all its tokens.
+- Values: a colour is a hex string (`"#f57f2a"`) or the format's object `{ "colorSpace": "srgb", "components": [r, g, b], "hex": "#..." }` (components from 0 to 1, `hex` must match them); a dimension is `{ "value": 14, "unit": "px" }` (`px` or `rem`); a font weight is a whole number (`600`); a font family is a name or an array of names (`["IBM Plex Sans", "sans-serif"]`). A group may give the `$type` of all its tokens.
 - `$extensions["org.openmetadesign"]` has what the format has no type for: `name`, the product's display name, `mark` and `logo` (`small`, `large`), which must be the brand's (checked at startup; tokens that give the `name` must also give the brand's `mark`, if it has one, so that the website writes the name as the app does); and `fonts`, the font files, one `@font-face` each: `{ "family", "weight", "style", "src", "unicodeRange" }`, with `src` a `/product/...` URL of a `.woff2`, `.woff`, `.ttf` or `.otf` file in the product's `public/`. Self-host the fonts (OpenMetaDesign: `public/fonts/`, under the OFL): no page asks Google or another host for them.
 - The platform puts the tokens in a `<style id="omp-tokens">` in the head of every page (`server/brand.js`), after the app's stylesheet, so they override the defaults.
 - The product's own CSS may use the variables too (`color: var(--omp-color-accent)`). Bootstrap's other variables (link colour, buttons...) are not set from the tokens: a product that wants them changed does so in its own CSS.
@@ -359,6 +362,8 @@ A product written for 0.3 needs these changes (OpenMetaDesign's and OpenMetaTemp
 2. **Versions are no longer in the project document.** Code that reads `project.versions` reads the `ProjectVersions` collection instead (`projectId`, `number`; publication `projectVersions(projectId)`). Neither product's app code did; their test scripts did. `versionsCount` stays in the project. The platform moves the versions of an existing database out at its first start on 0.4 (`server/migrations/versions_collection.js`, idempotent); a database migrated so can no longer be opened by 0.3: back it up first.
 3. Optional, recommended for anything several people edit: declare the product's arrays as `items`, and write them with the item operations and the per-field check instead of `editProject` (section 3); forms send `{ from, to }` and show conflicts (`formSession` does it). A product that keeps using `editProject` works as before (with the same lost updates under concurrent edits: REALTIME.md).
 4. D3 views: `redrawFrom` in the template instead of `Tracker.autorun` (section 4). No element or item may have the id `project` (the whole project's chat room).
+
+Added later within 0.4, without a version change because nothing existing breaks (branch `font-plex`, 2026-12-12): the `font.mono`, `font.h1-weight` and `font.heading-weight` tokens; the `BrandName` and `BrandTitle` templates (section 5); the default fonts (IBM Plex Sans, IBM Plex Mono, Dosis for the brand only, instead of Bootstrap's system fonts); `font.display` now applies to the brand only, and the generic home page's tagline is in `font.body`. A product without font tokens changes look (its text is in IBM Plex Sans); one with its own `font.body` keeps it. A product that gives `font.mono` needs a platform with this change.
 
 ## 12. What changed from platform 0.2
 

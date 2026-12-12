@@ -1,0 +1,21 @@
+/* The brand (BrandName, BrandTitle): the only text in the brand font. One
+   rule for the name and its mark, so that nothing around them (a heading,
+   strong, a product's class) changes their font: the brand token
+   (font.display, Dosis by default), at 700, the only weight of the Dosis
+   files (app/public/fonts/, OpenMetaDesign's public/fonts/), with no
+   synthesised bold or italic. */
+.brand-name,
+.brand-mark
+{
+    font-family: var(--omp-font-display);
+    font-weight: 700;
+    font-style: normal;
+    font-synthesis: none;
+}
+/* The mark at least 1.4em wide, so that marks of different symbols take
+   about the same room before the name (as on the project website) */
+.brand-mark
+{
+    display: inline-block;
+    min-width: 1.4em;
+}

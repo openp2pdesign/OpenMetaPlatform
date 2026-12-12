@@ -5,8 +5,8 @@
 //
 // The platform joins the mark and the text with nothing in between: the mark
 // is written exactly as given. By convention a mark is one symbol repeated
-// three times, attached to the name ("÷÷÷", the template's "□□□", the
-// platform's own "■■■" in platform.json). So the mark is written once, the
+// three times, attached to the name ("÷÷÷", the template's "---", the
+// platform's own "+++" in platform.json). So the mark is written once, the
 // same way, wherever it is read (page, navbar, website).
 
 export const MARK_MAX_LENGTH = 8;

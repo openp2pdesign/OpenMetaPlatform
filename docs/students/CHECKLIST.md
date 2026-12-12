@@ -37,7 +37,7 @@ Click through with four users: the project's owner, a user invited to it, a user
 
 ## 4. Brand mark and tokens
 
-- `brand.js` has your own name, title and description, not the template's. The example mark `□□□` is replaced or removed; yours is, by convention, one symbol repeated three times, attached to the name (`bin/check-product` notes one that isn't).
+- `brand.js` has your own name, title and description, not the template's. The example mark `---` is replaced or removed; yours is, by convention, one symbol repeated three times, attached to the name (`bin/check-product` notes one that isn't).
 - The mark looks right in the page title, the navbar and on the generic home page, in your fonts (`bin/check-product` checks its characters, not whether your fonts draw them).
 - `tokens.json`, if any, gives the same name and mark as `brand.js` (checked by `bin/check-product`).
 - Your logos and favicon are in `public/` and load (`/product/...`).

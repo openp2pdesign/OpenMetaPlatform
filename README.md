@@ -109,7 +109,7 @@ The products approved for this list (the same as [`docs/products.json`](docs/pro
 | Product | Mark | What it is | Contract | Maintainer | Status |
 |---|---|---|---|---|---|
 | [OpenMetaDesign](https://github.com/openp2pdesign/OpenMetaDesign) | `÷÷÷` | The collaborative design of collaborative design processes (activities, flows, contradictions, a timeline and a map). The platform was extracted from it. AGPL-3.0. | 0.3 | Massimo Menichinelli | maintained |
-| [OpenMetaTemplate](https://github.com/openp2pdesign/OpenMetaTemplate) | `□□□` | A minimal product (projects with notes), the starting point for a new one, and the default product. MIT. | 0.3 | Massimo Menichinelli | maintained |
+| [OpenMetaTemplate](https://github.com/openp2pdesign/OpenMetaTemplate) | `---` | A minimal product (projects with notes), the starting point for a new one, and the default product. MIT. | 0.3 | Massimo Menichinelli | maintained |
 
 ## Documentation
 

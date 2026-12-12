@@ -8,6 +8,11 @@ The platform has no release of its own yet. The tags `v1.0` to `v1.6.1` in this 
 
 ## Unreleased (contract 0.4)
 
+Branch `font-plex` (2026-12-12), additive (no version change): fonts and marks, set by the author (docs/platform/PRODUCT-STYLE.md, section 5).
+- Default fonts: IBM Plex Sans for all text and IBM Plex Mono for monospace text, instead of Bootstrap's system fonts; Dosis only for the brand (its name with its mark). Self-hosted in `app/public/fonts/` (IBM's official releases; OFL 1.1), `@font-face` in `client/stylesheets/fonts.css`. A product's font tokens still replace them.
+- New token `font.mono` (`--omp-font-mono`, also `--bs-font-monospace`). `font.display` is now the brand's font only; the generic home page's tagline is in `font.body`.
+- New templates `{{> BrandName}}` and `{{> BrandTitle}}`: `<span class="brand-name"><span class="brand-mark">MARK</span>Name</span>`, as on the project website (the mark at least 1.4em wide). Used for the navbar brand without a logo and the generic home page's heading. `{{brand.displayName}}` and `{{brand.pageTitle}}` stay plain strings.
+
 Branch `realtime-core` (December 2026): editing by several people at once (docs/platform/REALTIME.md). Breaks 0.3 products: `product.json` must say `"platform": "0.4"`.
 
 Breaking:

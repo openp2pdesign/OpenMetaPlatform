@@ -16,9 +16,9 @@ import { markProblem } from './brand_mark.js';
 export const TOKENS = {
     color: ['accent', 'accent-hover', 'on-accent', 'navbar-link', 'navbar-link-hover', 'navbar-link-active',
         'form-button', 'form-button-border', 'form-button-hover', 'muted', 'chart-1', 'chart-2'],
-    font: ['body', 'display', 'size-base']
+    font: ['body', 'display', 'mono', 'size-base']
 };
-const TYPES = { 'size-base': 'dimension', body: 'fontFamily', display: 'fontFamily' };
+const TYPES = { 'size-base': 'dimension', body: 'fontFamily', display: 'fontFamily', mono: 'fontFamily' };
 const typeOf = (group, name) => group === 'color' ? 'color' : TYPES[name];
 export const EXTENSION = 'org.openmetadesign';
 

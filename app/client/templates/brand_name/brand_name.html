@@ -1,0 +1,9 @@
+<!-- The brand as text, in the brand font (font.display): the mark (if any) in
+     its own span, then the name ({{> BrandName}}) or the title
+     ({{> BrandTitle}}), with nothing in between. The page's text reads
+     mark + name, as {{brand.displayName}} and {{brand.pageTitle}} do (those
+     stay plain strings: the <title>, alt texts). Kept on one line: Blaze
+     would render a line break as a space between the mark and the name. -->
+<template name="BrandName"><span class="brand-name">{{#if brand.mark}}<span class="brand-mark">{{brand.mark}}</span>{{/if}}{{brand.name}}</span></template>
+
+<template name="BrandTitle"><span class="brand-name">{{#if brand.mark}}<span class="brand-mark">{{brand.mark}}</span>{{/if}}{{brand.title}}</span></template>

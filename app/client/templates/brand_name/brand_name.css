@@ -1,0 +1,13 @@
+/* The brand (BrandName, BrandTitle): the only text in the brand font. The
+   mark is at least 1.4em wide, so that marks of different symbols take
+   about the same room before the name (as on the project website). */
+.brand-name
+{
+    font-family: var(--omp-font-display);
+    font-weight: 700;
+}
+.brand-mark
+{
+    display: inline-block;
+    min-width: 1.4em;
+}

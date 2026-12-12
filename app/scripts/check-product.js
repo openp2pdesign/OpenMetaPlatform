@@ -361,7 +361,7 @@ const loadDeclarations = async function() {
                 bad('tokens.json: ' + error.message);
             }
         } else {
-            ok('no tokens: the platform\'s defaults (plain Bootstrap)');
+            ok('no tokens: the platform\'s defaults (plain Bootstrap, with the platform\'s fonts: IBM Plex Sans, IBM Plex Mono, Dosis for the brand)');
         }
         for (const url of [].concat(both.brand.logo ? Object.values(both.brand.logo) : [])) {
             if (!url.startsWith('/product/')) continue;

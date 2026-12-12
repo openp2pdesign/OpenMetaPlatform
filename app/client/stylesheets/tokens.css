@@ -37,6 +37,9 @@
     --omp-font-display: "Dosis", var(--omp-font-body);
     --omp-font-mono: "IBM Plex Mono", SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
     --omp-font-size-base: 1rem;
+    /* The headings' weights (in font.body: files 700 and 600 in fonts.css) */
+    --omp-font-h1-weight: 700;
+    --omp-font-heading-weight: 600;
 
     --bs-body-font-size: var(--omp-font-size-base);
     --bs-font-monospace: var(--omp-font-mono);

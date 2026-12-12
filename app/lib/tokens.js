@@ -16,9 +16,10 @@ import { markProblem } from './brand_mark.js';
 export const TOKENS = {
     color: ['accent', 'accent-hover', 'on-accent', 'navbar-link', 'navbar-link-hover', 'navbar-link-active',
         'form-button', 'form-button-border', 'form-button-hover', 'muted', 'chart-1', 'chart-2'],
-    font: ['body', 'display', 'mono', 'size-base']
+    font: ['body', 'display', 'mono', 'size-base', 'h1-weight', 'heading-weight']
 };
-const TYPES = { 'size-base': 'dimension', body: 'fontFamily', display: 'fontFamily', mono: 'fontFamily' };
+const TYPES = { 'size-base': 'dimension', body: 'fontFamily', display: 'fontFamily', mono: 'fontFamily',
+    'h1-weight': 'fontWeight', 'heading-weight': 'fontWeight' };
 const typeOf = (group, name) => group === 'color' ? 'color' : TYPES[name];
 export const EXTENSION = 'org.openmetadesign';
 
@@ -87,7 +88,32 @@ const fontFamilyCss = function(where, value) {
     }
     return families.map(f => GENERIC_FAMILIES.includes(f) ? f : '"' + f + '"').join(', ');
 };
-const VALUE_CSS = { color: colorCss, dimension: dimensionCss, fontFamily: fontFamilyCss };
+// A fontWeight $value: a number from 1 to 1000 (the format's names, "bold"...,
+// are not taken: a number says which font file is meant)
+const fontWeightCss = function(where, value) {
+    if (!Number.isInteger(value) || value < 1 || value > 1000) fail(where, 'a fontWeight $value must be a whole number from 1 to 1000');
+    return String(value);
+};
+const VALUE_CSS = { color: colorCss, dimension: dimensionCss, fontFamily: fontFamilyCss, fontWeight: fontWeightCss };
+
+// The heading weights must have a font file: when the product gives the font
+// files of its body font (the first family of font.body), each heading weight
+// must be one of their weights (normal style), so that the browser never
+// synthesises bold or picks another weight
+const checkHeadingWeights = function(tokens) {
+    const font = tokens.font || {};
+    const body = font.body && font.body.$value;
+    const family = Array.isArray(body) ? body[0] : body;
+    const faces = ((tokens.$extensions && tokens.$extensions[EXTENSION] && tokens.$extensions[EXTENSION].fonts) || [])
+        .filter(face => face.family === family && (face.style || 'normal') === 'normal');
+    if (!family || !faces.length) return;
+    const weights = faces.map(face => face.weight);
+    ['h1-weight', 'heading-weight'].forEach(function(name) {
+        if (font[name] && !weights.includes(font[name].$value)) {
+            fail('font.' + name, font[name].$value + ' has no font file of ' + family + ' (its files: ' + Array.from(new Set(weights)).sort().join(', ') + ')');
+        }
+    });
+};
 
 const checkExtension = function(extension) {
     const where = '$extensions.' + EXTENSION;
@@ -146,6 +172,7 @@ export const tokenVariables = function(tokens) {
         if (!isObject(tokens.$extensions)) fail('$extensions', 'must be an object');
         if (tokens.$extensions[EXTENSION] !== undefined) checkExtension(tokens.$extensions[EXTENSION]);
     }
+    checkHeadingWeights(tokens);
     return variables;
 };
 

@@ -20,6 +20,11 @@ export const ProjectPresence = new Mongo.Collection('projectPresence');
 export const PRESENCE_BEAT_MS = 10 * 1000;
 export const PRESENCE_EXPIRY_MS = 30 * 1000;
 export const PRESENCE_SWEEP_MS = 5 * 1000;
+// A form keeps reporting the field the user left for PRESENCE_LINGER_MS
+// (a click elsewhere, another tab or window), unless the user went to
+// another field, closed the form or the page (client/lib/form_session.js;
+// the author, 12 December 2026)
+export const PRESENCE_LINGER_MS = 10 * 1000;
 
 if (Meteor.isServer) {
     ProjectPresence.deny({

@@ -36,8 +36,12 @@
 //   (updateItem / updateProjectFields: the per-field check), and shows a
 //   conflict with both values and a choice ("Save mine instead" / "Take
 //   theirs"); a deleted item disables the [data-form-save] buttons;
-// - tells the others which fields the user is editing (presence: focused or
-//   changed and not saved), and outlines the fields others are editing.
+// - tells the others which field the user is in (presence: at most one per
+//   form, the field focused or the widget clicked, changed or not); while
+//   the user is in the chat dock the field they left stays reported; after
+//   any other blur it stays PRESENCE_LINGER_MS (10 s), then goes; another
+//   field, the form closed or the page gone end it at once; and outlines the
+//   fields others are in.
 import { Meteor } from 'meteor/meteor';
 import { Tracker } from 'meteor/tracker';
 import { ReactiveVar } from 'meteor/reactive-var';
@@ -45,6 +49,7 @@ import { Random } from 'meteor/random';
 import { EJSON } from 'meteor/ejson';
 import { i18n } from 'meteor/universe:i18n';
 import { setEditing, presenceMarkers, fieldAnchor } from './presence.js';
+import { PRESENCE_LINGER_MS } from '/lib/collections/project_presence.js';
 
 const isEmpty = value => value === null || value === undefined || value === '';
 export const sameValue = function(a, b) {
@@ -105,6 +110,10 @@ export const formSession = function(instance, options) {
     // field -> { element, start, notice: { kind: 'remote' | 'conflict', ... } | null }
     const fields = new Map();
     let focused = null;
+    // The field the user left, still reported (presence only: focused alone
+    // decides what is being edited), and the timer that ends it
+    let lingering = null;
+    let lingerTimer = null;
     let lastDoc = undefined;
     let seen = false;
 
@@ -195,13 +204,15 @@ export const formSession = function(instance, options) {
     const isDirty = state => !sameValue(state.get(), state.start);
     const isBeingEdited = (field, state) => focused === field || isDirty(state);
 
-    // Presence: the fields focused, or changed and not saved
+    // Presence: the one field the user is in (focused, or a widget clicked),
+    // or the one they just left (lingering), if any. A field changed and not
+    // saved is not reported for itself (the rule of 11 December 2026: one
+    // active field per form; refined on 12 December 2026: the field left
+    // lingers while the user is in the chat dock, and 10 s after any other
+    // blur)
     const report = function() {
-        const itemId = itemIdOf();
-        const entries = [];
-        fields.forEach(function(state, field) {
-            if (isBeingEdited(field, state)) entries.push({ itemId: itemId, field: field });
-        });
+        const active = focused || lingering;
+        const entries = active && fields.has(active) ? [{ itemId: itemIdOf(), field: active }] : [];
         setEditing(key, deleted.get() ? [] : entries);
     };
 
@@ -272,19 +283,100 @@ export const formSession = function(instance, options) {
         const field = owner && owner.getAttribute && owner.getAttribute('data-field');
         return field && fields.has(field) ? field : null;
     };
-    const onFocusIn = function(event) {
-        focused = fieldOf(event.target);
+    // The field the user is in: the one focused, or a widget clicked (a date
+    // picker has nothing to focus). It changes when the focus or a click
+    // goes elsewhere, inside the form or not (another form, the page, the
+    // chat), and when the window loses the focus (another tab or window).
+    // Being in the open dropdown of a select2 (outside the form, or inside it
+    // with a dropdownParent) is being in its field.
+    // Leaving a field (presence only): into another field, of this form or
+    // another, the marker goes at once; into the chat dock (the page's, or
+    // the modal's column) it stays as long as the user is there; anywhere
+    // else (a click outside, another tab or window) it lingers
+    // PRESENCE_LINGER_MS, and coming back to the field ends the wait.
+    const inOpenDropdown = function(element) {
+        return !!(element && element.closest && element.closest('.select2-dropdown') && focused &&
+            fieldAnchor(fields.get(focused).element).classList.contains('select2-container--open'));
+    };
+    const stopLinger = function() {
+        if (lingerTimer) Meteor.clearTimeout(lingerTimer);
+        lingerTimer = null;
+    };
+    // where: 'field' (another form's field: nothing lingers), 'chat' (the
+    // field left stays) or 'away' (it lingers PRESENCE_LINGER_MS)
+    const setFocused = function(field, where) {
+        if (field) {
+            stopLinger();
+            lingering = null;
+        } else {
+            if (focused) lingering = focused;
+            if (where === 'field') {
+                stopLinger();
+                lingering = null;
+            } else if (where === 'chat') {
+                stopLinger();
+            } else if (lingering && !lingerTimer) {
+                lingerTimer = Meteor.setTimeout(function() {
+                    lingerTimer = null;
+                    lingering = null;
+                    report();
+                }, PRESENCE_LINGER_MS);
+            }
+        }
+        const changed = field !== focused;
+        focused = field;
         report();
+        // A field left unchanged follows the others again
+        if (changed) Meteor.defer(() => refresh(lastDoc));
+    };
+    // Where an element outside the form is: the chat dock, a field of
+    // another form (a [data-field], or the box of a select2 that replaces
+    // one), or elsewhere
+    const whereIs = function(element) {
+        if (!element || element.nodeType !== 1) return 'away';
+        if (element.closest('.omp-chat-dock')) return 'chat';
+        const box = element.closest('.select2-container');
+        const owner = box ? box.previousElementSibling : element.closest('[data-field]');
+        return owner && owner.hasAttribute && owner.hasAttribute('data-field') ? 'field' : 'away';
+    };
+    const onFocusIn = function(event) {
+        const target = event.target;
+        if (inOpenDropdown(target)) {
+            // The dropdown of the select2 the user is in (in the form or not:
+            // a product may give it a dropdownParent)
+        } else if (target && target.nodeType === 1 && root.contains(target)) {
+            setFocused(fieldOf(target), 'away');
+        } else if (target && target.contains && target.contains(root)) {
+            // An element around the form (the modal, after a click on
+            // something that can't take the focus): onPointerDown decided
+        } else {
+            setFocused(null, whereIs(target));
+        }
     };
     const onFocusOut = function(event) {
-        if (fieldOf(event.target) === focused) focused = null;
-        // A field left unchanged follows the others again
-        Meteor.defer(() => refresh(lastDoc));
+        // The focus goes nowhere (the window lost it, the element went):
+        // otherwise onFocusIn says where it went
+        if (!event.relatedTarget && focused && fieldOf(event.target) === focused) setFocused(null, 'away');
+    };
+    const onPointerDown = function(event) {
+        const target = event.target;
+        if (inOpenDropdown(target)) return;
+        if (target && target.nodeType === 1 && root.contains(target)) {
+            setFocused(fieldOf(target), 'away');
+        } else {
+            setFocused(null, whereIs(target));
+        }
+    };
+    const onWindowBlur = function() {
+        // Another tab or window, also from the chat dock
+        setFocused(null, 'away');
     };
     const onInput = function() {
         report();
     };
-    root.addEventListener('focusin', onFocusIn);
+    document.addEventListener('focusin', onFocusIn);
+    document.addEventListener('pointerdown', onPointerDown, true);
+    window.addEventListener('blur', onWindowBlur);
     root.addEventListener('focusout', onFocusOut);
     root.addEventListener('input', onInput);
     root.addEventListener('change', onInput);
@@ -326,9 +418,14 @@ export const formSession = function(instance, options) {
     // The others' markers on these fields
     presenceMarkers(instance, { itemId: itemIdOf, root: () => root });
 
+    // The form closes (the modal, the page): nothing lingers, the timer goes
     instance.view.onViewDestroyed(function() {
+        stopLinger();
+        lingering = null;
         setEditing(key, []);
-        root.removeEventListener('focusin', onFocusIn);
+        document.removeEventListener('focusin', onFocusIn);
+        document.removeEventListener('pointerdown', onPointerDown, true);
+        window.removeEventListener('blur', onWindowBlur);
         root.removeEventListener('focusout', onFocusOut);
         root.removeEventListener('input', onInput);
         root.removeEventListener('change', onInput);

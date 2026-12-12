@@ -4,8 +4,9 @@
 // Usage: BASE=http://localhost:3300 tests/run presence.js [out.json]   (a dev database: it signs users up)
 // Presence: "who is here" shows B on A's page; a stranger receives no presence and leaves none; the outline and the
 // label "B is editing this now" appear on A's field editor when B focuses the same field, move with B to another
-// field, and go when B leaves the field (changed or not), saves, closes the editor,
-// stops their heartbeat (expiry) or closes the page.
+// field, stay while B is in the chat dock, linger 10 s after B leaves the field otherwise (changed or not; coming back
+// within 10 s keeps them: the rule of 12 December 2026), and go at once when B saves, closes the editor, and when B's
+// heartbeat stops (expiry) or B closes the page.
 // The field editor (the platform's form helper, client/lib/form_session.js): a field A is not editing follows B's
 // save live; a field A is typing in is never overwritten, B's value is shown with a choice; saving from a stale value
 // gives a conflict with both values, and "Take theirs" / "Save mine instead" work.
@@ -94,20 +95,52 @@ const until = async (fn, ms, step = 250) => {
     check('marker appears: B focuses the title, A sees the outline and "B is editing this now"', !!r.after, { marker: r.v || await markerOn(A), afterMs: r.after });
     await A.screenshot({ path: path.join(shots, 'presence-marker.png') });
   }
+  // After B leaves the field without going to another one: marked at 5 s, gone between 9 and 12.5 s (the 10 s linger)
+  const isMarked = m => !!(m && m.outlined && m.labels.includes(nameB + ' is editing this now'));
+  const lingers = async t0 => {
+    await wait(Math.max(0, t0 + 5000 - Date.now()));
+    const at5 = await markerOn(A);
+    const r = await until(async () => { const m = await markerOn(A); return m && !m.outlined && m.labels.length === 0; }, Math.max(0, t0 + 14000 - Date.now()), 100);
+    const goneAt = r.after === null ? null : Date.now() - t0;
+    return { ok: isMarked(at5) && goneAt !== null && goneAt >= 9000 && goneAt <= 12500, at5, goneAt };
+  };
+  const chatInput = async p => ((await p.$('#omp-chat-dock-modal')) ? '#omp-chat-dock-modal' : '#omp-chat-dock') + ' #simple-chat-message';
   {
-    // B leaves the field unchanged: the marker goes
+    // B leaves the field unchanged: the marker lingers 10 s, then goes
     await B.evaluate(() => document.activeElement.blur());
-    const r = await until(async () => { const m = await markerOn(A); return m && !m.outlined && m.labels.length === 0; }, 3000, 100);
-    check('marker goes when B leaves the field unchanged', !!r.after, { marker: await markerOn(A), afterMs: r.after });
+    const r = await lingers(Date.now());
+    check('marker lingers 10 s when B leaves the field unchanged (there at 5 s, gone by 12 s)', r.ok, r);
   }
   {
-    // B types and leaves the field: changed and not saved, the marker goes all the same (one active field, the one
-    // B is in: the rule of 11 December 2026; before, it stayed)
+    // B types and leaves the field: changed and not saved, the same (one active field, the one B is in: the rule of
+    // 11 December 2026, with the linger of 12 December 2026; before 11 December, it stayed)
     await B.focus('.edit-html .modal.show #new-field');
     await B.fill('.edit-html .modal.show #new-field', 'B is typing a title');
     await B.evaluate(() => document.activeElement.blur());
-    const r = await until(async () => { const m = await markerOn(A); return m && !m.outlined && m.labels.length === 0; }, 3000, 100);
-    check('marker goes when B leaves a field B changed and did not save', !!r.after, { marker: await markerOn(A), afterMs: r.after });
+    const r = await lingers(Date.now());
+    check('marker lingers 10 s when B leaves a field B changed and did not save, then goes', r.ok, r);
+  }
+  {
+    // B goes from the field into the chat dock and types there: the marker stays (also past 10 s)
+    await B.focus('.edit-html .modal.show #new-field');
+    const on = await until(async () => isMarked(await markerOn(A)), 3000, 100);
+    const input = await chatInput(B);
+    await B.click(input); await B.type(input, 'B writes in the chat');
+    await wait(12000);
+    const m = await markerOn(A);
+    check('marker stays while B is in the chat dock (typing there, 12 s)', !!on.after && isMarked(m) && input.startsWith('#omp-chat-dock-modal'), { dock: input, marker: m });
+    await B.fill(input, '');
+  }
+  {
+    // B goes back into the field within the 10 s: the marker stays
+    await B.focus('.edit-html .modal.show #new-field');
+    await B.evaluate(() => document.activeElement.blur());
+    const t0 = Date.now();
+    await wait(3000);
+    await B.focus('.edit-html .modal.show #new-field');
+    await wait(Math.max(0, t0 + 13000 - Date.now()));
+    const m = await markerOn(A);
+    check('marker stays when B comes back to the field within 10 s (13 s after leaving it)', isMarked(m), { marker: m });
   }
   {
     // B goes back into the field, then closes the editor without saving: the marker goes
@@ -116,7 +149,7 @@ const until = async (fn, ms, step = 250) => {
     if (!on.after) check('marker back when B focuses the field again', false, { marker: await markerOn(A) });
     await closeEditor(B);
     const r = await until(async () => { const m = await markerOn(A); return m && !m.outlined; }, 3000, 100);
-    check('marker goes when B closes the editor', !!r.after, { marker: await markerOn(A), afterMs: r.after });
+    check('marker goes at once when B closes the editor', !!r.after && r.after <= 2000, { marker: await markerOn(A), afterMs: r.after });
   }
   {
     // The marker moves: B edits the description; A's title is clear, and A's description editor shows B

@@ -12,7 +12,7 @@ labels: listing
 - name:
 - repo (public https git URL):
 - ref (the tag you checked, e.g. v0.1.0):
-- contract (platform version in product.json, e.g. 0.3):
+- contract (platform version in product.json, e.g. 0.4):
 - maintainer (you):
 - status (maintained):
 - mark (as in brand.js, or none):

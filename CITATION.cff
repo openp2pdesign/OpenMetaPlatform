@@ -6,6 +6,8 @@ abstract: "A Meteor platform for collaborative project apps: accounts and roles,
 authors:
   - family-names: "Menichinelli"
     given-names: "Massimo"
+# TODO(release): the version is to be decided by the author before the release.
+# "0.2.0" is the value this file had before branch release-prep; it was not changed.
 version: "0.2.0"
 license: AGPL-3.0
 repository-code: "https://github.com/openp2pdesign/OpenMetaPlatform"

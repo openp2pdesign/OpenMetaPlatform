@@ -1,6 +1,6 @@
 {
     "name": "openmetaplatform",
-    "version": "0.2.0",
+    "version": "0.4.0",
     "description": "OpenMetaPlatform: a Meteor platform for collaborative project apps (accounts, roles, projects, discussions, versions, chat), with one product in imports/product/.",
     "license": "AGPL-3.0",
     "homepage": "https://github.com/openp2pdesign/OpenMetaPlatform",

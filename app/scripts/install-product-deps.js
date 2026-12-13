@@ -1,6 +1,6 @@
 // Installs the product's own npm dependencies in the product slot
 // (app/imports/product/node_modules/), from the product's package.json and
-// package-lock.json (platform 0.3, docs/platform/PRODUCT-CONTRACT.md). Run by
+// package-lock.json (platform 0.4, docs/platform/PRODUCT-CONTRACT.md). Run by
 // `meteor npm install` (postinstall), `meteor npm run install-product-deps`,
 // bin/use-product and the Dockerfile. Without a product, or a product without a
 // package.json, there is nothing to do.

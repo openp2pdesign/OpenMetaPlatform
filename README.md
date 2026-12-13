@@ -94,7 +94,7 @@ Start from [OpenMetaTemplate](https://github.com/openp2pdesign/OpenMetaTemplate)
 
 A product is a folder (not a Meteor package) with:
 
-- `product.json`: `name`, `title`, `description`, `version`, `platform` (the platform API version it is written for: this is platform `0.3`), `prefix` (every template's name starts with it) and `license`;
+- `product.json`: `name`, `title`, `description`, `version`, `platform` (the platform API version it is written for: this is platform `0.4`), `prefix` (every template's name starts with it) and `license`;
 - three entry files, `both.js`, `server.js` and `client.js`, each ending with `export default defineProduct({...})`: its project fields, collections, methods and publications, the project page's tabs and visualization, its brand (name, title, description, logos, and an optional mark shown before the name, such as OpenMetaDesign's `÷÷÷`);
 - optionally `tokens.json`, its design tokens (colours, fonts and their files, display name and logos, in the W3C Design Tokens format; without it the platform looks like plain Bootstrap, with the platform's fonts: IBM Plex Sans, IBM Plex Mono, Dosis for the brand), `package.json` and `package-lock.json` (its own npm packages, installed in the slot; the platform's are peer dependencies), `i18n/` (its texts), `public/` (served at `/product/...`), and anything else (a `README.md`, a `LICENSE`).
 
@@ -108,13 +108,13 @@ The products approved for this list (the same as [`docs/products.json`](docs/pro
 
 | Product | Mark | What it is | Contract | Maintainer | Status |
 |---|---|---|---|---|---|
-| [OpenMetaDesign](https://github.com/openp2pdesign/OpenMetaDesign) | `÷÷÷` | The collaborative design of collaborative design processes (activities, flows, contradictions, a timeline and a map). The platform was extracted from it. AGPL-3.0. | 0.3 | Massimo Menichinelli | maintained |
-| [OpenMetaTemplate](https://github.com/openp2pdesign/OpenMetaTemplate) | `---` | A minimal product (projects with notes), the starting point for a new one, and the default product. MIT. | 0.3 | Massimo Menichinelli | maintained |
+| [OpenMetaDesign](https://github.com/openp2pdesign/OpenMetaDesign) | `÷÷÷` | The collaborative design of collaborative design processes (activities, flows, contradictions, a timeline and a map). The platform was extracted from it. AGPL-3.0. | 0.4 | Massimo Menichinelli | maintained |
+| [OpenMetaTemplate](https://github.com/openp2pdesign/OpenMetaTemplate) | `---` | A minimal product (projects with notes), the starting point for a new one, and the default product. MIT. | 0.4 | Massimo Menichinelli | maintained |
 
 ## Documentation
 
 - [docs/students/](docs/students/README.md): for doctoral students building a product.
-- [docs/platform/PRODUCT-CONTRACT.md](docs/platform/PRODUCT-CONTRACT.md): what a product must provide, and what the platform gives it (platform 0.3).
+- [docs/platform/PRODUCT-CONTRACT.md](docs/platform/PRODUCT-CONTRACT.md): what a product must provide, and what the platform gives it (platform 0.4).
 - [CHANGELOG.md](CHANGELOG.md): the contract versions and what changed.
 - [docs/platform/TODO.md](docs/platform/TODO.md): what is left.
 - [docs/platform/BOUNDARY-MAP.md](docs/platform/BOUNDARY-MAP.md): how the platform was cut out of OpenMetaDesign.

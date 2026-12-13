@@ -5,7 +5,7 @@
             "name": "OpenMetaDesign",
             "repo": "https://github.com/openp2pdesign/OpenMetaDesign.git",
             "ref": "master",
-            "contract": "0.3",
+            "contract": "0.4",
             "maintainer": "Massimo Menichinelli (openp2pdesign)",
             "status": "maintained",
             "mark": "÷÷÷"
@@ -14,7 +14,7 @@
             "name": "OpenMetaTemplate",
             "repo": "https://github.com/openp2pdesign/OpenMetaTemplate.git",
             "ref": "main",
-            "contract": "0.3",
+            "contract": "0.4",
             "maintainer": "Massimo Menichinelli (openp2pdesign)",
             "status": "maintained",
             "mark": "---"

@@ -35,7 +35,7 @@ products.forEach(function(p, i) {
     FIELDS.filter(k => !(k in p)).forEach(k => errors.push(where + ': missing "' + k + '"'));
     ['name', 'ref', 'maintainer'].forEach(k => string(p[k]) || errors.push(where + ': ' + k + ' must be a non-empty string'));
     if (!/^https:\/\/\S+$/.test(p.repo || '')) errors.push(where + ': repo must be a public https git URL');
-    if (!/^\d+\.\d+$/.test(p.contract || '')) errors.push(where + ': contract must be a platform version, major.minor (e.g. "0.3")');
+    if (!/^\d+\.\d+$/.test(p.contract || '')) errors.push(where + ': contract must be a platform version, major.minor (e.g. "0.4")');
     if (!STATUSES.includes(p.status)) errors.push(where + ': status must be one of ' + STATUSES.join(', '));
     if (p.mark !== null) {
         const problem = markProblem(p.mark);

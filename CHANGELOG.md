@@ -4,9 +4,9 @@ The platform's changes that matter to products, newest first. The **contract ver
 
 How to move a product from one version to the next: the [product contract](docs/platform/PRODUCT-CONTRACT.md), sections 11 to 13.
 
-The platform has no release of its own yet. The tags `v1.0` to `v1.6.1` in this repo's history are OpenMetaDesign's, from before the platform was cut out of it.
+0.4.0 is the platform's first release. The tags `v1.0` to `v1.6.1` in this repo's history are OpenMetaDesign's, from before the split.
 
-## Unreleased (contract 0.4)
+## 0.4.0 — 21 December 2026
 
 Branch `svg-fonts` (2026-12-12), nothing changes for a product: the work is in OpenMetaDesign (its branch `svg-fonts`). The text of its 13 SVG drawings (the label images of activity systems, processes, flows and contradictions, and two drawings of the help modals) is outlined from IBM Plex Sans, so they no longer depend on a font the viewer may not have (they named 'Fira Sans'); each `<svg>` has `role="img"`, an `aria-label` and a `<title>`. OpenMetaDesign's `docs/SVG-DRAWINGS.md` and `scripts/outline-svg-text.py` say how. In this repo: two notes in `docs/platform/TODO.md` (the template's logos still have live text; OpenMetaDesign's label images have no `alt`).
 

@@ -122,7 +122,7 @@ The products approved for this list (the same as [`docs/products.json`](docs/pro
 
 ## Citation
 
-See `CITATION.cff`. The platform comes from OpenMetaDesign ([doi:10.5281/zenodo.2530359](https://doi.org/10.5281/zenodo.2530359)), the software of Massimo Menichinelli's doctoral research.
+See `CITATION.cff`, or the DOI (Zenodo, concept DOI [10.5281/zenodo.25486809](https://doi.org/10.5281/zenodo.25486809), which always points to the latest release). The platform comes from OpenMetaDesign ([doi:10.5281/zenodo.2530359](https://doi.org/10.5281/zenodo.2530359)), the software of Massimo Menichinelli's doctoral research.
 
 ## Licence
 

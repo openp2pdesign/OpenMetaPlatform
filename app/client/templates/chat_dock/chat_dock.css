@@ -78,6 +78,17 @@
     overflow-y: auto;
 }
 
+/* Bootstrap is in a cascade layer (scripts/copy-vendor-css.js); its .offcanvas-lg background !important beats any unlayered
+   !important, so this one is in the layer omp-important, declared before bootstrap (for !important the first layer
+   wins) */
+@media (min-width: 992px) {
+    @layer omp-important {
+        .omp-chat-dock.omp-chat-page {
+            background-color: var(--bs-body-bg) !important;
+        }
+    }
+}
+
 /* The page's dock, from lg up: a column beside the page */
 @media (min-width: 992px) {
     .omp-chat-dock.omp-chat-page {
@@ -88,7 +99,6 @@
         width: var(--omp-dock-width);
         z-index: 1020;
         border-left: var(--bs-border-width) solid var(--bs-border-color);
-        background-color: var(--bs-body-bg) !important;
     }
 
     /* The page keeps its container, centred in what is left */

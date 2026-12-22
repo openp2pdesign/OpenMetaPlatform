@@ -30,7 +30,14 @@ for (const [source, destination] of files) {
         continue;
     }
     fs.mkdirSync(path.dirname(to), { recursive: true });
-    fs.copyFileSync(from, to);
+    // Bootstrap in a cascade layer. Meteor merges client/lib/ first, so this is the first
+    // layer declared and the lowest: every unlayered rule (the platform's, the other vendors') and every later layer
+    // (Tailwind, daisyUI) wins over Bootstrap whatever the specificity.
+    if (source.startsWith('bootstrap/')) {
+        fs.writeFileSync(to, '@layer omp-important, theme, base, bootstrap, components, utilities;\n@layer bootstrap {\n' + fs.readFileSync(from, 'utf8').replace(/^@charset [^;]*;/, '').replace(/\/\*# sourceMappingURL=.*\*\//, '') + '\n}\n');
+    } else {
+        fs.copyFileSync(from, to);
+    }
     console.log(`copy-vendor-css: ${source} -> ${destination}`);
 }
 

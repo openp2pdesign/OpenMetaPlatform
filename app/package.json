@@ -15,7 +15,9 @@
         "postinstall": "node scripts/check-node-modules.js && node scripts/copy-vendor-css.js && node scripts/install-product-deps.js && node scripts/copy-product-public.js",
         "copy-css": "node scripts/copy-vendor-css.js",
         "copy-product-public": "node scripts/copy-product-public.js",
-        "install-product-deps": "node scripts/install-product-deps.js"
+        "install-product-deps": "node scripts/install-product-deps.js",
+        "build-ui-css": "node scripts/build-ui-css.js",
+        "check-ui-css": "node scripts/check-ui-css.js"
     },
     "dependencies": {
         "@babel/runtime": "^7.29.17",

@@ -90,8 +90,9 @@ for (const key of ['title', 'description', 'version']) {
 if (String(info.platform) === platformVersion) ok('platform: ' + info.platform + ' (this platform is ' + platformVersion + ')');
 else bad('platform: the product is written for platform ' + info.platform + ', this is platform ' + platformVersion);
 const prefix = info.prefix;
-if (typeof prefix === 'string' && /^[A-Z][A-Za-z0-9]*$/.test(prefix)) ok('prefix: ' + prefix);
-else bad('prefix must be a capitalised word, like Tpl (it is ' + JSON.stringify(prefix) + ')');
+const prefixWrong = require('../lib/product_prefix.js').prefixProblem(prefix);
+if (prefixWrong) bad('prefix ' + prefixWrong);
+else ok('prefix: ' + prefix);
 try {
     ok('theme: ' + require('../lib/theme_name.js').themeName(info) + (info.theme === undefined ? ' (from the prefix)' : ''));
 } catch (error) {

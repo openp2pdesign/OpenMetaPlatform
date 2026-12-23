@@ -41,8 +41,8 @@ const MAPPING = [
     { variable: '--border', missing: 'border.width', fallback: '1px' },
     { variable: '--depth', missing: 'effect.depth', fallback: '0' },
     { variable: '--noise', missing: 'effect.noise', fallback: '0' },
-    // Tailwind's, not daisyUI's (daisyUI has no font variable): <prefix>:font-sans, <prefix>:font-mono and the text
-    // inside .<prefix>-ui
+    // Tailwind's, not daisyUI's (daisyUI has no font variable): omp:font-sans, omp:font-mono and the text
+    // inside .omp-ui
     { variable: '--font-sans', tailwind: true, token: 'font.body',
         fallback: '"IBM Plex Sans", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif' },
     { variable: '--font-mono', tailwind: true, token: 'font.mono',
@@ -104,7 +104,7 @@ function productTheme(dir) {
     return { name, variables };
 }
 
-// The theme as Tailwind input. Only [data-theme="<name>"] selects it: no default theme and no theme on .<prefix>-ui
+// The theme as Tailwind input. Only [data-theme="<name>"] selects it: no default theme and no theme on .omp-ui
 // itself, which would win over the data-theme of the page. color-scheme is inherited by the whole page (data-theme is
 // on <html>), Bootstrap's part too: "normal" is what it is without a theme, so the theme only adds variables
 function themeCss(theme) {
@@ -135,4 +135,4 @@ function themeReport(theme) {
     ].filter(Boolean);
 }
 
-module.exports = { productTheme, themeCss, themeReport };
+module.exports = { productTheme, themeCss, themeReport, fromLib };

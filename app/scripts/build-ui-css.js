@@ -6,12 +6,12 @@
 //   node scripts/build-ui-css.js --watch    rebuild on every change (started by server/ui_css_dev.js in `meteor run`)
 //   node scripts/build-ui-css.js --out f    one build into the file f (scripts/check-ui-css.js)
 //
-// - The prefix is the product's (product.json "prefix", lowercased): Tpl -> tpl:btn, tpl:flex. Tailwind has one
-//   prefix per build, so the platform's own templates use the product's prefix too.
-// - Scanned: the slot's .html and .js files (not node_modules, tests, public) and the platform's client/ templates.
-//   Class names must be written whole (tpl:btn-primary, not 'tpl:btn-' + kind): see scripts/check-ui-css.js.
-// - Tailwind's reset (preflight) applies inside .<prefix>-ui only; Bootstrap is in a lower layer, so it wins over it
-//   there, and nothing outside .<prefix>-ui changes.
+// - The prefix is omp: in the platform's templates and in every product's: omp:btn, omp:flex.
+// - Scanned: the slot's .html and .js files (not node_modules, tests, public) and the platform's client/ (the list is
+//   in scripts/ui-sources.js, shared with the check).
+//   Class names must be written whole (omp:btn-primary, not 'omp:btn-' + kind): see scripts/check-ui-css.js.
+// - Tailwind's reset (preflight) applies inside .omp-ui only; Bootstrap is in a lower layer, so it wins over it
+//   there, and nothing outside .omp-ui changes.
 // - The theme (daisyUI) is made from the product's tokens.json (scripts/ui-theme.js), one per product, named after it,
 //   and selected by data-theme on <html> (server/brand.js). It only sets CSS variables. The build says which of them
 //   are the platform's defaults, because the product gives no token for them.
@@ -21,10 +21,9 @@
 const fs = require('fs');
 const path = require('path');
 const { spawn } = require('child_process');
-const { productTheme, themeCss, themeReport } = require('./ui-theme.js');
+const { UI_PREFIX, UI_AREA, app, slot, sourceLines } = require('./ui-sources.js');
+const { productTheme, themeCss, themeReport, fromLib } = require('./ui-theme.js');
 
-const app = path.join(__dirname, '..');
-const slot = path.join(app, 'imports', 'product');
 const work = path.join(app, '.ui-build');          // hidden: Meteor ignores it
 const outDir = path.join(app, 'client', 'lib', 'ui');
 // --out <file>: build into another file (scripts/check-ui-css.js), without touching the status banner
@@ -52,14 +51,15 @@ function fail(message) {
     process.exit(1);
 }
 
-// The product's prefix
+// The product's prefix: not used in the CSS, but a build (Docker's too) must not pass with one the app refuses
 const manifest = path.join(slot, 'product.json');
-let prefix = 'omp';
 if (fs.existsSync(manifest)) {
-    try { prefix = String(JSON.parse(fs.readFileSync(manifest, 'utf8')).prefix || '').toLowerCase(); } catch (e) { fail('imports/product/product.json is not valid JSON'); }
-    if (!/^[a-z][a-z0-9]*$/.test(prefix)) fail('product.json has no usable "prefix"');
+    let info;
+    try { info = JSON.parse(fs.readFileSync(manifest, 'utf8')); } catch (e) { fail('imports/product/product.json is not valid JSON'); }
+    const problem = fromLib('product_prefix.js').prefixProblem(info.prefix);
+    if (problem) fail('product.json: prefix ' + problem);
 } else {
-    log('no product in the slot: building for the platform alone, prefix omp');
+    log('no product in the slot: building for the platform alone');
 }
 
 // Its theme
@@ -76,34 +76,21 @@ const preflight = fs.readFileSync(require.resolve('tailwindcss/preflight.css', {
 
 // The input file, generated for this product
 fs.mkdirSync(work, { recursive: true });
-fs.writeFileSync(path.join(work, 'preflight.css'), `/* GENERATED: tailwindcss/preflight.css (MIT, Tailwind Labs) scoped to .${prefix}-ui, in the layer components,
-   above @layer bootstrap: it also undoes Bootstrap's reboot inside .${prefix}-ui */
+fs.writeFileSync(path.join(work, 'preflight.css'), `/* GENERATED: tailwindcss/preflight.css (MIT, Tailwind Labs) scoped to .${UI_AREA}, in the layer components,
+   above @layer bootstrap: it also undoes Bootstrap's reboot inside .${UI_AREA} */
 @layer components {
-  :where(.${prefix}-ui) {
+  :where(.${UI_AREA}) {
 ${preflight.split('\n').map(l => (l ? '    ' + l : l)).join('\n')}
   }
-  :where(.${prefix}-ui) :where(code, kbd, samp) { color: inherit; background-color: transparent; }
+  :where(.${UI_AREA}) :where(code, kbd, samp) { color: inherit; background-color: transparent; }
 }
 `);
 const productEntry = path.join(slot, 'ui', 'tailwind.css');
-// One @source per top-level entry of the slot, besides the glob: the root .gitignore ignores what is in the slot, and
-// Tailwind obeys it (unless the slot has its own .git, a cloned product): the glob alone skips the subfolders of a
-// product put there with --copy. A path that starts inside an ignored folder is scanned.
-const slotSources = (fs.existsSync(slot) ? fs.readdirSync(slot, { withFileTypes: true }) : [])
-    .filter(e => !e.name.startsWith('.') && !['node_modules', 'tests', 'public'].includes(e.name))
-    .filter(e => e.isDirectory() || /\.(html|js)$/.test(e.name))
-    .map(e => `@source "../imports/product/${e.name}${e.isDirectory() ? '/**/*.{html,js}' : ''}";\n`).join('');
-const input = `/* GENERATED by scripts/build-ui-css.js for the prefix ${prefix}: do not edit */
+const input = `/* GENERATED by scripts/build-ui-css.js for the prefix ${UI_PREFIX}: do not edit */
 @layer theme, base, components, utilities;
-@import "tailwindcss/theme.css" layer(theme) prefix(${prefix});
+@import "tailwindcss/theme.css" layer(theme) prefix(${UI_PREFIX});
 @import "tailwindcss/utilities.css" layer(utilities) source(none);
-@source "../imports/product/**/*.{html,js}";
-${slotSources}@source not "../imports/product/node_modules";
-@source not "../imports/product/tests";
-@source not "../imports/product/public";
-@source "../client/**/*.{html,js}";
-@source not "../client/lib/ui";
-
+${sourceLines(work)}
 @plugin "daisyui" {
   themes: false;
   logs: false;
@@ -117,7 +104,7 @@ if (!fs.existsSync(inputFile) || fs.readFileSync(inputFile, 'utf8') !== input) f
 
 const args = [cli, '-i', inputFile, '-o', out].concat(watch ? ['--watch=always'] : []);
 fs.mkdirSync(outDir, { recursive: true });
-log(`prefix ${prefix}:, ${watch ? 'watching' : 'one build'} -> client/lib/ui/ui.gen.css`);
+log(`prefix ${UI_PREFIX}:, ${watch ? 'watching' : 'one build'} -> client/lib/ui/ui.gen.css`);
 const started = Date.now();
 const child = spawn(process.execPath, args, { cwd: app, stdio: ['ignore', 'pipe', 'pipe'] });
 // Tailwind's output, without its colour codes. In watch mode it prints "Done in ..." after every build, a failed one

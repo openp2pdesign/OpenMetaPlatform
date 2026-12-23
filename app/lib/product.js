@@ -11,6 +11,7 @@ import { checkTokensMatchBrand } from './tokens.js';
 import { withMark } from './brand_mark.js';
 import { resolveItems } from './items.js';
 import { themeName } from './theme_name.js';
+import { prefixProblem } from './product_prefix.js';
 import productInfo from '/imports/product/product.json';
 import * as both from '/imports/product/both.js';
 
@@ -22,8 +23,9 @@ if (String(productInfo.platform) !== platformVersion) {
 }
 
 // Its templates' prefix (checked on the client, client/product.js)
-if (typeof productInfo.prefix !== 'string' || !/^[A-Z][A-Za-z0-9]*$/.test(productInfo.prefix)) {
-    throw new Error('The product ' + productInfo.name + ' needs a "prefix" in product.json, a capitalised word (e.g. Tpl): its templates\' names start with it.');
+const wrongPrefix = prefixProblem(productInfo.prefix);
+if (wrongPrefix) {
+    throw new Error('The product ' + productInfo.name + ' needs a "prefix" in product.json (its templates\' names start with it): it ' + wrongPrefix + '.');
 }
 
 // Its UI theme, made by the build from its tokens (scripts/ui-theme.js) and

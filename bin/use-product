@@ -152,6 +152,7 @@ read -r name wants prefix license < <(node -e '
   const p = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"));
   if (!p.name || !p.platform || !p.prefix) { console.error("product.json needs name, platform and prefix"); process.exit(1); }
   if (!/^[A-Z][A-Za-z0-9]*$/.test(p.prefix)) { console.error("product.json: prefix must be a capitalised word, like Tpl"); process.exit(1); }
+  if (/^omp$/i.test(p.prefix)) { console.error("product.json: the prefix " + p.prefix + " is reserved for the platform: choose another"); process.exit(1); }
   console.log(p.name + " " + p.platform + " " + p.prefix + " " + (p.license ? String(p.license).replace(/\s+/g, "_") : "-"));' "$p/product.json") || die "bad product.json"
 [ "$wants" = "$platform" ] || die "$name is written for platform $wants, this is platform $platform"
 # Every template the product defines starts with its prefix (they share one
@@ -179,7 +180,7 @@ echo "use-product: $name $how into app/imports/product (platform $platform)"
 # /product/...
 (cd "$root/app" && node scripts/install-product-deps.js) || die "could not install the product's npm dependencies (the product is in the slot: fix it and run \`meteor npm run install-product-deps\` in app/)"
 (cd "$root/app" && node scripts/copy-product-public.js)
-# The UI CSS (Tailwind + daisyUI) for this product: its classes, its prefix
+# The UI CSS (Tailwind + daisyUI) for this product: its classes, its theme
 (cd "$root/app" && node scripts/build-ui-css.js) || die "could not build the UI CSS for $name (the product is in the slot: fix it and run \`meteor npm run build-ui-css\` in app/)"
 if [ "$license" = "-" ]; then
   echo "use-product: warning: product.json has no \"license\": say which licence the product is under (it is served with the AGPL-3.0 platform, so it must be compatible with it; see docs/platform/PRODUCT-CONTRACT.md)"

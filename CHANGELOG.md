@@ -9,9 +9,9 @@ How to move a product from one version to the next: the [product contract](docs/
 ## Unreleased (contract 0.4)
 
 - Tailwind and daisyUI classes have one prefix, `omp:`, in the platform and in every product, with the reset area `.omp-ui` (`docs/platform/UI-THEMES.md`). They are built into every product's CSS.
-- The **shell**, a new layout of the project page, for a product with `"layout": "shell"` in `product.json` (contract, section 4): the views in a sidebar, the product's view in the middle, a panel with Details, Chat and Pins; a rail and a drawer on a tablet, a bottom bar and a bottom sheet on a phone. A product without it changes in nothing, its CSS included. Chat and editing are still today's dock and modals; Details has a short help and Pins is empty.
+- The **shell**, a new layout of the project page, for a product with `"layout": "shell"` in `product.json` (contract, section 4): the views in a sidebar, the product's view in the middle, a panel with Details, Chat and Pins; a rail and a drawer on a tablet, a bottom bar and a bottom sheet on a phone. A product without it changes in nothing, its CSS included. The chat is in the panel's Chat tab instead of the dock; with a modal open it is a column of the modal, as without the shell. Editing is still in today's modals; Details has a short help and Pins is empty.
 - A tab of `projectPage.tabs` may have a `label`, an i18n key: its short name in the shell's sidebar.
-- `tests/shell.js` checks the shell.
+- `tests/shell.js` checks the shell, `tests/shell-chat-dock.js` its chat (`chat-dock.js` runs it by itself for a product with the shell); `chat-trace.js` works with both layouts.
 - A product can't have the prefix `Omp` in `product.json`: it is the platform's.
 
 ## 0.4.0 — 21 December 2026

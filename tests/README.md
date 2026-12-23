@@ -55,6 +55,7 @@ Checks end with `ALL PASS` (or the failures); traces record what they see and ar
 | `redraw.js [out.json]` | check | The redraw helper: the redraws running don't grow with visits and stop when the page closes; presence and chat redraw nothing. |
 | `chat-trace.js <userB> <out.json> [userC]` | trace | The chat end to end on a fresh project: 55 messages, Load More, escaping, received and viewed flags, join and leave, the discussion; userC, not invited, can't post. The dump is compared without its times. |
 | `security.js`, `security2.js` | trace | Methods and publications as a normal user, anonymous and admin over raw DDP (admin methods, user updates, settings, client writes, autocomplete publications). Output compared without ids and tokens. |
+| `shell-chat-dock.js [out.json]` | check | The chat in the shell, two users: in the page only while it can be seen, the dot, what is marked as read, the draft, the discuss button, a modal's chat column and the presence marker. `chat-dock.js` runs it by itself for a product with the shell. Screenshots `shell-chat-*.png`. |
 | `shell.js` | check | The shell, with a product that has `"layout": "shell"` (with another: that the page and the CSS have nothing of it): views, panel, chat tab and unread messages, edit buttons and touch targets at 1440, 1024 and 390px. Screenshots `shell-*.png`. Not in `checkpoint.sh` yet. |
 | `routes.js <out.json>` | trace | Every route, anonymous and logged in: final URL, length of the visible text, title, console errors. |
 

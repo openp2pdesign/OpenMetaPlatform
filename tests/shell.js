@@ -1,14 +1,12 @@
 // The shell (app/imports/platform/shell/), with a product that has "layout": "shell"; with another it only checks
 // that the project page has nothing of it. At 1440, 1024 and 390px: the views, ?view=, the panel (column, drawer,
-// bottom sheet), the chat dock in the Chat tab and its unread messages, the edit buttons, touch targets.
+// bottom sheet), the chat in the Chat tab (the dot, what is read, the draft: two users), the edit buttons, touch targets.
 // Screenshots: shell-<width>-<what>.png in SCREENSHOTS.
 const path = require('path');
-const fs = require('fs');
 const { chromium } = require('playwright-core');
 const H = require('omp/helpers.js');
 
-const manifest = JSON.parse(fs.readFileSync(path.join(H.productDir, 'product.json'), 'utf8'));
-const isShell = manifest.layout === 'shell';
+const isShell = H.usesShell;
 let failures = 0;
 const check = (what, ok, more = '') => { if (!ok) failures++; console.log((ok ? 'ok    ' : 'FAIL  ') + what + (more ? ': ' + more : '')); };
 const method = (p, ...args) => p.evaluate(a => Meteor.callAsync(...a), args);
@@ -54,7 +52,7 @@ const open = async (p, url) => { await p.goto(H.base + url); await p.waitForSele
     await p.click('[data-panel-tab=chat]'); await p.waitForTimeout(800);
     const gap = await p.evaluate(() => { const [d, q] = ['.omp-chat-dock', '.omp-shell-panel-body'].map(s => document.querySelector(s).getBoundingClientRect()); return ['left', 'top', 'right', 'bottom'].map(k => Math.round(d[k] - q[k])); });
     is('the chat dock fills the Chat tab', await visible(p, '.omp-chat-dock') && gap.every(x => Math.abs(x) <= 1), gap.join(' ')); await shot('panel-chat');
-    await p.click('[data-panel-tab=pins]'); await p.waitForTimeout(200); is('Pins: the dock is hidden', !(await visible(p, '.omp-chat-dock'))); await shot('panel-pins');
+    await p.click('[data-panel-tab=pins]'); await p.waitForTimeout(200); is('Pins: the chat is not in the page', !(await p.$('.omp-chat-dock, .simple-chat'))); await shot('panel-pins');
     await p.click('[data-panel-tab=details]');
     if (!desktop) {
       await p.keyboard.press('Escape'); await p.waitForTimeout(200);
@@ -88,21 +86,30 @@ const open = async (p, url) => { await p.goto(H.base + url); await p.waitForSele
       is('touch targets of at least 44px', !small.length, small.join(' | '));
       await p.click('.omp-shell-more'); await p.waitForTimeout(200); await shot('more'); await p.click('#omp-shell-more-views [data-view=view-versions]');
     } else await p.click(nav + ' [data-view=view-versions]');
-    await p.waitForSelector('#view-versions', { timeout: 5000 }).catch(() => {}); is('Versions', !!(await p.$('#view-versions'))); await p.waitForTimeout(500); await shot('versions');
+    await p.waitForSelector('#view-versions', { timeout: 5000 }).catch(() => {}); is('Versions', !!(await p.$('#view-versions'))); await p.waitForTimeout(500);
+    is('a long view scrolls inside the window', await p.evaluate(() => { const m = document.querySelector('.omp-shell-main'); return m.scrollHeight > m.clientHeight && m.getBoundingClientRect().bottom <= innerHeight + 1; })); await shot('versions');
     await p.click('.omp-shell-account summary'); await p.waitForTimeout(300); is('account menu', await visible(p, '.omp-shell-signout')); await shot('account'); await p.keyboard.press('Escape');
     await p.click(nav + ' [data-view=view-overview]'); await p.click('[data-edit-field=title]'); await p.waitForSelector('.modal.show', { timeout: 5000 }).catch(() => {}); await p.waitForTimeout(500);
     is('the edit button opens today\'s modal', !!(await p.$('.modal.show'))); await shot('edit-modal');
     is('no page errors', !errors.length, errors.join(' | ')); await c.close();
   }));
-  // The chat: B's message is unread for A while the Chat tab is closed, and read once it is open
+  // The chat, two users (more in shell-chat-dock.js): the dot, no message read while hidden, the draft
   await Promise.all([open(A, page), open(B, page)]);
-  check('who is here: both', (await A.$$('.omp-shell-header .omp-presence-user')).length === 2, String((await A.$$('.omp-shell-header .omp-presence-user')).length));
-  await B.click('[data-panel-tab=chat]'); await B.waitForTimeout(800); await B.fill('.omp-chat-dock input[type=text], .omp-chat-dock textarea', 'Shall we water on Sunday?'); await B.click('.omp-chat-dock button:has-text("Send"), .omp-chat-dock #simple-chat-send'); await A.waitForTimeout(2500);
-  const badge = p => p.$eval('[data-panel-tab=chat] .omp-shell-unread', e => e.firstChild.textContent.trim()).catch(() => '');
-  const chats = async () => (await db.collection('simpleChats').find({ message: 'Shall we water on Sunday?', roomId: { $regex: id } }).toArray()).map(m => (m.viewedBy || []).includes(names[0]));
-  check('Chat tab closed: 1 unread, not marked as read', await badge(A) === '1' && (await chats()).join() === 'false', await badge(A) + ' / ' + await chats());
-  await A.click('[data-panel-tab=chat]'); await A.waitForTimeout(2500);
-  check('Chat tab open: read, no badge', await badge(A) === '' && (await chats()).join() === 'true', await badge(A) + ' / ' + await chats());
+  check('who is here: both', (await A.$$('.omp-shell-header .omp-presence-user')).length === 2);
+  const text = 'Shall we water on Sunday?';
+  const readByA = async () => (((await db.collection('simpleChats').findOne({ message: text, roomId: id + '-project' })) || {}).viewedBy || []).includes(names[0]);
+  const dot = p => p.$eval('[data-panel-tab=chat] .omp-shell-dot', e => e.textContent.trim()).catch(() => null);
+  check('no messages: no dot', await dot(A) === null);
+  await B.click('[data-panel-tab=chat]'); await B.waitForSelector('.omp-chat-panel #simple-chat-message'); await B.fill('.omp-chat-panel #simple-chat-message', text); await B.click('.omp-chat-panel #message-send');
+  await A.waitForSelector('[data-panel-tab=chat] .omp-shell-dot', { timeout: 5000 }).catch(() => {}); await A.waitForTimeout(1500);
+  check('Chat tab closed: the dot is on, with a text for screen readers', await dot(A) === 'New messages', String(await dot(A)));
+  check('Chat tab closed: the message is not marked as read', !(await readByA()));
+  await A.click('[data-panel-tab=chat]'); await A.waitForSelector('[data-panel-tab=chat] .omp-shell-dot', { state: 'detached', timeout: 5000 }).catch(() => {}); await A.waitForTimeout(800);
+  check('Chat tab open: the dot is off, the message is marked as read', await dot(A) === null && await readByA());
+  await A.waitForSelector('.omp-chat-panel #simple-chat-message'); await A.click('.omp-chat-panel #simple-chat-message'); await A.keyboard.type('Sunday is fi');
+  await A.click('[data-panel-tab=details]'); await A.waitForTimeout(300); await A.click('[data-panel-tab=chat]'); await A.waitForTimeout(800);
+  check('the draft is kept when the tab changes', await A.$eval('.omp-chat-panel #simple-chat-message', e => e.value).catch(() => null) === 'Sunday is fi');
+  await A.fill('.omp-chat-panel #simple-chat-message', ''); await A.waitForTimeout(200);
   // Editing, in today's modals: A sees that B edits the title
   for (const p of [A, B]) { await p.click('.omp-shell-views [data-view=view-overview]'); await p.click('[data-edit-field=title]'); await p.waitForSelector('.modal.show input'); }
   await B.focus('.modal.show #new-field'); await A.waitForTimeout(2000);

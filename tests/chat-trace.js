@@ -7,11 +7,12 @@
 // userC (optional, fix/permissions-2): a user NOT invited to the project; C opens the chat and sends through the
 // input: the message must not appear in the room (A's and C's windows) nor in simpleChats. Recorded in log.C_*.
 // With another product than OpenMetaDesign (a new project has no `processes`) the room is the project description's,
-// opened from its edit button (the platform's EditHtml modal, Discuss tab) instead of an activity's.
+// opened from its edit button (the platform's EditHtml modal, Discuss tab) instead of an activity's; in the shell, from
+// the Overview's edit button.
 const { chromium } = require('playwright-core');
 const fs = require('fs');
 const helpers = require('./omp/helpers.js');
-const { base, mongoUrl, adminUser, password, mongodb } = helpers;
+const { base, mongoUrl, adminUser, password, mongodb, usesShell } = helpers;
 const { MongoClient } = mongodb();
 const [userB, out, userC] = process.argv.slice(2);
 if (!userB || !out) { console.error('usage: node chat-trace.js <userB> <out.json>'); process.exit(1); }
@@ -29,8 +30,9 @@ async function login(b, user) {
 let omd = true, M = '#activity-modal';
 async function openChat(p, pid) {
   if (!omd) {
-    await p.goto(base + '/projects/' + pid); await p.waitForSelector('#html-edit-button-description [data-mode]', { state: 'attached', timeout: 20000 }); await p.waitForTimeout(2000);
-    await p.click('#html-edit-button-description');
+    const button = usesShell ? '[data-edit-field=description]' : '#html-edit-button-description';
+    await p.goto(base + '/projects/' + pid + (usesShell ? '?view=overview' : '')); await p.waitForSelector(button + (usesShell ? '' : ' [data-mode]'), { state: 'attached', timeout: 20000 }); await p.waitForTimeout(2000);
+    await p.click(button);
     await p.waitForSelector(M); await p.click(M + ' a[href="#html-discuss-tab"]'); await p.waitForSelector('#simple-chat-message', { state: 'visible' }); await p.waitForTimeout(3000);
     return;
   }
@@ -116,7 +118,7 @@ const send = async (p, text) => { await p.click(M + ' .modal-content #simple-cha
   }
   // Discussions table (project page tab)
   await B.keyboard.press('Escape'); await B.waitForTimeout(1000);
-  await B.click('a[href="#view-discussions"]'); await B.waitForTimeout(2000);
+  await B.click(usesShell ? '.omp-shell-views [data-view=view-discussions]' : 'a[href="#view-discussions"]'); await B.waitForTimeout(2000);
   log.B_discussions_tab = (await B.$eval('#view-discussions', e => e.innerText)).replace(/\s+/g, ' ').replace(/Today at \d\d?:\d\d [AP]M -- .*?\([^)]*\)/g, '<date>').slice(0, 400);
   const dumpChats = async () => (await db.collection('simpleChats').find({ roomId }).sort({ date: 1, message: 1 }).toArray())
     .map(({ _id, date, ...m }) => m);

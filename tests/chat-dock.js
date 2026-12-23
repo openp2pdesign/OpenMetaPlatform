@@ -11,6 +11,8 @@
 // - below lg, a "Chat" button opens the dock as a drawer; with a modal open, the chat is under the modal's content.
 // Screenshots (tests/traces/screenshots/ or SCREENSHOTS): dock-page.png, dock-unread.png, dock-offer.png,
 // dock-modal.png, dock-mobile.png, dock-mobile-open.png, dock-mobile-modal.png.
+// With a product that uses the shell (its chat is in the panel's Chat tab), this runs shell-chat-dock.js instead.
+if (require('./omp/helpers.js').usesShell) { require('./shell-chat-dock.js'); return; }
 const { chromium } = require('playwright-core');
 const fs = require('fs');
 const path = require('path');

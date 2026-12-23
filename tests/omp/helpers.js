@@ -63,4 +63,8 @@ const loginWithPassword = (p, user = adminUser) => p.evaluate(([u, pw]) => new P
 const screenshotsDir = path.resolve(process.env.SCREENSHOTS || path.join(env.testsDir, 'traces/screenshots'));
 fs.mkdirSync(screenshotsDir, { recursive: true });
 
-module.exports = { ...env, adminUser, password, mongodb, screenshotsDir, newPage, register, registerId, login, anonymous, loginWithPassword };
+// Whether the product in the slot uses the shell ("layout": "shell" in its product.json): another project page
+const manifest = path.join(env.productDir, 'product.json');
+const usesShell = fs.existsSync(manifest) && JSON.parse(fs.readFileSync(manifest, 'utf8')).layout === 'shell';
+
+module.exports = { ...env, usesShell, adminUser, password, mongodb, screenshotsDir, newPage, register, registerId, login, anonymous, loginWithPassword };

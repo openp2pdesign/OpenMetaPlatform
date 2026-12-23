@@ -47,6 +47,8 @@ Not OMD's, although a grep finds them: `ProjectActivityViz` (the platform's char
 - OMD's `ui/globals.js` declares `width` and `height`: the flow and contradiction views assign them (the container's size) and nothing reads them. They can go, with the two assignments.
 - The template's `public/logo-large.svg` and `public/logo-small.svg` (its navbar logo and favicon, `brand.js`) have live text in `sans-serif` ("OT" in 700, "OpenMetaTemplate" in 400), drawn in whatever font the viewer has: outline them (as OMD's drawings, branch `svg-fonts` of OpenMetaDesign, its `scripts/outline-svg-text.py` and `docs/SVG-DRAWINGS.md`), with the brand text in Dosis 700 (the platform's brand font) and the "OT" decided with the author.
 - OMD's label images (`<img class="svg" src="/product/..._label.svg">` in the activity view and the help tabs) have no `alt`: the `<title>` and `aria-label` inside the SVGs (since `svg-fonts`) are not read through an `<img>`. Adding `alt` (or `alt=""` where the word is also in the text beside) changes the templates: decide with the author.
+- `app/client/stylesheets/main.css` starts with an `@import` of `pretty-checkbox` from `node_modules`, which is dead: Meteor merges it after other rules, where browsers ignore an `@import`. No template uses its classes. Remove the import, and the `pretty-checkbox` dependency with it (ask first).
+- `tests/checkpoint.sh` accepts a stale vendored CSS file: it only checks that `bootstrap.css`, `select2.css` and `tempus-dominus.css` are there and not empty (`[ -s ... ]`). A `bootstrap.css` copied before a change of version, branch or of `scripts/copy-vendor-css.js` (e.g. without `@layer bootstrap`) passes. Compare each with what `copy-vendor-css.js` would write now.
 
 ## Then
 

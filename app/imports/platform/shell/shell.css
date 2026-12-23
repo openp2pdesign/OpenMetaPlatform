@@ -1,0 +1,366 @@
+/* The shell (this folder's templates): layout at three widths, colours and sizes. In the UI CSS of the products with
+   "layout": "shell" only (scripts/build-ui-css.js); components come from daisyUI (omp:... classes).
+   Widths, also in state.js: a phone below 768px, a tablet to 1279px, a desktop from 1280px. */
+
+:root {
+  /* Edit and discuss: the platform's colours, the same in every product (lib/tokens.js refuses them in a product's
+     tokens.json) */
+  --omp-color-edit: #f57f2a;
+  --omp-color-on-edit: #212529;
+  /* The one colour to change for "discuss". The other candidate: #ef5a4c (coral) */
+  --omp-color-discuss: #c0322b;
+  /* The text on it, dark or white, follows by itself: a colour lighter than 0.6 (OKLCH) takes dark text */
+  --omp-color-on-discuss: oklch(from var(--omp-color-discuss) clamp(0.25, (0.6 - l) * 1000, 1) 0 0);
+
+  --omp-shell-header: 3rem;
+  --omp-shell-tabs: 2.5rem;
+  --omp-shell-panel: 340px;
+  --omp-shell-bar: 3.5rem;
+  --omp-shell-sheet: 75dvh;
+  --omp-shell-line: 1px solid var(--color-base-300);
+  --omp-shell-button: 1.5rem;
+}
+
+/* Sizes: text 14px, controls 32px high (daisyUI's medium: 10 times --size-field); 44px where there is touch */
+.omp-ui {
+  --size-field: 0.2rem;
+  --radius-box: 0.375rem;
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+.omp-shell {
+  font-size: 0.875rem;
+}
+
+.omp-shell {
+  display: grid;
+  grid-template-rows: var(--omp-shell-header) minmax(0, 1fr);
+  height: 100dvh;
+  overflow: hidden;
+  background: var(--color-base-100);
+  color: var(--color-base-content);
+}
+.omp-shell-header {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0 0.75rem;
+  border-bottom: var(--omp-shell-line);
+}
+.omp-shell-brand img {
+  height: 1.75rem;
+  width: auto;
+}
+.omp-shell-user {
+  display: grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 50%;
+  color: #fff;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+.omp-shell-body {
+  min-height: 0;
+}
+.omp-shell-page {
+  display: grid;
+  height: 100%;
+  grid-template-columns: 200px minmax(0, 1fr) var(--omp-shell-panel);
+}
+.omp-shell-main {
+  overflow: auto;
+  padding: 1rem;
+  outline: none;
+}
+.omp-shell-heading {
+  font-size: 1rem;
+  font-weight: 600;
+}
+.omp-shell-chart {
+  max-width: 60rem;
+}
+.omp-shell-muted {
+  color: color-mix(in oklab, var(--color-base-content) 75%, transparent);
+}
+
+/* The views: a sidebar, a rail, the bottom bar */
+.omp-shell-views {
+  overflow-y: auto;
+  border-right: var(--omp-shell-line);
+}
+.omp-shell-view {
+  color: var(--color-base-content);
+  text-decoration: none;
+}
+.omp-shell-view .fa {
+  width: 1.25rem;
+  text-align: center;
+}
+.omp-shell-views .omp-shell-active,
+.omp-shell-more-views .omp-shell-active {
+  background: var(--color-base-300);
+  font-weight: 600;
+}
+.omp-shell-bar {
+  display: none;
+}
+
+/* The panel */
+.omp-shell-panel {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  background: var(--color-base-100);
+  border-left: var(--omp-shell-line);
+  outline: none;
+}
+.omp-shell-tabs {
+  display: flex;
+  align-items: center;
+  flex: none;
+  height: var(--omp-shell-tabs);
+  border-bottom: var(--omp-shell-line);
+}
+.omp-shell-panel-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 1rem;
+}
+.omp-shell-help {
+  display: grid;
+  gap: 0.75rem;
+}
+.omp-shell-help p {
+  display: flex;
+  gap: 0.5rem;
+}
+/* daisyUI's tabs that are not open are at 50%: too pale to read */
+.omp-shell-tabs .omp\:tab:not(.omp\:tab-active) {
+  color: color-mix(in oklab, var(--color-base-content) 75%, transparent);
+}
+.omp-shell-backdrop,
+.omp-shell-close,
+.omp-shell-panel-toggle {
+  display: none;
+}
+
+/* The page's chat dock (client/templates/chat_dock), over the panel's body when the Chat tab is open; otherwise off
+   the screen, never display: none, so that its messages are not taken as read */
+.omp-chat-shell {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  top: calc(var(--omp-shell-header) + var(--omp-shell-tabs));
+  width: var(--omp-shell-panel);
+  border-left: var(--omp-shell-line);
+  z-index: 1036;
+  visibility: hidden;
+  transform: translateX(100vw);
+}
+.omp-chat-shell.omp-chat-shown {
+  visibility: visible;
+  transform: none;
+}
+
+/* The buttons that edit and discuss: small, filled, an icon */
+.omp-edit-button,
+.omp-discuss-button {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: var(--omp-shell-button);
+  height: var(--omp-shell-button);
+  padding: 0;
+  border: 0;
+  border-radius: 0.25rem;
+  font-size: 0.8125rem;
+  line-height: 1;
+  vertical-align: middle;
+}
+.omp-edit-button {
+  background: var(--omp-color-edit);
+  color: var(--omp-color-on-edit);
+}
+.omp-discuss-button {
+  background: var(--omp-color-discuss);
+  color: var(--omp-color-on-discuss);
+}
+button.omp-edit-button,
+button.omp-discuss-button {
+  cursor: pointer;
+}
+button.omp-edit-button:hover,
+button.omp-discuss-button:hover {
+  filter: brightness(0.93);
+}
+.omp-shell :focus-visible {
+  outline: 2px solid var(--color-base-content);
+  outline-offset: 2px;
+}
+.omp-shell-unread {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.125rem;
+  height: 1.125rem;
+  padding: 0 0.25rem;
+  border-radius: 0.5625rem;
+  background: var(--omp-color-discuss);
+  color: var(--omp-color-on-discuss);
+  font-size: 0.6875rem;
+  font-weight: 600;
+}
+
+/* Tablet and phone: the panel over the page, opened by a button */
+@media (max-width: 1279.98px) {
+  .omp-shell-page {
+    grid-template-columns: 3.5rem minmax(0, 1fr);
+  }
+  .omp-shell-panel {
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    top: var(--omp-shell-header);
+    width: var(--omp-shell-panel);
+    z-index: 1035;
+    visibility: hidden;
+  }
+  .omp-shell-panel.omp-shell-open {
+    visibility: visible;
+  }
+  .omp-shell-backdrop.omp-shell-open {
+    display: block;
+    position: fixed;
+    inset: var(--omp-shell-header) 0 0;
+    z-index: 1034;
+    background: rgb(0 0 0 / 0.3);
+  }
+  .omp-shell-close,
+  .omp-shell-panel-toggle {
+    display: inline-flex;
+  }
+  /* The rail: icons, the names for screen readers and as tooltips */
+  .omp-shell-views .omp-shell-view {
+    justify-content: center;
+    padding-inline: 0;
+  }
+  .omp-shell-views .omp-shell-view span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+/* Touch: 44px */
+@media (max-width: 767.98px), (pointer: coarse) {
+  :root {
+    --omp-shell-tabs: 2.75rem;
+  }
+  .omp-ui {
+    --size-field: 0.275rem;
+    /* iOS zooms into a field with smaller text */
+    --font-size-min: 1rem;
+  }
+  /* The coloured buttons stay small: only what takes the touch is 44px */
+  button.omp-edit-button,
+  button.omp-discuss-button {
+    position: relative;
+    margin: 0.625rem;
+  }
+  button.omp-edit-button::after,
+  button.omp-discuss-button::after {
+    content: "";
+    position: absolute;
+    inset: -0.625rem;
+  }
+  .omp-shell-brand {
+    display: grid;
+    place-items: center;
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+  }
+  .omp-shell .omp-ui li > a,
+  .omp-shell .omp-ui li > button {
+    min-height: 2.75rem;
+  }
+}
+
+/* Phone: the bottom bar and the bottom sheet */
+@media (max-width: 767.98px) {
+  .omp-shell-page {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+  .omp-shell-views,
+  .omp-shell-panel-toggle {
+    display: none;
+  }
+  .omp-shell-bar {
+    display: flex;
+    position: relative;
+    border-top: var(--omp-shell-line);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .omp-shell-bar > a,
+  .omp-shell-bar > button {
+    position: relative;
+    display: flex;
+    flex: 1 1 0;
+    min-width: 2.75rem;
+    height: var(--omp-shell-bar);
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.25rem;
+    font-size: 0.6875rem;
+  }
+  .omp-shell-bar > a .fa,
+  .omp-shell-bar > button .fa {
+    font-size: 1.125rem;
+  }
+  .omp-shell-bar > a > span,
+  .omp-shell-bar > button > span:not(.omp-shell-unread) {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .omp-shell-bar > .omp-shell-active {
+    font-weight: 600;
+    box-shadow: inset 0 2px 0 var(--color-base-content);
+  }
+  .omp-shell-bar .omp-shell-unread {
+    position: absolute;
+    top: 0.25rem;
+    left: calc(50% + 0.375rem);
+  }
+  .omp-shell-more-views {
+    position: absolute;
+    right: 0.5rem;
+    bottom: calc(100% + 0.5rem);
+    width: 13rem;
+    z-index: 1030;
+  }
+  .omp-shell-panel {
+    top: auto;
+    left: 0;
+    width: 100%;
+    height: var(--omp-shell-sheet);
+    border-left: 0;
+    border-top: var(--omp-shell-line);
+    border-radius: 0.375rem 0.375rem 0 0;
+  }
+  .omp-shell-backdrop.omp-shell-open {
+    inset: 0;
+  }
+  .omp-chat-shell {
+    top: calc(100dvh - var(--omp-shell-sheet) + var(--omp-shell-tabs));
+    width: 100%;
+    border-left: 0;
+  }
+}

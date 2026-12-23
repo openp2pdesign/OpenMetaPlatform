@@ -87,6 +87,8 @@ const checkSettingsFields = function(fields) {
 };
 
 const TAB_KEYS = ['id', 'title', 'icon', 'template', 'order'];
+// label: an i18n key, the view's short name in the shell's sidebar (default: the title)
+const TAB_OPTIONAL = ['label'];
 const checkProjectPage = function(page) {
     if (!isObject(page)) fail('projectPage', 'must be an object');
     checkKeys('projectPage', page, ['tabs', 'visualization', 'info', 'events', 'subscriptions']);
@@ -95,7 +97,8 @@ const checkProjectPage = function(page) {
         page.tabs.forEach(function(tab, index) {
             const where = 'projectPage.tabs[' + index + ']';
             if (!isObject(tab)) fail(where, 'must be an object');
-            checkKeys(where, tab, TAB_KEYS, TAB_KEYS);
+            checkKeys(where, tab, TAB_KEYS.concat(TAB_OPTIONAL), TAB_KEYS);
+            if (tab.label !== undefined && !isString(tab.label)) fail(where, 'label must be a string (an i18n key)');
             ['id', 'title', 'icon', 'template'].forEach(function(key) {
                 if (!isString(tab[key])) fail(where, key + ' must be a string' + (key === 'title' ? ' (an i18n key)' : ''));
             });

@@ -15,13 +15,14 @@
 // - The theme (daisyUI) is made from the product's tokens.json (scripts/ui-theme.js), one per product, named after it,
 //   and selected by data-theme on <html> (server/brand.js). It only sets CSS variables. The build says which of them
 //   are the platform's defaults, because the product gives no token for them.
+// - The shell (imports/platform/shell/) is scanned, and its shell.css added, only for a product with "layout": "shell".
 // - The product may add imports/product/ui/tailwind.css (more themes, @apply, unlayered rules, @source inline(...)).
 // - client/lib/ui/ui.status.css is empty when the build is good, and shows a red banner on every page when it fails
 //   (development only: the one-shot build exits with an error instead).
 const fs = require('fs');
 const path = require('path');
 const { spawn } = require('child_process');
-const { UI_PREFIX, UI_AREA, app, slot, sourceLines } = require('./ui-sources.js');
+const { UI_PREFIX, UI_AREA, app, slot, shell, usesShell, sourceLines } = require('./ui-sources.js');
 const { productTheme, themeCss, themeReport, fromLib } = require('./ui-theme.js');
 
 const work = path.join(app, '.ui-build');          // hidden: Meteor ignores it
@@ -58,6 +59,7 @@ if (fs.existsSync(manifest)) {
     try { info = JSON.parse(fs.readFileSync(manifest, 'utf8')); } catch (e) { fail('imports/product/product.json is not valid JSON'); }
     const problem = fromLib('product_prefix.js').prefixProblem(info.prefix);
     if (problem) fail('product.json: prefix ' + problem);
+    try { fromLib('layout_name.js').layoutName(info); } catch (e) { fail(e.message); }
 } else {
     log('no product in the slot: building for the platform alone');
 }
@@ -98,7 +100,7 @@ ${sourceLines(work)}
 }
 /* The product's theme, from its tokens (scripts/ui-theme.js) */
 ${themeCss(theme)}@import "./preflight.css";
-${fs.existsSync(productEntry) ? '/* The product\'s own additions */\n@import "../imports/product/ui/tailwind.css";\n' : ''}`;
+${usesShell() ? `/* The shell: layout, tokens, sizes */\n@import "${path.relative(work, path.join(shell, 'shell.css')).split(path.sep).join('/')}";\n` : ''}${fs.existsSync(productEntry) ? '/* The product\'s own additions */\n@import "../imports/product/ui/tailwind.css";\n' : ''}`;
 const inputFile = path.join(work, 'input.css');
 if (!fs.existsSync(inputFile) || fs.readFileSync(inputFile, 'utf8') !== input) fs.writeFileSync(inputFile, input);
 

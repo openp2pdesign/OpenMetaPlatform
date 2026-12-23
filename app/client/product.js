@@ -33,7 +33,11 @@ const hasText = function(key) {
 };
 const keys = ((product && product.tabs) || []).map(function(tab) {
     return tab.title;
-}).concat(settingsFields.map(function(field) {
+}).concat(((product && product.tabs) || []).filter(function(tab) {
+    return tab.label;
+}).map(function(tab) {
+    return tab.label;
+}), settingsFields.map(function(field) {
     return field.label;
 }), settingsFields.filter(function(field) {
     return field.link;
@@ -49,7 +53,7 @@ if (missing.length) {
 
 export const projectPage = Object.assign({
     // Tabs shown with the platform's: { id, title (an i18n key), icon,
-    // template, order }
+    // template, order, label (optional, an i18n key: the shell's) }
     tabs: [],
     // Template names: the main visualization, and a column next to the
     // description (null: none)

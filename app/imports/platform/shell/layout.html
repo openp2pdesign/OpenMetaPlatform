@@ -1,0 +1,57 @@
+<!-- The shell's layout, instead of MasterLayout on the project page: the header, and below it the page (project.html).
+     The parts drawn with daisyUI are .omp-ui (the reset area); the page's main area is not, so that a view may be
+     written with Bootstrap. -->
+<template name="Shell">
+    <div class="omp-shell">
+        <header class="omp-shell-header omp-ui">
+            <nav class="omp:flex omp:flex-1 omp:min-w-0 omp:items-center omp:gap-3" aria-label="{{_ 'home'}}">
+                {{#linkTo route="home" class="omp-shell-brand"}}
+                    {{#if brand.logo}}
+                    <img src="{{brand.logo.small}}" alt="{{brand.displayName}}">
+                    {{else}}
+                    {{> BrandName}}
+                    {{/if}}
+                {{/linkTo}}
+                <span class="omp:truncate omp:font-semibold omp-shell-title">{{project.title}}</span>
+            </nav>
+            {{#if project}}
+            <ul class="omp-presence-list omp:flex omp:gap-1" aria-label="{{_ 'presence_here_now'}}">
+                {{#each user in here}}
+                <li class="omp-presence-user omp-shell-user" style="background-color: {{user.color}}" title="@{{user.username}}{{#if user.me}} ({{_ 'presence_you'}}){{/if}}" data-user-id="{{user.userId}}"><span aria-hidden="true">{{user.initial}}</span><span class="omp:sr-only">@{{user.username}}{{#if user.me}} ({{_ "presence_you"}}){{/if}}</span></li>
+                {{/each}}
+            </ul>
+            <button type="button" class="omp:btn omp:btn-ghost omp:btn-square omp-shell-panel-toggle" aria-label="{{_ 'shell_panel'}}" title="{{_ 'shell_panel'}}" aria-expanded="{{panelExpanded}}" aria-controls="omp-shell-panel">
+                <i class="fa fa-columns" aria-hidden="true"></i>
+                {{> ShellUnread}}
+            </button>
+            {{/if}}
+            <details class="omp:dropdown omp:dropdown-end omp-shell-account">
+                <summary class="omp:btn omp:btn-ghost omp:btn-square" aria-label="{{_ 'shell_menu'}}" title="{{_ 'shell_menu'}}">
+                    {{#if avatar}}<img class="omp:size-6 omp:rounded-full" src="{{avatar}}" alt="">{{else}}<i class="fa fa-user" aria-hidden="true"></i>{{/if}}
+                </summary>
+                <ul class="omp:dropdown-content omp:menu omp:w-52 omp:bg-base-100 omp:border omp:border-base-300 omp:rounded-box omp:shadow-md omp:z-50">
+                    {{#if currentUser}}
+                    <li>{{#linkTo route="projectsList"}}<i class="fa fa-cubes" aria-hidden="true"></i> {{_ "my_projects"}}{{/linkTo}}</li>
+                    <li>{{#linkTo route="me"}}<i class="fa fa-user" aria-hidden="true"></i> {{_ "my_profile"}}{{/linkTo}}</li>
+                    {{#if isInRole 'admin'}}
+                    <li>{{#linkTo route="admin"}}<i class="fa fa-cogs" aria-hidden="true"></i> {{_ "admin"}}{{/linkTo}}</li>
+                    {{/if}}
+                    {{/if}}
+                    <li>{{#linkTo route="AppHelp"}}<i class="fa fa-question-circle" aria-hidden="true"></i> {{_ "help"}}{{/linkTo}}</li>
+                    {{#if currentUser}}
+                    <li><button type="button" class="omp-shell-signout"><i class="fa fa-sign-out" aria-hidden="true"></i> {{_ "sign_out"}}</button></li>
+                    {{/if}}
+                </ul>
+            </details>
+        </header>
+        <div class="omp-shell-body">
+            {{> yield}}
+        </div>
+    </div>
+    {{> ChatDock host="page"}}
+</template>
+
+<!-- The chat's unread messages, on what opens it -->
+<template name="ShellUnread">
+    {{#if count}}<span class="omp-shell-unread">{{count}}<span class="omp:sr-only"> {{_ "chat_unread"}}</span></span>{{/if}}
+</template>

@@ -14,6 +14,13 @@ const app = path.join(__dirname, '..');
 const slot = path.join(app, 'imports', 'product');
 const client = path.join(app, 'client');
 const EXTENSIONS = ['html', 'js'];
+// The shell (its templates and its CSS, shell.css) is in the UI CSS of a product that asks for it only: "layout" in its
+// product.json (lib/layout_name.js checks it). The others' CSS has nothing of it
+const shell = path.join(app, 'imports', 'platform', 'shell');
+const usesShell = () => {
+    const manifest = path.join(slot, 'product.json');
+    return fs.existsSync(manifest) && JSON.parse(fs.readFileSync(manifest, 'utf8')).layout === 'shell';
+};
 // Not read, at the slot's root; and the build's own output
 const SLOT_EXCLUDED = ['node_modules', 'tests', 'public'];
 const CLIENT_EXCLUDED = [path.join(client, 'lib', 'ui')];
@@ -34,6 +41,7 @@ function sourceLines(from) {
         ...slotEntries().map(e => `@source "${to(path.join(slot, e.name))}${e.isDirectory() ? glob : ''}";`),
         ...SLOT_EXCLUDED.map(name => `@source not "${to(path.join(slot, name))}";`),
         `@source "${to(client)}${glob}";`,
+        ...(usesShell() ? [`@source "${to(shell)}${glob}";`] : []),
         ...CLIENT_EXCLUDED.map(dir => `@source not "${to(dir)}";`)
     ].join('\n') + '\n';
 }
@@ -45,7 +53,7 @@ function sourceFiles() {
         if (e.name === 'node_modules' || CLIENT_EXCLUDED.includes(file)) return [];
         return e.isDirectory() ? walk(file) : isSource(e.name) ? [file] : [];
     });
-    return slotEntries().flatMap(e => (e.isDirectory() ? walk(path.join(slot, e.name)) : [path.join(slot, e.name)])).concat(walk(client));
+    return slotEntries().flatMap(e => (e.isDirectory() ? walk(path.join(slot, e.name)) : [path.join(slot, e.name)])).concat(walk(client), usesShell() ? walk(shell) : []);
 }
 
-module.exports = { UI_PREFIX, UI_AREA, app, slot, sourceLines, sourceFiles };
+module.exports = { UI_PREFIX, UI_AREA, app, slot, shell, usesShell, sourceLines, sourceFiles };

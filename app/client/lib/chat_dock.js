@@ -40,6 +40,17 @@ const dockOn = new ReactiveVar(false);
 export const setDockOn = value => dockOn.set(!!value);
 export const dockIsOn = () => dockOn.get();
 
+// The shell (imports/platform/shell/) shows the page's dock in its panel's
+// Chat tab: it says when the dock is visible, { visible: () => boolean }
+// (reactive). Without it, the dock is the page's column, or its drawer
+let shellHost = null;
+export const setShellDock = host => { shellHost = host; };
+export const shellDock = () => shellHost;
+// The unread messages of both tabs, for the shell's Chat tab
+const unread = new ReactiveVar(0);
+export const setDockUnread = count => unread.set(count);
+export const dockUnread = () => unread.get();
+
 // The room's element, and what to call it: "Whole project", "Field:
 // <name>", "<item name>: <label>"; null if the element is neither the
 // project's room, a field of the project nor one of its items (e.g. a new

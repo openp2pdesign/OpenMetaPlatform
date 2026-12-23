@@ -9,7 +9,7 @@ import { i18n } from 'meteor/universe:i18n';
 import { Chats } from 'meteor/cesarve:simple-chat/collections';
 import { SimpleChat } from 'meteor/cesarve:simple-chat/config';
 import { currentProjectId, currentProject } from '../../lib/current_project.js';
-import { dockState, projectRoom, roomTitle, setDockOn, dockIsOn, dockInModal } from '../../lib/chat_dock.js';
+import { dockState, projectRoom, roomTitle, setDockOn, dockIsOn, dockInModal, shellDock, setDockUnread } from '../../lib/chat_dock.js';
 
 // Unread messages are counted among the last messages of each room that
 // simple-chat's window loads (its limit, 50): a larger subscription would
@@ -35,7 +35,16 @@ const unreadSelector = function(roomId) {
         viewedBy: { $ne: username }
     };
 };
+// Whether the page's dock can be seen now
+const pageDockVisible = instance => shellDock() ? shellDock().visible() : instance.desktop.get() || instance.drawerOpen.get();
 const unreadCount = roomId => roomId ? Chats.find(unreadSelector(roomId)).count() : 0;
+
+const totalUnread = function(instance) {
+    const rooms = [roomOfTab('project'), roomOfTab('item')].filter(Boolean);
+    const visible = pageDockVisible(instance);
+    return rooms.filter(roomId => !visible || roomId !== dockState.shownRoom())
+        .reduce((total, roomId) => total + unreadCount(roomId), 0);
+};
 
 Template.ChatDock.onCreated(function() {
     const instance = this;
@@ -51,8 +60,9 @@ Template.ChatDock.onCreated(function() {
         instance.autorun(function() {
             const on = !!(currentProjectId() && Meteor.userId() && currentProject());
             setDockOn(on);
-            document.body.classList.toggle('omp-has-dock', on);
+            document.body.classList.toggle('omp-has-dock', on && !shellDock());
         });
+        if (shellDock()) instance.autorun(() => setDockUnread(dockIsOn() ? totalUnread(instance) : 0));
     }
     // The messages of both tabs' rooms, for their unread counts
     instance.autorun(function() {
@@ -68,7 +78,7 @@ Template.ChatDock.onCreated(function() {
     instance.autorun(function() {
         if (!dockIsOn()) return;
         const visible = instance.host === 'modal' ? true :
-            !dockInModal() && (instance.desktop.get() || instance.drawerOpen.get());
+            !dockInModal() && pageDockVisible(instance);
         const roomId = dockState.shownRoom();
         const username = me();
         if (!visible || !roomId || !username) return;
@@ -138,13 +148,15 @@ Template.ChatDock.helpers({
     host: function() {
         return Template.instance().host;
     },
+    // With the "Chat" button and the drawer's close button (not in the shell)
     isPage: function() {
-        return Template.instance().host === 'page';
+        return Template.instance().host === 'page' && !shellDock();
     },
     dockId: function() {
         return Template.instance().host === 'page' ? 'omp-chat-dock' : 'omp-chat-dock-modal';
     },
     hostClasses: function() {
+        if (Template.instance().host === 'page' && shellDock()) return 'omp-chat-shell' + (shellDock().visible() ? ' omp-chat-shown' : '');
         return Template.instance().host === 'page' ? 'omp-chat-page offcanvas-lg offcanvas-end' : 'omp-chat-modal';
     },
     inModal: function() {
@@ -172,10 +184,7 @@ Template.ChatDock.helpers({
         return unreadCount(roomId);
     },
     totalUnread: function() {
-        const rooms = [roomOfTab('project'), roomOfTab('item')].filter(Boolean);
-        const visible = Template.instance().desktop.get() || Template.instance().drawerOpen.get();
-        return rooms.filter(roomId => !visible || roomId !== dockState.shownRoom())
-            .reduce((total, roomId) => total + unreadCount(roomId), 0);
+        return totalUnread(Template.instance());
     },
     offer: function() {
         return dockState.offer();

@@ -11,6 +11,7 @@ import { checkTokensMatchBrand } from './tokens.js';
 import { withMark } from './brand_mark.js';
 import { resolveItems } from './items.js';
 import { themeName } from './theme_name.js';
+import { layoutName } from './layout_name.js';
 import { prefixProblem } from './product_prefix.js';
 import productInfo from '/imports/product/product.json';
 import * as both from '/imports/product/both.js';
@@ -31,6 +32,9 @@ if (wrongPrefix) {
 // Its UI theme, made by the build from its tokens (scripts/ui-theme.js) and
 // selected by server/brand.js
 export const theme = themeName(productInfo);
+
+// Its layout ("layout" in product.json), checked here at startup
+export const layout = layoutName(productInfo);
 
 const definition = productDefinition(both, 'both');
 

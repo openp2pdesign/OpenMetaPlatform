@@ -98,6 +98,11 @@ try {
 } catch (error) {
     bad(error.message);
 }
+try {
+    ok('layout: ' + require('../lib/layout_name.js').layoutName(info));
+} catch (error) {
+    bad(error.message);
+}
 if (info.license) ok('license: ' + info.license + ' (must be compatible with the AGPL-3.0: contract section 9)');
 else warn('product.json has no "license" (contract section 9)');
 if (info.license && !fs.existsSync(path.join(slot, 'LICENSE'))) warn('no LICENSE file with the licence\'s text');
@@ -398,6 +403,7 @@ const loadDeclarations = async function() {
     const english = Object.assign({}, platformEn, translations.en || {});
     const page = (definitions.client && definitions.client.projectPage) || {};
     const keys = (page.tabs || []).map(t => t.title)
+        .concat((page.tabs || []).filter(t => t.label).map(t => t.label))
         .concat(((both && both.settingsFields) || []).map(f => f.label))
         .concat(((both && both.settingsFields) || []).filter(f => f.link).map(f => f.link.label));
     const missing = keys.filter(k => typeof english[k] !== 'string');

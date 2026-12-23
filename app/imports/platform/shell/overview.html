@@ -1,0 +1,42 @@
+<!-- The Overview: the project's own fields, the product's information (projectPage.info), the participants, the chart
+     of edits and comments, and the product's visualization, if it has one -->
+<template name="ShellOverview">
+    <div class="omp-ui omp:flex omp:flex-col omp:gap-4">
+        <div class="omp:flex omp:flex-wrap omp:items-center omp:gap-2">
+            <h1 class="omp:text-xl omp:font-bold">{{title}}</h1>
+            {{> ShellEditButton field="title"}}
+            <span class="omp:badge omp:badge-outline">{{release}}</span>
+            {{> ShellEditButton field="release"}}
+            <button type="button" class="omp-discuss-button" aria-label="{{_ 'shell_discuss_project'}}" title="{{_ 'shell_discuss_project'}}"><i class="fa fa-comments" aria-hidden="true"></i></button>
+        </div>
+        <section>
+            <div class="omp:flex omp:items-center omp:gap-2 omp:mb-1">
+                <h2 class="omp:text-base omp:font-semibold">{{_ "project_description"}}</h2>
+                {{> ShellEditButton field="description"}}
+            </div>
+            {{#if description}}<p class="omp:max-w-prose">{{description}}</p>{{else}}<p class="omp-shell-muted">{{_ "shell_no_description"}}</p>{{/if}}
+        </section>
+        <section>
+            <h2 class="omp:text-base omp:font-semibold omp:mb-1">{{_ "shell_participants"}}</h2>
+            <p class="omp:flex omp:flex-wrap omp:gap-1">{{#each user in users}}<span class="omp:badge omp:badge-ghost">@{{user.username}}</span>{{/each}}</p>
+            <p class="omp-shell-muted omp:mt-2">
+                {{_ "shell_created"}} {{date createdAt}} {{_ "shell_by"}} {{createdBy}}<br>
+                {{_ "shell_updated"}} {{date lastUpdatedAt}} {{_ "shell_by"}} {{lastUpdatedBy}}
+            </p>
+        </section>
+    </div>
+    {{#if productPage.info}}
+    <div class="row mt-3">{{> Template.dynamic template=productPage.info}}</div>
+    {{/if}}
+    <section class="omp:mt-4 omp-shell-chart">
+        <h2 class="omp-shell-heading">{{_ "shell_activity"}}</h2>
+        {{> ProjectActivityViz}}
+    </section>
+    {{#if productPage.visualization}}
+    {{> Template.dynamic template=productPage.visualization}}
+    {{/if}}
+</template>
+
+<template name="ShellEditButton">
+    <button type="button" class="omp-edit-button" data-edit-field="{{field}}" aria-label="{{label}}" title="{{label}}"><i class="fa fa-pencil" aria-hidden="true"></i></button>
+</template>

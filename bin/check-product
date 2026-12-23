@@ -10,20 +10,24 @@
 #    through /imports/platform/api.js, no .env, the three defineProduct
 #    declarations, the brand and its mark, tokens.json, logos, the i18n keys
 #    of tabs and settings, the templates named in client.js.
-# 2. The product's own tests, if it has any: every tests/**/*.test.js (or
+# 2. The UI CSS (app/scripts/check-ui-css.js, also `meteor npm run
+#    check-ui-css`): up to date, class names prefixed and whole, one theme per
+#    product. It needs the platform's npm packages (`meteor npm install` in
+#    app/).
+# 3. The product's own tests, if it has any: every tests/**/*.test.js (or
 #    .test.mjs) in the product, run with Node's built-in test runner
 #    (node --test). They are for the product's pure logic: modules that import
 #    nothing from Meteor (see docs/students/PORTING-GUIDE.md). --no-tests skips
 #    them.
-# It runs with Meteor's own Node (`meteor node`), so it needs Meteor and
-# nothing else. It does not check what only a running app can (methods,
-# publications, permissions): tests/checkpoint.sh does, with the app running
-# (tests/README.md; the product's own scripts are in its tests/app/, which
-# this script neither runs nor checks), and docs/students/CHECKLIST.md.
+# It runs with Meteor's own Node (`meteor node`). It does not check what only
+# a running app can (methods, publications, permissions): tests/checkpoint.sh
+# does, with the app running (tests/README.md; the product's own scripts are
+# in its tests/app/, which this script neither runs nor checks), and
+# docs/students/CHECKLIST.md.
 # Exits with 1 if a check or a test failed.
 set -euo pipefail
 
-usage() { sed -n '2,22p' "$0" | sed 's/^# \{0,1\}//'; exit 2; }
+usage() { sed -n '2,27p' "$0" | sed 's/^# \{0,1\}//'; exit 2; }
 tests=1
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -41,6 +45,10 @@ command -v meteor > /dev/null || { echo "check-product: needs Meteor (https://do
 echo "check-product: the product in app/imports/product (platform $(sed -n "s/^export const platformVersion = '\([^']*\)'.*/\1/p" "$root/app/imports/platform/api.js"))"
 status=0
 (cd "$root/app" && meteor node scripts/check-product.js) || status=1
+
+echo
+echo "UI CSS (app/scripts/check-ui-css.js)"
+(cd "$root/app" && meteor node scripts/check-ui-css.js) || status=1
 
 echo
 echo "Tests of the product (tests/**/*.test.js, node --test)"

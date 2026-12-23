@@ -4,17 +4,16 @@
     <div class="omp-ui omp:flex omp:flex-col omp:gap-4">
         <div class="omp:flex omp:flex-wrap omp:items-center omp:gap-2">
             <h1 class="omp:text-xl omp:font-bold">{{title}}</h1>
-            {{> ShellEditButton field="title"}}
             <span class="omp:badge omp:badge-outline">{{release}}</span>
-            {{> ShellEditButton field="release"}}
+            {{> ShellEditButton field="title" label="shell_item_heading"}}
             <button type="button" class="omp-discuss-button" aria-label="{{_ 'shell_discuss_project'}}" title="{{_ 'shell_discuss_project'}}"><i class="fa fa-comments" aria-hidden="true"></i></button>
         </div>
         <section>
             <div class="omp:flex omp:items-center omp:gap-2 omp:mb-1">
                 <h2 class="omp:text-base omp:font-semibold">{{_ "project_description"}}</h2>
-                {{> ShellEditButton field="description"}}
+                {{> ShellEditButton field="description" label="shell_item_description"}}
             </div>
-            {{#if description}}<p class="omp:max-w-prose">{{description}}</p>{{else}}<p class="omp-shell-muted">{{_ "shell_no_description"}}</p>{{/if}}
+            {{#if description}}<p class="omp:max-w-prose omp:whitespace-pre-line">{{description}}</p>{{else}}<p class="omp-shell-muted">{{_ "shell_no_description"}}</p>{{/if}}
         </section>
         <section>
             <h2 class="omp:text-base omp:font-semibold omp:mb-1">{{_ "shell_participants"}}</h2>
@@ -38,5 +37,5 @@
 </template>
 
 <template name="ShellEditButton">
-    <button type="button" class="omp-edit-button" data-edit-field="{{field}}" aria-label="{{label}}" title="{{label}}"><i class="fa fa-pencil" aria-hidden="true"></i></button>
+    <button type="button" class="omp-edit-button" data-edit-field="{{field}}" aria-label="{{text}}" title="{{text}}"><i class="fa fa-pencil" aria-hidden="true"></i></button>
 </template>

@@ -6,6 +6,8 @@ import { Tracker } from 'meteor/tracker';
 import { projectPage } from '/client/product.js';
 import { openProjectPage } from '/client/templates/projects/viz/project_page.js';
 import { currentProject, currentProjectId, setCurrentProject } from '/client/lib/current_project.js';
+import { dockState } from '/client/lib/chat_dock.js';
+import { itemOfField, select, clearSelection } from './details.js';
 import { views, activeView, showView, openFirstView, TABS, panelTab, panelOpen, openPanel, closePanel, chatShown, isWide } from './state.js';
 
 // The bottom bar has five places: the first views, "More" for the others (if
@@ -17,12 +19,13 @@ const moreViews = views.slice(barViews.length);
 Template.ShellProject.onCreated(function() {
     this.moreOpen = new ReactiveVar(false);
     openProjectPage(this);
-    // Another project: its first view, the panel closed
+    // Another project: its first view, the panel closed, nothing selected
     this.autorun(function() {
         currentProjectId();
         Tracker.nonreactive(function() {
             openFirstView();
             closePanel();
+            clearSelection();
         });
     });
 });
@@ -71,14 +74,19 @@ Template.ShellProject.events({
     'click .omp-shell-panel-button': () => openPanel(),
     'click .omp-shell-close, click .omp-shell-backdrop': () => closePanel(),
     'click button.omp-discuss-button': function(event, instance) {
+        // The form's button: what is selected; the others: the whole project
+        dockState.showTab(event.currentTarget.getAttribute('data-discuss') === 'item' ? 'item' : 'project');
         openPanel('chat');
         // A drawer or a sheet takes the focus by itself (onRendered)
         if (isWide()) instance.find('[data-panel-tab=chat]').focus();
     },
-    // A field of the project: the platform's field editor
+    // The project's title, version and description: in the Details tab; any
+    // other field (a product's): the platform's field editor, a modal
     'click [data-edit-field]': function(event) {
         const field = event.currentTarget.getAttribute('data-edit-field');
-        Modal.show('EditHtml', () => ({ project: currentProjectId(), field: field, mode: 'edit' }));
+        const item = itemOfField(field);
+        if (item) select(item);
+        else Modal.show('EditHtml', () => ({ project: currentProjectId(), field: field, mode: 'edit' }));
     }
 });
 // The product's events on the project page
@@ -93,6 +101,8 @@ Template.ShellProject.onRendered(function() {
         if (computation.firstRun) return;
         if (isOpen) opener = document.activeElement;
         Tracker.afterFlush(function() {
+            // (unless something in it has it already: the form just opened)
+            if (isOpen && instance.find('#omp-shell-panel').contains(document.activeElement)) return;
             const target = isOpen ? instance.find('#omp-shell-panel [aria-selected="true"]') : opener;
             if (target && target.isConnected) target.focus({ preventScroll: true });
         });

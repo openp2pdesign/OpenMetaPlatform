@@ -6,6 +6,8 @@
 import './layout.html';
 import './layout.js';
 import './chat.js';
+import './details.html';
+import './details.js';
 import './project.html';
 import './project.js';
 import './overview.html';

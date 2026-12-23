@@ -1,0 +1,52 @@
+<!-- The panel's Details: the form of what is selected (details.js), or a short help. It stays in the page while another
+     tab is open, so that nothing the user typed is lost (project.html hides it) -->
+<template name="ShellDetails">
+    <div class="omp-ui">
+        {{#each item in selection}}
+        {{> ShellForm item=item}}
+        {{else}}
+        <div class="omp-shell-help">
+            <p class="omp:font-semibold">{{_ "shell_details_help"}}</p>
+            <p><span class="omp-edit-button" aria-hidden="true"><i class="fa fa-pencil"></i></span> <span>{{_ "edit"}}: {{_ "shell_details_help_edit"}}</span></p>
+            <p><span class="omp-discuss-button" aria-hidden="true"><i class="fa fa-comments"></i></span> <span>{{_ "discuss"}}: {{_ "shell_details_help_discuss"}}</span></p>
+        </div>
+        {{/each}}
+    </div>
+</template>
+
+<!-- The inputs have no value= here: formSession fills them and follows the others' changes (client/lib/form_session.js) -->
+<template name="ShellForm">
+    <section class="omp-shell-form" aria-labelledby="omp-shell-form-title">
+        <div class="omp:flex omp:items-center omp:gap-2">
+            <h2 class="omp:flex-1 omp:text-base omp:font-semibold" id="omp-shell-form-title" tabindex="-1">{{_ item.label}}</h2>
+            <button type="button" class="omp-discuss-button" data-discuss="item" aria-label="{{discussLabel}}" title="{{discussLabel}}"><i class="fa fa-comments" aria-hidden="true"></i></button>
+        </div>
+        {{#if asking}}
+        <div class="omp-shell-ask" role="alertdialog" aria-labelledby="omp-shell-ask-title" aria-describedby="omp-shell-ask-text">
+            <p class="omp:font-semibold" id="omp-shell-ask-title">{{_ "shell_unsaved"}}</p>
+            <p id="omp-shell-ask-text">{{_ "shell_unsaved_next" name=nextName}}</p>
+            <div class="omp-shell-actions">
+                <button type="button" class="omp:btn omp-shell-save omp-shell-ask-save">{{_ "shell_save"}}</button>
+                <button type="button" class="omp:btn omp-shell-ask-discard">{{_ "shell_discard"}}</button>
+                <button type="button" class="omp:btn omp-shell-ask-stay">{{_ "shell_stay"}}</button>
+            </div>
+        </div>
+        {{/if}}
+        <form novalidate>
+            {{#each field in item.fields}}
+            <div>
+                <label for="omp-shell-field-{{field.name}}">{{_ field.label}}</label>
+                {{#if field.long}}
+                <textarea class="omp:textarea omp:w-full" id="omp-shell-field-{{field.name}}" data-field="{{field.name}}" rows="6"></textarea>
+                {{else}}
+                <input class="omp:input omp:w-full" type="text" id="omp-shell-field-{{field.name}}" data-field="{{field.name}}" autocomplete="off">
+                {{/if}}
+            </div>
+            {{/each}}
+            <div class="omp-shell-actions {{#if asking}}omp-shell-hidden{{/if}}">
+                <button type="submit" class="omp:btn omp-shell-save" data-form-save>{{_ "shell_save"}}</button>
+                <button type="button" class="omp:btn omp-shell-cancel">{{_ "cancel"}}</button>
+            </div>
+        </form>
+    </section>
+</template>

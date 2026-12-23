@@ -59,7 +59,13 @@ Template.ChatDock.onCreated(function() {
     // dock that is visible: the page's from lg up or with its drawer open,
     // or the modal's; the panel's, in a browser tab that is visible)
     const marked = new Set();
+    // The panel's dock already has the messages when it opens: the first call
+    // may reach the server before the window's own join has made the room, and
+    // fail. It tries each message again, a few times
+    const failed = new Map();
+    const retry = new ReactiveVar(0);
     instance.autorun(function() {
+        retry.get();
         if (!dockIsOn()) return;
         const visible = instance.host === 'modal' ? true :
             !dockInModal() && (instance.host === 'panel' ? browserTabVisible() : instance.desktop.get() || instance.drawerOpen.get());
@@ -70,7 +76,13 @@ Template.ChatDock.onCreated(function() {
             if (marked.has(message._id)) return;
             marked.add(message._id);
             Meteor.call('SimpleChat.messageViewed', message._id, username, function(error) {
-                if (error) marked.delete(message._id);
+                if (!error) return;
+                marked.delete(message._id);
+                const tries = (failed.get(message._id) || 0) + 1;
+                failed.set(message._id, tries);
+                if (instance.host === 'panel' && tries <= 5) {
+                    Meteor.setTimeout(() => retry.set(Tracker.nonreactive(() => retry.get()) + 1), 500);
+                }
             });
         });
     });

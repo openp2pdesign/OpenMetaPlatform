@@ -329,12 +329,13 @@ export const formSession = function(instance, options) {
         // A field left unchanged follows the others again
         if (changed) Meteor.defer(() => refresh(lastDoc));
     };
-    // Where an element outside the form is: the chat dock, a field of
+    // Where an element outside the form is: the chat dock (or the tab that
+    // opens it in the shell's panel), a field of
     // another form (a [data-field], or the box of a select2 that replaces
     // one), or elsewhere
     const whereIs = function(element) {
         if (!element || element.nodeType !== 1) return 'away';
-        if (element.closest('.omp-chat-dock')) return 'chat';
+        if (element.closest('.omp-chat-dock, [data-panel-tab="chat"]')) return 'chat';
         const box = element.closest('.select2-container');
         const owner = box ? box.previousElementSibling : element.closest('[data-field]');
         return owner && owner.hasAttribute && owner.hasAttribute('data-field') ? 'field' : 'away';

@@ -9,7 +9,7 @@ Template.ShellOverview.helpers({
 });
 
 Template.ShellEditButton.helpers({
-    label: function() {
-        return i18n.__('shell_edit', { name: i18n.__('shell_field_' + this.field) });
+    text: function() {
+        return i18n.__('shell_edit', { name: i18n.__(this.label) });
     }
 });

@@ -82,6 +82,8 @@ export const roomTitle = function(roomId) {
     if (!roomId || !projectId || roomId.indexOf(projectId + '-') !== 0) return null;
     const elementId = roomId.slice(projectId.length + 1);
     if (elementId === PROJECT_ELEMENT) return i18n.__('chat_whole_project');
+    const pageTitle = pageItems.get().title(elementId);
+    if (pageTitle) return pageTitle;
     const project = currentProject();
     if (!project) return null;
     const found = findItem(project, elementId);
@@ -96,9 +98,15 @@ export const roomTitle = function(roomId) {
     return discussion ? discussion.attachedToDescription : null;
 };
 
-// The room of what is open (a modal's element), or null
+// What is selected on the page itself, without a modal (the shell's Details,
+// imports/platform/shell/details.js): room(), reactive, its room or null, and
+// title(elementId), the title of a room of the page's items, or null
+const pageItems = new ReactiveVar({ room: () => null, title: () => null });
+export const setPageItems = items => pageItems.set(items);
+
+// The room of what is open (a modal's element) or selected, or null
 export const contextRoom = function() {
-    if (!openModals.get()) return null;
+    if (!openModals.get()) return pageItems.get().room();
     const roomId = Session.get('discussionToShow');
     return roomId && roomTitle(roomId) ? roomId : null;
 };

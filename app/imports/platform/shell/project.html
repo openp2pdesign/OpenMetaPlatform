@@ -32,7 +32,7 @@
             </div>
             <div class="omp-shell-panel-body" role="tabpanel">
                 {{#if chatShown}}{{> ChatDock host="panel"}}{{/if}}
-                {{#if isTab 'details'}}{{> ShellDetails}}{{/if}}
+                <div class="{{#unless isTab 'details'}}omp-shell-hidden{{/unless}}">{{> ShellDetails}}</div>
                 {{#if isTab 'pins'}}{{> ShellPins}}{{/if}}
             </div>
         </aside>
@@ -67,15 +67,6 @@
     <a href="?view={{view.slug}}" class="omp-shell-view {{#if active}}omp-shell-active{{/if}}" data-view="{{view.id}}" title="{{_ view.title}}" aria-current={{current}}>
         <i class="{{view.icon}}" aria-hidden="true"></i><span>{{_ view.label}}</span>
     </a>
-</template>
-
-<!-- The panel's Details: nothing can be selected yet -->
-<template name="ShellDetails">
-    <div class="omp-shell-help omp-ui">
-        <p class="omp:font-semibold">{{_ "shell_details_help"}}</p>
-        <p><span class="omp-edit-button" aria-hidden="true"><i class="fa fa-pencil"></i></span> <span>{{_ "edit"}}: {{_ "shell_details_help_edit"}}</span></p>
-        <p><span class="omp-discuss-button" aria-hidden="true"><i class="fa fa-comments"></i></span> <span>{{_ "discuss"}}: {{_ "shell_details_help_discuss"}}</span></p>
-    </div>
 </template>
 
 <template name="ShellPins">

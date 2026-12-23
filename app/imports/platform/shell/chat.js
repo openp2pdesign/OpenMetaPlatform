@@ -9,11 +9,12 @@ import { Meteor } from 'meteor/meteor';
 import { Template } from 'meteor/templating';
 import { SimpleChat } from 'meteor/cesarve:simple-chat/config';
 import { currentProject, currentProjectId } from '/client/lib/current_project.js';
-import { dockState, projectRoom, setDockOn, dockIsOn, dockInModal, unreadMessages, browserTabVisible } from '/client/lib/chat_dock.js';
+import { dockState, projectRoom, contextRoom, setDockOn, dockIsOn, dockInModal, unreadMessages, browserTabVisible } from '/client/lib/chat_dock.js';
 import { chatShown } from './state.js';
 
-// The whole project's room, and the item's while there is one
-const rooms = () => dockIsOn() ? [projectRoom(currentProjectId()), dockState.itemRoom()].filter(Boolean) : [];
+// The whole project's room, and that of what is selected or open (the dock's
+// "This item" may still be the last one, while the user types a message)
+const rooms = () => dockIsOn() ? [...new Set([projectRoom(currentProjectId()), dockState.itemRoom(), contextRoom()])].filter(Boolean) : [];
 
 // Whether there are messages the user has not seen, those shown right now
 // left out: they are about to be marked as read

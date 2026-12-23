@@ -18,19 +18,20 @@
             {{/with}}
         </main>
         <div class="omp-shell-backdrop {{#if panelOpen}}omp-shell-open{{/if}}"></div>
-        <aside class="omp-shell-panel omp-ui {{#if panelOpen}}omp-shell-open{{/if}}" id="omp-shell-panel" tabindex="-1" aria-label="{{_ 'shell_panel'}}">
-            <div class="omp-shell-tabs">
+        <aside class="omp-shell-panel {{#if panelOpen}}omp-shell-open{{/if}}" id="omp-shell-panel" tabindex="-1" aria-label="{{_ 'shell_panel'}}">
+            <div class="omp-shell-tabs omp-ui">
                 <div class="omp:tabs omp:tabs-border omp:flex-1 omp:flex-nowrap" role="tablist">
                     {{#each tab in panelTabs}}
                     <button type="button" role="tab" class="omp:tab omp:gap-1.5 omp:flex-1 omp:px-2 {{#if isTab tab.id}}omp:tab-active{{/if}}" data-panel-tab="{{tab.id}}" aria-selected="{{#if isTab tab.id}}true{{else}}false{{/if}}">
                         <i class="{{tab.icon}}" aria-hidden="true"></i> {{_ tab.label}}
-                        {{#if isChat tab.id}}{{> ShellUnread}}{{/if}}
+                        {{#if isChat tab.id}}{{> ShellDot}}{{/if}}
                     </button>
                     {{/each}}
                 </div>
                 <button type="button" class="omp:btn omp:btn-ghost omp:btn-square omp-shell-close" aria-label="{{_ 'shell_panel_close'}}"><i class="fa fa-times" aria-hidden="true"></i></button>
             </div>
             <div class="omp-shell-panel-body" role="tabpanel">
+                {{#if chatShown}}{{> ChatDock host="panel"}}{{/if}}
                 {{#if isTab 'details'}}{{> ShellDetails}}{{/if}}
                 {{#if isTab 'pins'}}{{> ShellPins}}{{/if}}
             </div>
@@ -46,7 +47,7 @@
             {{/if}}
             <button type="button" class="omp-shell-panel-button" aria-controls="omp-shell-panel" aria-expanded="{{#if panelOpen}}true{{else}}false{{/if}}">
                 <i class="fa fa-columns" aria-hidden="true"></i><span>{{_ "shell_panel"}}</span>
-                {{> ShellUnread}}
+                {{> ShellDot}}
             </button>
             {{#if moreOpen}}
             <ul class="omp:menu omp:bg-base-100 omp:border omp:border-base-300 omp:rounded-box omp:shadow-md omp-shell-more-views" id="omp-shell-more-views">
@@ -70,7 +71,7 @@
 
 <!-- The panel's Details: nothing can be selected yet -->
 <template name="ShellDetails">
-    <div class="omp-shell-help">
+    <div class="omp-shell-help omp-ui">
         <p class="omp:font-semibold">{{_ "shell_details_help"}}</p>
         <p><span class="omp-edit-button" aria-hidden="true"><i class="fa fa-pencil"></i></span> <span>{{_ "edit"}}: {{_ "shell_details_help_edit"}}</span></p>
         <p><span class="omp-discuss-button" aria-hidden="true"><i class="fa fa-comments"></i></span> <span>{{_ "discuss"}}: {{_ "shell_details_help_discuss"}}</span></p>
@@ -78,7 +79,7 @@
 </template>
 
 <template name="ShellPins">
-    <div class="omp-shell-help">
+    <div class="omp-shell-help omp-ui">
         <p>{{_ "shell_pins_empty"}}</p>
     </div>
 </template>

@@ -4,7 +4,8 @@ import { Meteor } from 'meteor/meteor';
 import { Template } from 'meteor/templating';
 import { currentProject } from '/client/lib/current_project.js';
 import { whoIsHere } from '/client/lib/presence.js';
-import { dockUnread } from '/client/lib/chat_dock.js';
+import { i18n } from 'meteor/universe:i18n';
+import { newMessages } from './chat.js';
 import { panelOpen, openPanel, closePanel } from './state.js';
 
 Template.Shell.helpers({
@@ -14,11 +15,9 @@ Template.Shell.helpers({
         const user = Meteor.user();
         return user && user.profile && user.profile.avatar;
     },
-    panelExpanded: () => String(panelOpen())
-});
-
-Template.ShellUnread.helpers({
-    count: () => dockUnread()
+    panelExpanded: () => String(panelOpen()),
+    // The name of a button that is only an icon has to say what its dot says
+    panelLabel: () => i18n.__('shell_panel') + (newMessages() ? ': ' + i18n.__('shell_new_messages') : '')
 });
 
 Template.Shell.events({

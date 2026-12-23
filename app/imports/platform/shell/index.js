@@ -5,6 +5,7 @@
 // a bottom sheet on a phone. shell.css is in the UI CSS (scripts/build-ui-css.js).
 import './layout.html';
 import './layout.js';
+import './chat.js';
 import './project.html';
 import './project.js';
 import './overview.html';

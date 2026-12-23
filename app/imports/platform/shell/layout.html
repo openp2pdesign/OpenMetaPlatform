@@ -20,9 +20,9 @@
                 <li class="omp-presence-user omp-shell-user" style="background-color: {{user.color}}" title="@{{user.username}}{{#if user.me}} ({{_ 'presence_you'}}){{/if}}" data-user-id="{{user.userId}}"><span aria-hidden="true">{{user.initial}}</span><span class="omp:sr-only">@{{user.username}}{{#if user.me}} ({{_ "presence_you"}}){{/if}}</span></li>
                 {{/each}}
             </ul>
-            <button type="button" class="omp:btn omp:btn-ghost omp:btn-square omp-shell-panel-toggle" aria-label="{{_ 'shell_panel'}}" title="{{_ 'shell_panel'}}" aria-expanded="{{panelExpanded}}" aria-controls="omp-shell-panel">
+            <button type="button" class="omp:btn omp:btn-ghost omp:btn-square omp-shell-panel-toggle" aria-label="{{panelLabel}}" title="{{panelLabel}}" aria-expanded="{{panelExpanded}}" aria-controls="omp-shell-panel">
                 <i class="fa fa-columns" aria-hidden="true"></i>
-                {{> ShellUnread}}
+                {{> ShellDot}}
             </button>
             {{/if}}
             <details class="omp:dropdown omp:dropdown-end omp-shell-account">
@@ -48,10 +48,9 @@
             {{> yield}}
         </div>
     </div>
-    {{> ChatDock host="page"}}
 </template>
 
-<!-- The chat's unread messages, on what opens it -->
-<template name="ShellUnread">
-    {{#if count}}<span class="omp-shell-unread">{{count}}<span class="omp:sr-only"> {{_ "chat_unread"}}</span></span>{{/if}}
+<!-- New messages in the chat: a dot on what opens it (chat.js) -->
+<template name="ShellDot">
+    {{#if on}}<span class="omp-shell-dot"><span class="omp:sr-only">{{_ "shell_new_messages"}}</span></span>{{/if}}
 </template>

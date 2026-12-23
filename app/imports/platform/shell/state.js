@@ -3,7 +3,6 @@
 import { ReactiveVar } from 'meteor/reactive-var';
 import { projectPage } from '/client/product.js';
 import { projectTabs } from '/client/templates/projects/viz/project_page.js';
-import { setShellDock } from '/client/lib/chat_dock.js';
 
 // The same width as in shell.css: from here up the panel is a column, always
 // open
@@ -60,7 +59,5 @@ export const openPanel = function(id) {
 };
 export const closePanel = () => open.set(false);
 
-// The Chat tab shows the page's chat dock (client/lib/chat_dock.js), which
-// stays mounted: hidden, it is off the screen, so that its messages are not
-// marked as read
-setShellDock({ visible: () => tab.get() === 'chat' && (wide.get() || open.get()) });
+// Whether the Chat tab can be seen: only then is the chat in the page (chat.js)
+export const chatShown = () => tab.get() === 'chat' && (wide.get() || open.get());

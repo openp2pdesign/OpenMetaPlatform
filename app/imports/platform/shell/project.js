@@ -6,7 +6,7 @@ import { Tracker } from 'meteor/tracker';
 import { projectPage } from '/client/product.js';
 import { openProjectPage } from '/client/templates/projects/viz/project_page.js';
 import { currentProject, currentProjectId, setCurrentProject } from '/client/lib/current_project.js';
-import { views, activeView, showView, openFirstView, TABS, panelTab, panelOpen, openPanel, closePanel } from './state.js';
+import { views, activeView, showView, openFirstView, TABS, panelTab, panelOpen, openPanel, closePanel, chatShown, isWide } from './state.js';
 
 // The bottom bar has five places: the first views, "More" for the others (if
 // they don't all fit), and the panel
@@ -39,6 +39,7 @@ Template.ShellProject.helpers({
     moreExpanded: () => String(Template.instance().moreOpen.get()),
     panelTabs: () => TABS,
     panelOpen: () => panelOpen(),
+    chatShown: () => chatShown(),
     isTab: id => panelTab() === id,
     isChat: id => id === 'chat'
 });
@@ -69,7 +70,11 @@ Template.ShellProject.events({
     },
     'click .omp-shell-panel-button': () => openPanel(),
     'click .omp-shell-close, click .omp-shell-backdrop': () => closePanel(),
-    'click button.omp-discuss-button': () => openPanel('chat'),
+    'click button.omp-discuss-button': function(event, instance) {
+        openPanel('chat');
+        // A drawer or a sheet takes the focus by itself (onRendered)
+        if (isWide()) instance.find('[data-panel-tab=chat]').focus();
+    },
     // A field of the project: the platform's field editor
     'click [data-edit-field]': function(event) {
         const field = event.currentTarget.getAttribute('data-edit-field');

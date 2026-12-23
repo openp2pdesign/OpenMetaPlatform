@@ -22,6 +22,7 @@ import { Tracker } from 'meteor/tracker';
 import { ReactiveVar } from 'meteor/reactive-var';
 import { Session } from 'meteor/session';
 import { i18n } from 'meteor/universe:i18n';
+import { Chats } from 'meteor/cesarve:simple-chat/collections';
 import { Projects } from '/lib/collections/projects.js';
 import { Discussions } from '/lib/collections/discussions.js';
 import { productItems } from '/lib/product.js';
@@ -40,16 +41,24 @@ const dockOn = new ReactiveVar(false);
 export const setDockOn = value => dockOn.set(!!value);
 export const dockIsOn = () => dockOn.get();
 
-// The shell (imports/platform/shell/) shows the page's dock in its panel's
-// Chat tab: it says when the dock is visible, { visible: () => boolean }
-// (reactive). Without it, the dock is the page's column, or its drawer
-let shellHost = null;
-export const setShellDock = host => { shellHost = host; };
-export const shellDock = () => shellHost;
-// The unread messages of both tabs, for the shell's Chat tab
-const unread = new ReactiveVar(0);
-export const setDockUnread = count => unread.set(count);
-export const dockUnread = () => unread.get();
+// Whether the page is in a visible tab of the browser (reactive)
+const tabVisible = new ReactiveVar(!document.hidden);
+document.addEventListener('visibilitychange', () => tabVisible.set(!document.hidden));
+export const browserTabVisible = () => tabVisible.get();
+
+// The messages of a room the user has not seen (others' messages, not
+// marked as viewed by them: simple-chat's viewedBy), among those on the
+// client
+export const unreadMessages = function(roomId, options) {
+    const user = Meteor.user();
+    const username = user && user.username;
+    return Chats.find({
+        roomId: roomId,
+        message: { $exists: true },
+        username: { $ne: username },
+        viewedBy: { $ne: username }
+    }, options);
+};
 
 // The room's element, and what to call it: "Whole project", "Field:
 // <name>", "<item name>: <label>"; null if the element is neither the

@@ -169,7 +169,9 @@ Template.ProjectActivityViz.onRendered(function() {
     const instance = this;
     const container = instance.find('#js-chart-container');
 
-    // The chart's height is half its width
+    // The chart's height is half its width, or --omp-chart-ratio times it (the
+    // shell's: lower, so with smaller margins, and never too low to read)
+    const ratio = parseFloat(cssVar('--omp-chart-ratio', '')) || null;
     let width = 0;
     const fitChart = function() {
         const newWidth = container.clientWidth;
@@ -177,7 +179,7 @@ Template.ProjectActivityViz.onRendered(function() {
             return;
         }
         width = newWidth;
-        container.style.height = Math.round(width / 2) + 'px';
+        container.style.height = (ratio ? Math.max(150, Math.round(width * ratio)) : Math.round(width / 2)) + 'px';
         if (instance.chart) {
             instance.chart.resize();
         }
@@ -186,6 +188,7 @@ Template.ProjectActivityViz.onRendered(function() {
 
     instance.chart = echarts.init(container);
     instance.chart.setOption(baseOptions(chartTheme(container)));
+    if (ratio) instance.chart.setOption({ grid: { left: 5, right: 20, top: 30, bottom: 5 } });
 
     // Follow the width of the column (window resize, sidebar...)
     instance.resizeObserver = new ResizeObserver(fitChart);

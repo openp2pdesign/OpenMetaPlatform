@@ -59,10 +59,25 @@ const open = async (p, url) => { await p.goto(H.base + url); await p.waitForSele
     if (!desktop) {
       await p.keyboard.press('Escape'); await p.waitForTimeout(200);
       is('Escape closes it, the focus goes back', !(await visible(p, '#omp-shell-panel')) && await p.evaluate(s => document.activeElement === document.querySelector(s), opener));
-      await p.click(opener); await p.waitForTimeout(200); await p.mouse.click(5, 100); await p.waitForTimeout(200); is('a click on the page closes it', !(await visible(p, '#omp-shell-panel')));
+      await p.click(opener); await p.waitForTimeout(200);
+      if (phone) { await p.mouse.click(5, 100); await p.waitForTimeout(200); is('a click on the dimmed page closes the sheet', !(await visible(p, '#omp-shell-panel'))); }
+      else {
+        is('drawer: the page is not dimmed', !(await visible(p, '.omp-shell-backdrop')));
+        await p.click('.omp-shell-views [data-view=view-versions]'); await p.waitForSelector('#view-versions', { timeout: 5000 }).catch(() => {});
+        is('drawer: the page is clickable, the drawer stays', !!(await p.$('#view-versions')) && await visible(p, '#omp-shell-panel')); await p.keyboard.press('Escape');
+      }
     }
     await p.click(nav + ' [data-view=view-overview]'); await p.waitForTimeout(800);
     is('Overview: address, chart', new URL(p.url()).searchParams.get('view') === 'overview' && !!(await p.$('#js-chart-container canvas, #js-chart-container svg'))); await shot('overview');
+    const drawn = await p.evaluate(() => {
+      const n = c => c.match(/[\d.]+/g).slice(0, 3).map(Number), css = (s, k) => getComputedStyle(document.querySelector(s))[k];
+      const lum = c => n(c).map(x => x / 255).map(x => x <= .03928 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4).reduce((t, x, i) => t + x * [.2126, .7152, .0722][i], 0);
+      const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + .05) / (y + .05); };
+      const e = '.omp-shell-main .omp-edit-button', box = document.querySelector('#js-chart-container').getBoundingClientRect();
+      return { icon: ratio(css(e, 'backgroundColor'), css(e + ' .fa', 'color')), text: ratio(css(e, 'backgroundColor'), css(e, 'color')), chart: [box.width, box.height].map(Math.round) };
+    });
+    is('edit button: icon at least 3:1, text at least 4.5:1', drawn.icon >= 3 && drawn.text >= 4.5, drawn.icon.toFixed(2) + ' / ' + drawn.text.toFixed(2));
+    is('chart: about a quarter of its width high', drawn.chart[1] <= Math.max(150, drawn.chart[0] / 4 + 1), drawn.chart.join('x'));
     await p.reload(); await p.waitForSelector('#view-overview', { timeout: 15000 }).catch(() => {}); is('a reload keeps the view', !!(await p.$('#view-overview'))); await p.waitForTimeout(800);
     if (phone) {
       const small = await p.evaluate(() => {

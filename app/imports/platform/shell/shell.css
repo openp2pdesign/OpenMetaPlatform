@@ -5,9 +5,11 @@
 :root {
   /* Edit and discuss: the platform's colours, the same in every product (lib/tokens.js refuses them in a product's
      tokens.json) */
-  --omp-color-edit: #f57f2a;
+  --omp-color-edit: #ec7014;
+  /* On it: an icon is white (3.0:1, enough for an icon, not for text), text is dark (5.1:1) */
+  --omp-color-edit-icon: #fff;
   --omp-color-on-edit: #212529;
-  /* The one colour to change for "discuss". The other candidate: #ef5a4c (coral) */
+  /* The one colour to change for "discuss" */
   --omp-color-discuss: #c0322b;
   /* The text on it, dark or white, follows by itself: a colour lighter than 0.6 (OKLCH) takes dark text */
   --omp-color-on-discuss: oklch(from var(--omp-color-discuss) clamp(0.25, (0.6 - l) * 1000, 1) 0 0);
@@ -19,6 +21,8 @@
   --omp-shell-sheet: 75dvh;
   --omp-shell-line: 1px solid var(--color-base-300);
   --omp-shell-button: 1.5rem;
+  /* The Overview chart's height: a quarter of its width (project_activity_viz.js; without this, half) */
+  --omp-chart-ratio: 0.25;
 }
 
 /* Sizes: text 14px, controls 32px high (daisyUI's medium: 10 times --size-field); 44px where there is touch */
@@ -184,6 +188,9 @@
   background: var(--omp-color-edit);
   color: var(--omp-color-on-edit);
 }
+.omp-edit-button .fa {
+  color: var(--omp-color-edit-icon);
+}
 .omp-discuss-button {
   background: var(--omp-color-discuss);
   color: var(--omp-color-on-discuss);
@@ -226,16 +233,10 @@ button.omp-discuss-button:hover {
     width: var(--omp-shell-panel);
     z-index: 1035;
     visibility: hidden;
+    box-shadow: 0 0 1rem rgb(0 0 0 / 0.2);
   }
   .omp-shell-panel.omp-shell-open {
     visibility: visible;
-  }
-  .omp-shell-backdrop.omp-shell-open {
-    display: block;
-    position: fixed;
-    inset: var(--omp-shell-header) 0 0;
-    z-index: 1034;
-    background: rgb(0 0 0 / 0.3);
   }
   .omp-shell-close,
   .omp-shell-panel-toggle {
@@ -355,8 +356,13 @@ button.omp-discuss-button:hover {
     border-top: var(--omp-shell-line);
     border-radius: 0.375rem 0.375rem 0 0;
   }
+  /* Only here: on a tablet the page beside the drawer stays visible and clickable */
   .omp-shell-backdrop.omp-shell-open {
+    display: block;
+    position: fixed;
     inset: 0;
+    z-index: 1034;
+    background: rgb(0 0 0 / 0.3);
   }
   .omp-chat-shell {
     top: calc(100dvh - var(--omp-shell-sheet) + var(--omp-shell-tabs));

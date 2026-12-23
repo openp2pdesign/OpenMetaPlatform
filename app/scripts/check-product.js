@@ -92,6 +92,11 @@ else bad('platform: the product is written for platform ' + info.platform + ', t
 const prefix = info.prefix;
 if (typeof prefix === 'string' && /^[A-Z][A-Za-z0-9]*$/.test(prefix)) ok('prefix: ' + prefix);
 else bad('prefix must be a capitalised word, like Tpl (it is ' + JSON.stringify(prefix) + ')');
+try {
+    ok('theme: ' + require('../lib/theme_name.js').themeName(info) + (info.theme === undefined ? ' (from the prefix)' : ''));
+} catch (error) {
+    bad(error.message);
+}
 if (info.license) ok('license: ' + info.license + ' (must be compatible with the AGPL-3.0: contract section 9)');
 else warn('product.json has no "license" (contract section 9)');
 if (info.license && !fs.existsSync(path.join(slot, 'LICENSE'))) warn('no LICENSE file with the licence\'s text');

@@ -4,8 +4,8 @@
 // rules and --omp-* variables, lib/tokens.js). The head's dynamic part comes
 // after the app's stylesheet, so the tokens override the defaults of
 // client/stylesheets/tokens.css. client/head.html has the rest of the head.
-import { WebAppInternals } from 'meteor/webapp';
-import { brand, brandDisplay, tokens } from '../lib/product.js';
+import { WebApp, WebAppInternals } from 'meteor/webapp';
+import { brand, brandDisplay, theme, tokens } from '../lib/product.js';
 import { tokensCss } from '../lib/tokens.js';
 
 const escape = function(text) {
@@ -28,3 +28,7 @@ const brandHead = [
 WebAppInternals.registerBoilerplateDataCallback('platform-brand', function(request, data) {
     data.dynamicHead = (data.dynamicHead || '') + brandHead + '\n';
 });
+
+// <html data-theme="omd">: selects the product's UI theme (the daisyUI
+// variables in client/lib/ui/ui.gen.css, scripts/ui-theme.js)
+WebApp.addHtmlAttributeHook(() => ({ 'data-theme': theme }));

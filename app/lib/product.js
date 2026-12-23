@@ -10,6 +10,7 @@ import { productDefinition } from './define_product.js';
 import { checkTokensMatchBrand } from './tokens.js';
 import { withMark } from './brand_mark.js';
 import { resolveItems } from './items.js';
+import { themeName } from './theme_name.js';
 import productInfo from '/imports/product/product.json';
 import * as both from '/imports/product/both.js';
 
@@ -24,6 +25,10 @@ if (String(productInfo.platform) !== platformVersion) {
 if (typeof productInfo.prefix !== 'string' || !/^[A-Z][A-Za-z0-9]*$/.test(productInfo.prefix)) {
     throw new Error('The product ' + productInfo.name + ' needs a "prefix" in product.json, a capitalised word (e.g. Tpl): its templates\' names start with it.');
 }
+
+// Its UI theme, made by the build from its tokens (scripts/ui-theme.js) and
+// selected by server/brand.js
+export const theme = themeName(productInfo);
 
 const definition = productDefinition(both, 'both');
 

@@ -10,14 +10,18 @@
 //   prefix per build, so the platform's own templates use the product's prefix too.
 // - Scanned: the slot's .html and .js files (not node_modules, tests, public) and the platform's client/ templates.
 //   Class names must be written whole (tpl:btn-primary, not 'tpl:btn-' + kind): see scripts/check-ui-css.js.
-// - The theme (daisyUI) and Tailwind's reset (preflight) apply inside .<prefix>-ui only; Bootstrap is in a lower
-//   layer, so they win over it there, and nothing outside .<prefix>-ui changes.
+// - Tailwind's reset (preflight) applies inside .<prefix>-ui only; Bootstrap is in a lower layer, so it wins over it
+//   there, and nothing outside .<prefix>-ui changes.
+// - The theme (daisyUI) is made from the product's tokens.json (scripts/ui-theme.js), one per product, named after it,
+//   and selected by data-theme on <html> (server/brand.js). It only sets CSS variables. The build says which of them
+//   are the platform's defaults, because the product gives no token for them.
 // - The product may add imports/product/ui/tailwind.css (more themes, @apply, unlayered rules, @source inline(...)).
 // - client/lib/ui/ui.status.css is empty when the build is good, and shows a red banner on every page when it fails
 //   (development only: the one-shot build exits with an error instead).
 const fs = require('fs');
 const path = require('path');
 const { spawn } = require('child_process');
+const { productTheme, themeCss, themeReport } = require('./ui-theme.js');
 
 const app = path.join(__dirname, '..');
 const slot = path.join(app, 'imports', 'product');
@@ -57,6 +61,11 @@ if (fs.existsSync(manifest)) {
 } else {
     log('no product in the slot: building for the platform alone, prefix omp');
 }
+
+// Its theme
+let theme;
+try { theme = productTheme(fs.existsSync(manifest) ? slot : null); } catch (e) { fail(e.message); }
+themeReport(theme).forEach(log);
 
 let tw;
 try { tw = require.resolve('@tailwindcss/cli/package.json', { paths: [app] }); } catch (e) {
@@ -100,25 +109,8 @@ ${slotSources}@source not "../imports/product/node_modules";
   logs: false;
   exclude: rootcolor, rootscrollgutter, rootscrolllock, scrollbar, themecontroller;
 }
-/* The default theme: the platform's look (client/stylesheets/tokens.css: Bootstrap 5's colours, IBM Plex) */
-@plugin "daisyui/theme" {
-  name: "${prefix}";
-  default: true;
-  root: ".${prefix}-ui";
-  color-scheme: light;
-  --color-base-100: #ffffff; --color-base-200: #f8f9fa; --color-base-300: #dee2e6; --color-base-content: #212529;
-  --color-primary: #0d6efd; --color-primary-content: #ffffff; --color-secondary: #6c757d; --color-secondary-content: #ffffff;
-  --color-accent: #198754; --color-accent-content: #000000; --color-neutral: #212529; --color-neutral-content: #ffffff;
-  --color-info: #0dcaf0; --color-info-content: #000000; --color-success: #198754; --color-success-content: #000000;
-  --color-warning: #ffc107; --color-warning-content: #000000; --color-error: #dc3545; --color-error-content: #000000;
-  --radius-box: 0.5rem; --radius-field: 0.375rem; --radius-selector: 0.25rem;
-  --size-selector: 0.25rem; --size-field: 0.25rem; --border: 1px; --depth: 0; --noise: 0;
-}
-@theme {
-  --font-sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  --font-mono: "IBM Plex Mono", SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
-}
-@import "./preflight.css";
+/* The product's theme, from its tokens (scripts/ui-theme.js) */
+${themeCss(theme)}@import "./preflight.css";
 ${fs.existsSync(productEntry) ? '/* The product\'s own additions */\n@import "../imports/product/ui/tailwind.css";\n' : ''}`;
 const inputFile = path.join(work, 'input.css');
 if (!fs.existsSync(inputFile) || fs.readFileSync(inputFile, 'utf8') !== input) fs.writeFileSync(inputFile, input);

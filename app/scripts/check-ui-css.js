@@ -16,12 +16,18 @@
 //      it does nothing (only prefixed names are built). Write tpl:flex.
 //   5. A Bootstrap class on an element inside .<prefix>-ui: Tailwind's reset (preflight) is in a layer above Bootstrap
 //      there, so a Bootstrap button loses its background, padding and border.
+//   6. A product without a theme, or two themes with the same name (the theme is chosen by its name, data-theme on
+//      <html>). The products: the one in the slot (its theme must be in the CSS, once, and so must any theme of its
+//      ui/tailwind.css), the product folders next to the platform's (../OpenMetaDesign...), and those given as
+//      arguments: node scripts/check-ui-css.js <product folder>... For those not in the slot the theme is made from
+//      their product.json and tokens.json, not built into CSS.
 // Warnings (exit 0): an unprefixed name that is also Bootstrap's (btn, p-4, badge, card...), outside .<prefix>-ui:
 //   Bootstrap styles it, not daisyUI; meant, if the template is written with Bootstrap.
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { spawnSync } = require('child_process');
+const { productTheme } = require('./ui-theme.js');
 
 const app = path.join(__dirname, '..');
 const slot = path.join(app, 'imports', 'product');
@@ -214,6 +220,40 @@ if (unprefixed.size) {
         else errors.push(`${where}: ${cls} is a Tailwind/daisyUI class without the prefix: it does nothing. Write ${p}${cls}`);
     }
 }
+
+// 6. Every product has a theme, and no two themes have the same name
+const repo = path.join(app, '..');
+const isProduct = dir => fs.existsSync(path.join(dir, 'product.json'));
+const given = process.argv.slice(2).map(dir => path.resolve(dir));
+for (const dir of given.filter(dir => !isProduct(dir))) errors.push(`${dir} has no product.json: not a product`);
+const siblings = fs.readdirSync(path.dirname(repo)).map(name => path.join(path.dirname(repo), name));
+const products = new Map();    // product name -> its folder; the slot's copy of a product comes first
+for (const dir of [slot, ...given, ...siblings].filter(isProduct)) {
+    let name;
+    try { name = JSON.parse(fs.readFileSync(path.join(dir, 'product.json'), 'utf8')).name; } catch (e) { /* productTheme says it */ }
+    if (!products.has(name || dir)) products.set(name || dir, dir);
+}
+const themes = new Map();      // theme name -> whose it is
+const claim = (theme, owner) => {
+    if (themes.has(theme)) errors.push(`the theme name "${theme}" is used twice, by ${themes.get(theme)} and by ${owner}: give one of them another "theme" in product.json`);
+    else themes.set(theme, owner);
+};
+// The themes in the CSS the app loads: [data-theme="omd"] { ... --color-primary: ... }
+const inGen = [...css.matchAll(/\[data-theme="?([^"\]]+)"?\]\s*\{[^}]*--color-primary:/g)].map(m => m[1]);
+for (const [name, dir] of products) {
+    let theme;
+    try { theme = productTheme(dir).name; } catch (e) { errors.push(`${name} has no theme: ${e.message}`); continue; }
+    claim(theme, name);
+    if (dir !== slot) continue;
+    const times = inGen.filter(t => t === theme).length;
+    if (times !== 1) errors.push(`the theme "${theme}" of ${name} is ${times ? times + ' times' : 'not'} in ${rel(gen)}` +
+        (times ? ': its ui/tailwind.css must not define it again' : ': run `meteor npm run build-ui-css` in app/'));
+    for (const other of new Set(inGen.filter(t => t !== theme))) {
+        claim(other, name + '\'s ui/tailwind.css');
+        if (inGen.filter(t => t === other).length > 1) errors.push(`the theme "${other}" is defined more than once in ${rel(gen)}`);
+    }
+}
+console.log('check-ui-css: themes: ' + [...themes].map(([theme, owner]) => `${theme} (${owner})`).join(', '));
 
 for (const w of warnings) console.log('check-ui-css: warning: ' + w);
 for (const e of errors) console.error('check-ui-css: ERROR: ' + e);

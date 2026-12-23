@@ -123,6 +123,22 @@ Template.MytView.onRendered(function() {
 - Saving what is not content (node positions after a drag, a zoom) with `editProject` makes a version per drag. Use `requireProjectEditor` and then `updateProjectAsync`: no version ([contract, section 8](../platform/PRODUCT-CONTRACT.md#8-platform-api-importsplatformapijs)).
 - A discussion on one of your elements: the platform's chat and its `DiscussModal` ([contract, section 3](../platform/PRODUCT-CONTRACT.md#discussions-on-the-products-elements)).
 
+## Tailwind and daisyUI classes
+
+The platform builds Tailwind and daisyUI for your product: you install nothing. Their classes carry your product's prefix (`product.json`'s `prefix`, in lowercase, then `:`), so they don't clash with Bootstrap's. For the template (`Tpl`): `tpl:btn`, `tpl:flex`. The new UI area is an element with the class `<prefix>-ui`, and everything inside it:
+
+```html
+<div class="tpl-ui">
+  <button class="tpl:btn tpl:btn-primary">Save</button>
+</div>
+```
+
+- **Prefixed classes only inside the new UI area.** Tailwind's reset applies only there: outside it they mix with Bootstrap's styles. `check-ui-css` does not catch this one: look for it yourself.
+- **Bootstrap outside it, and only outside.** Inside the area a Bootstrap button loses its background, padding and border.
+- **Never an unprefixed Tailwind class.** `flex` does nothing, and `p-4` is Bootstrap's (24px, not Tailwind's 16px). Write `tpl:flex`, `tpl:p-4`.
+- **Write class names whole.** Tailwind finds them by reading your files, so `tpl:btn-{{kind}}` or `'tpl:btn-' + kind` gets no CSS. Write each full name: `{{#if danger}}tpl:btn-error{{else}}tpl:btn-primary{{/if}}`.
+- **Run the check before you commit**, in the platform's `app/`: `meteor npm run check-ui-css`. It must end with `0 errors`; `bin/check-product` runs it too. If it says the CSS is out of date, run `meteor npm run build-ui-css` and check again.
+
 ## What does not move over
 
 - **Storage.** No `localStorage`, no files, no fetch to your own backend: the data is the project document and your collections, changed only by methods.

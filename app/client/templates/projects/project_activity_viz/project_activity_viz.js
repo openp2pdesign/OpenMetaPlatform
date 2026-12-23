@@ -49,8 +49,11 @@ const chartTheme = function(element) {
     };
 };
 
-// The ECharts series of a ProjectStats document (none without one)
-const statsSeries = function(stats) {
+// The ECharts series of a ProjectStats document (none without one). points:
+// show them as well as the line, unless they are many. (Without them a topic
+// with a single sample, all its events within 10 minutes, shows nothing.)
+const MANY_POINTS = 40;
+const statsSeries = function(stats, points) {
     if (!stats || !stats.dataByTopic) {
         return [];
     }
@@ -59,7 +62,8 @@ const statsSeries = function(stats) {
             type: 'line',
             name: topic.topicName,
             smooth: true,
-            showSymbol: false,
+            showSymbol: !!points && (topic.dates || []).length <= MANY_POINTS,
+            symbolSize: points ? 7 : 4,
             data: (topic.dates || []).map(function(point) {
                 return [new Date(point.date).getTime(), point.value];
             })
@@ -170,7 +174,8 @@ Template.ProjectActivityViz.onRendered(function() {
     const container = instance.find('#js-chart-container');
 
     // The chart's height is half its width, or --omp-chart-ratio times it (the
-    // shell's: lower, so with smaller margins, and never too low to read)
+    // shell's: lower, so with smaller margins, and never too low to read; it
+    // also shows the points)
     const ratio = parseFloat(cssVar('--omp-chart-ratio', '')) || null;
     let width = 0;
     const fitChart = function() {
@@ -201,7 +206,7 @@ Template.ProjectActivityViz.onRendered(function() {
             'projectId': projectId
         });
         instance.chart.setOption({
-            series: statsSeries(stats)
+            series: statsSeries(stats, !!ratio)
         }, {
             replaceMerge: ['series']
         });

@@ -81,9 +81,9 @@ const TAB = '[data-panel-tab=chat]';
   for (let i = 0; i < 6; i++) { await A.click('[data-panel-tab=details]'); await wait(100); await A.click(TAB); await A.waitForSelector(INPUT); }
   check('simple-chat\'s listeners do not pile up', JSON.stringify(await listeners()) === JSON.stringify(before), { before, after: await listeners() });
   // (not all at once: the window stops following when it is more than 350px behind)
-  for (let i = 1; i <= 12; i++) { await call(B, 'SimpleChat.newMessage', 'line ' + i, room, nameB, null, nameB); await wait(400); }
+  for (let i = 1; i <= 24; i++) { await call(B, 'SimpleChat.newMessage', 'line ' + i, room, nameB, null, nameB); await wait(300); }
   const atEnd = () => A.$eval('.omp-chat-panel .direct-chat-messages', e => e.scrollHeight > e.clientHeight && e.scrollHeight - e.scrollTop - e.clientHeight < 40);
-  check('messages that arrive while it is open: shown once, scrolled to the last', await until(async () => (await texts(A)).filter(x => x === 'line 12').length === 1) && await until(atEnd));
+  check('messages that arrive while it is open: shown once, scrolled to the last', await until(async () => (await texts(A)).filter(x => x === 'line 24').length === 1) && await until(atEnd));
   check('the message box is still on the screen', await A.$eval(INPUT, e => e.getBoundingClientRect().bottom <= innerHeight));
   await A.click('[data-panel-tab=details]'); await wait(200); await A.click(TAB); await A.waitForSelector(INPUT);
   check('opened again: at the last message, the draft still there', await until(atEnd) && await until(async () => await value(A) === 'half a sent'), await value(A));

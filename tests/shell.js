@@ -75,6 +75,8 @@ const open = async (p, url) => { await p.goto(H.base + url); await p.waitForSele
       return { icon: ratio(css(e, 'backgroundColor'), css(e + ' .fa', 'color')), text: ratio(css(e, 'backgroundColor'), css(e, 'color')), chart: [box.width, box.height].map(Math.round) };
     });
     is('edit button: icon at least 3:1, text at least 4.5:1', drawn.icon >= 3 && drawn.text >= 4.5, drawn.icon.toFixed(2) + ' / ' + drawn.text.toFixed(2));
+    const marks = await p.evaluate(() => { const c = require('echarts/core').getInstanceByDom(document.querySelector('#js-chart-container')); return c.getOption().series.map(s => [s.data.length, s.showSymbol]); }).catch(() => null);
+    if (marks) is('chart: a point is shown for each sample', marks.length > 0 && marks.every(m => m[1]), JSON.stringify(marks));
     is('chart: about a quarter of its width high', drawn.chart[1] <= Math.max(150, drawn.chart[0] / 4 + 1), drawn.chart.join('x'));
     await p.reload(); await p.waitForSelector('#view-overview', { timeout: 15000 }).catch(() => {}); is('a reload keeps the view', !!(await p.$('#view-overview'))); await p.waitForTimeout(800);
     if (phone) {

@@ -6,6 +6,11 @@ How to move a product from one version to the next: the [product contract](docs/
 
 0.4.0 is the platform's first release. The tags `v1.0` to `v1.6.1` in this repo's history are OpenMetaDesign's, from before the split.
 
+## Unreleased (contract 0.4)
+
+- Tailwind and daisyUI classes have one prefix, `omp:`, in the platform and in every product, with the reset area `.omp-ui` (`docs/platform/UI-THEMES.md`). They are built into every product's CSS; no page uses them yet.
+- A product can't have the prefix `Omp` in `product.json`: it is the platform's.
+
 ## 0.4.0 — 21 December 2026
 
 Branch `svg-fonts` (2026-12-12), nothing changes for a product: the work is in OpenMetaDesign (its branch `svg-fonts`). The text of its 13 SVG drawings (the label images of activity systems, processes, flows and contradictions, and two drawings of the help modals) is outlined from IBM Plex Sans, so they no longer depend on a font the viewer may not have (they named 'Fira Sans'); each `<svg>` has `role="img"`, an `aria-label` and a `<title>`. OpenMetaDesign's `docs/SVG-DRAWINGS.md` and `scripts/outline-svg-text.py` say how. In this repo: two notes in `docs/platform/TODO.md` (the template's logos still have live text; OpenMetaDesign's label images have no `alt`).

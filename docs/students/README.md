@@ -58,14 +58,14 @@ Edit these files in `my-product/` (the template's [README](https://github.com/op
 - `public/logo-small.svg` and `public/logo-large.svg`: the navbar logo and the favicon. They are images of the template's name ("OT", "OpenMetaTemplate"): draw your own (or edit the text in the SVG files). `brand.js`'s `headTags` has the browser's theme colour.
 - `LICENSE` and `product.json`'s `license`: see the licence section of [PROTOCOL.md](PROTOCOL.md#licence).
 
-Then choose your own **prefix**, a short capitalised word (e.g. `Myt`), and replace the template's `Tpl` and `tpl` everywhere:
+Then choose your own **prefix**, a short capitalised word (e.g. `Myt`; not `Omp`, the platform's), and replace the template's `Tpl` and `tpl` everywhere:
 
 ```
 perl -pi -e 's/\bTpl/Myt/g; s/\btpl/myt/g' $(git ls-files)
 grep -rn 'Tpl\|tpl' --exclude-dir=.git .    # should find nothing
 ```
 
-This renames the templates (`TplNotesTab` → `MytNotesTab`), the CSS classes, the i18n keys, the method and the setting, and sets `"prefix": "Myt"` in `product.json`. Commit:
+This renames the templates (`TplNotesTab` → `MytNotesTab`), your own CSS classes (`tpl-notes` → `myt-notes`; Tailwind's and daisyUI's stay `omp:...`), the i18n keys, the method and the setting, and sets `"prefix": "Myt"` in `product.json`. Commit:
 
 ```
 git add -A

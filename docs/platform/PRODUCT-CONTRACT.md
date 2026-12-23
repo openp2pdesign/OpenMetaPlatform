@@ -8,7 +8,7 @@ A product is a folder, not a Meteor package: the platform's slot `app/imports/pr
 
 | File | Required | What it is | Imported by |
 |---|---|---|---|
-| `product.json` | yes | `name` (lowercase, no spaces), `title`, `description`, `version`, `platform` (the platform API version it is written for, `major.minor`), `prefix` (of its template names, a capitalised word: `Omd`, `Tpl`), `license` (section 9); optional `theme`, the name of its UI theme (default: the prefix in lowercase; section 5) | `lib/product.js` (checked at startup), `client/lib/i18n.js`, `bin/use-product` |
+| `product.json` | yes | `name` (lowercase, no spaces), `title`, `description`, `version`, `platform` (the platform API version it is written for, `major.minor`), `prefix` (of its template names, a capitalised word: `Omd`, `Tpl`; not `Omp`, the platform's), `license` (section 9); optional `theme`, the name of its UI theme (default: the prefix in lowercase; section 5) | `lib/product.js` (checked at startup), `client/lib/i18n.js`, `bin/use-product` |
 | `both.js` | yes | Client and server: the product's collections and i18n files; ends with `export default defineProduct({ brand, tokens, projectFields, items, settingsFields })` | `lib/product.js` |
 | `server.js` | yes | Imports `both.js`; methods, publications; ends with `export default defineProduct({ ...server hooks })` (section 3) | `server/product.js` |
 | `client.js` | yes | Imports `both.js` and every template (`.html`, `.css`, `.js`, explicitly); ends with `export default defineProduct({ projectPage, pages })` (section 4) | `client/product.js` |
@@ -19,7 +19,7 @@ A product is a folder, not a Meteor package: the platform's slot `app/imports/pr
 | `i18n/<lang>.i18n.json` | no | The product's texts, imported by `both.js` | `both.js` |
 | `LICENSE`, `README.md`, anything else | no | | |
 
-`bin/use-product` refuses a product without `product.json`, `both.js`, `server.js` or `client.js`, without `prefix`, written for another platform version, or with a template whose name doesn't start with the prefix; it warns when `license` is missing. The app refuses to start for the same reasons (`lib/product.js`: "The product X is written for platform Y, this is platform Z"; `client/product.js`: "The product X has templates without its prefix").
+`bin/use-product` refuses a product without `product.json`, `both.js`, `server.js` or `client.js`, without `prefix` (or with the platform's, `Omp`), written for another platform version, or with a template whose name doesn't start with the prefix; it warns when `license` is missing. The app refuses to start for the same reasons (`lib/product.js`: "The product X is written for platform Y, this is platform Z"; `client/product.js`: "The product X has templates without its prefix").
 
 ## 2. `defineProduct`
 
@@ -171,7 +171,7 @@ Everything is optional (`client/product.js` fills in the defaults); `projectPage
 - **The visualization** (`projectPage.visualization`) is drawn in a full-width row (`col-12`, inside the page's Bootstrap `.container`), between the edits chart and the tabs. **The platform fixes no height**: the row is as tall as the template's content. A drawing that sizes itself from its container (`clientHeight`) gets 0 unless the product's CSS gives the container a height (OpenMetaDesign: `height: 1200px`), or the SVG a `viewBox`. The platform's CSS sets the font of every `svg` (`--omp-font-body`).
 - **Pages.** `pages.home` replaces the whole home page. `pages.help` replaces the help page. Without them, the platform shows a generic home (the brand's title and description, and a sign-in button) and a generic help page.
 - **Project fields.** The project page draws the edit buttons of the project's fields itself: every `<span class="html-edit-button" id="html-edit-button-<field>">` in the page, the product's included. A click opens the platform's field editor (`EditHtml`), which also has the field's discussion.
-- **Template names** share one namespace with the platform's and with each other: each must start with the product's `prefix` (`product.json`). The client checks it at startup, with the templates registered while the product's `client.js` loads (`imports/platform/template_names.js`); `bin/use-product` checks the `<template name="...">` of the product's `.html` files. Give CSS classes the same prefix in lowercase (`tpl-...`, `omd-...`: not checked).
+- **Template names** share one namespace with the platform's and with each other: each must start with the product's `prefix` (`product.json`). The client checks it at startup, with the templates registered while the product's `client.js` loads (`imports/platform/template_names.js`); `bin/use-product` checks the `<template name="...">` of the product's `.html` files. Give CSS classes the same prefix in lowercase (`tpl-...`, `omd-...`: not checked). Tailwind and daisyUI classes are different: they start with `omp:` in every product ([UI-THEMES.md](UI-THEMES.md)).
 - **The current project** is `currentProject()` (the document, reactive) and `currentProjectId()`, from the platform API; undefined outside a project page. The platform no longer has the globals `thisProject` and `thisProjectID` (OpenMetaDesign still uses variables with those names, declared as its own in `ui/globals.js`).
 
 ### Real-time helpers (0.4)

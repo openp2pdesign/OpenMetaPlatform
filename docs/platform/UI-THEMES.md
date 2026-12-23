@@ -3,11 +3,21 @@
 Each product has one daisyUI theme, made at build time from its `tokens.json` (contract, section 5). No theme is shared by all products, and none is written by hand in the platform. No page uses daisyUI classes yet: the theme only sets CSS variables that nothing reads.
 
 - **Made by** `app/scripts/ui-theme.js` (the mapping below), called by `app/scripts/build-ui-css.js`, which writes the theme into `client/lib/ui/ui.gen.css` as `[data-theme="<name>"] { ... }`.
-- **Named** after the product: `theme` in `product.json` if it is there, or else its `prefix` in lowercase (`Omd` → `omd`, `Tpl` → `tpl`). Lowercase letters, digits and `-`. The rule is in `app/lib/theme_name.js`, used by both the build and the app. `theme` changes only this name, not the class prefix (`tpl:btn`).
+- **Named** after the product: `theme` in `product.json` if it is there, or else its `prefix` in lowercase (`Omd` → `omd`, `Tpl` → `tpl`). Lowercase letters, digits and `-`. The rule is in `app/lib/theme_name.js`, used by both the build and the app. It is not the class prefix, which is the same for all products (below).
 - **Selected** by `data-theme` on `<html>`, which the server writes in every page from the product in the slot (`app/server/brand.js`). There is no default theme: without the attribute the variables are not set.
 - **Checked** by `meteor npm run check-ui-css`: every product has a theme and no two have the same name. It looks at the product in the slot, the product folders next to the platform's, and any folder given as an argument (`node scripts/check-ui-css.js <folder>...`).
 
 In `meteor run`, a change to `tokens.json` restarts the server, which makes the theme again.
+
+## The class prefix and the reset area
+
+Every Tailwind and daisyUI class starts with `omp:`, in the platform's templates and in every product's (`omp:btn`, `omp:flex`): only the theme is the product's. Tailwind's reset applies inside an element with the class `omp-ui`, and nowhere else.
+
+- **One prefix**, because there is one product in the slot and one build: the platform and the product share each component's CSS, and a template moves from one product to another without changes. A product's own CSS classes, templates, methods and i18n keys keep the product's prefix (`tpl-notes`, `TplNotesTab`).
+- **`Omp` is reserved** (in any case): a product can't have it as `prefix`. Checked at startup, by `bin/use-product`, `bin/check-product` and the build (`app/lib/product_prefix.js`).
+- **The files read** for class names are listed once, in `app/scripts/ui-sources.js`, for the build and the check: the product's `.html` and `.js` (not `node_modules`, `tests`, `public`) and the platform's `client/`.
+- **Shared with the product**: a daisyUI class that a product redefines in its `ui/tailwind.css` changes in the platform's templates too.
+- **Variables**: Tailwind writes its own with the prefix (`--omp-spacing`, `--omp-font-sans`), the same `--omp-` as the platform's tokens. One name is both, `--omp-font-mono`: the platform's wins (it is in no cascade layer), and both come from `font.mono`. `check-ui-css` refuses any other.
 
 ## The mapping
 
@@ -48,7 +58,7 @@ In `meteor run`, a change to `tokens.json` restarts the server, which makes the 
 | `--spacing` (Tailwind's: `p-4`, `gap-2`) | | `size.spacing` | `0.25rem`, Tailwind's own; not written by the build | default | default |
 
 - **By contrast**: when the colour underneath is the product's and there is no token for the text on it, the text is black or white, whichever has the higher WCAG contrast.
-- **Fonts and spacing** are not daisyUI theme variables. The fonts are in Tailwind's `@theme`, with the build's prefix (`--omd-font-sans`), so they belong to the build of the product in the slot rather than to `data-theme`.
+- **Fonts and spacing** are not daisyUI theme variables. The fonts are in Tailwind's `@theme`, with the build's prefix (`--omp-font-sans`), so they belong to the build of the product in the slot rather than to `data-theme`.
 - **`color-scheme`** is `normal`, its value without a theme. `<html>` passes it on to the whole page, Bootstrap's part included. Set it to `light` or `dark` only with a decision about dark mode.
 
 ## Tokens not used
@@ -67,5 +77,4 @@ In `meteor run`, a change to `tokens.json` restarts the server, which makes the 
 
 - `--color-secondary` and `--color-accent` come from the UI spike: `muted` (a text colour) and `chart-2` (a chart colour) are the nearest tokens, not tokens made for this.
 - OMD's `--color-primary-content` is white on `#f57f2a`, as its tokens say: a contrast of 2.6:1, below WCAG's 4.5:1 for text.
-- OMD's text is 14px on `<body>`, but daisyUI's components will size themselves from 16px.
 - Which of the missing tokens the platform should have.

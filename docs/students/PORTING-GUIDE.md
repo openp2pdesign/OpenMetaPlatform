@@ -125,18 +125,19 @@ Template.MytView.onRendered(function() {
 
 ## Tailwind and daisyUI classes
 
-The platform builds Tailwind and daisyUI for your product: you install nothing. Their classes carry your product's prefix (`product.json`'s `prefix`, in lowercase, then `:`), so they don't clash with Bootstrap's. For the template (`Tpl`): `tpl:btn`, `tpl:flex`. The new UI area is an element with the class `<prefix>-ui`, and everything inside it:
+The platform builds Tailwind and daisyUI for your product: you install nothing. Their classes start with `omp:` (`omp:btn`, `omp:flex`), so they don't clash with Bootstrap's. `omp:` is the platform's prefix, the same in every product: it is not your own (`Tpl`, `Myt`), which stays on your templates, methods, i18n keys and your own CSS classes (`tpl-notes`). The new UI area is an element with the class `omp-ui`, and everything inside it:
 
 ```html
-<div class="tpl-ui">
-  <button class="tpl:btn tpl:btn-primary">Save</button>
+<div class="omp-ui">
+  <button class="omp:btn omp:btn-primary">Save</button>
 </div>
 ```
 
 - **Prefixed classes only inside the new UI area.** Tailwind's reset applies only there: outside it they mix with Bootstrap's styles. `check-ui-css` does not catch this one: look for it yourself.
 - **Bootstrap outside it, and only outside.** Inside the area a Bootstrap button loses its background, padding and border.
-- **Never an unprefixed Tailwind class.** `flex` does nothing, and `p-4` is Bootstrap's (24px, not Tailwind's 16px). Write `tpl:flex`, `tpl:p-4`.
-- **Write class names whole.** Tailwind finds them by reading your files, so `tpl:btn-{{kind}}` or `'tpl:btn-' + kind` gets no CSS. Write each full name: `{{#if danger}}tpl:btn-error{{else}}tpl:btn-primary{{/if}}`.
+- **Never an unprefixed Tailwind class.** `flex` does nothing, and `p-4` is Bootstrap's (24px, not Tailwind's 16px). Write `omp:flex`, `omp:p-4`.
+- **Never your own prefix with a colon.** `tpl:btn` does nothing: write `omp:btn`.
+- **Write class names whole.** Tailwind finds them by reading your files, so `omp:btn-{{kind}}` or `'omp:btn-' + kind` gets no CSS. Write each full name: `{{#if danger}}omp:btn-error{{else}}omp:btn-primary{{/if}}`.
 - **Run the check before you commit**, in the platform's `app/`: `meteor npm run check-ui-css`. It must end with `0 errors`; `bin/check-product` runs it too. If it says the CSS is out of date, run `meteor npm run build-ui-css` and check again.
 
 ## What does not move over

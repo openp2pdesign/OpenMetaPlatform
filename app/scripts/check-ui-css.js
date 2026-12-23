@@ -7,7 +7,8 @@
 //      build-ui-css` (or `meteor run`, which rebuilds it). After a `meteor run` in which classes were removed it is
 //      only bigger than needed (the watcher adds, it never removes), and this says so too.
 //   2. A class with the product's prefix (tpl:...) is used in the product but not in the CSS: either the CSS is out of
-//      date, or the class does not exist (a typo: tpl:bg-blu-500), which Tailwind ignores without a word.
+//      date, or the class does not exist (a typo: tpl:bg-blu-500), which Tailwind ignores without a word, or Tailwind
+//      does not scan the file (it obeys .gitignore files). The message says which.
 //   3. A class name built from pieces (class="tpl:tab-{{name}}", 'tpl:btn-' + kind): Tailwind sees only whole names
 //      in the files. Write every name whole, or list them all in the product's ui/tailwind.css:
 //        @source inline("tpl:tab-details tpl:tab-history");
@@ -140,12 +141,29 @@ for (const f of files) {
     }
 }
 
-// 2. Every prefixed class in the CSS (a typo is in no fresh build either)
+// 2. Every prefixed class in the CSS (a typo is in no fresh build either). For those in no fresh build, a second build
+// is given their names (@source inline): a class it makes exists, so Tailwind did not scan the file that uses it
+const unknown = [...used.keys()].filter(cls => !inCss(css, cls) && !inCss(freshCss, cls));
+let namedCss = '';
+if (unknown.length) {
+    const work = path.join(app, '.ui-build');              // next to input.css, for its relative paths
+    const named = path.join(work, 'check-' + process.pid + '.css');
+    const namedOut = path.join(os.tmpdir(), 'omp-ui-css-named-' + process.pid + '.css');
+    const names = unknown.filter(c => !/["\\]/.test(c)).join(' ');
+    fs.writeFileSync(named, fs.readFileSync(path.join(work, 'input.css'), 'utf8') + `\n@source inline(${JSON.stringify(names)});\n`);
+    const cli = require.resolve('@tailwindcss/cli/package.json', { paths: [app] });
+    const bin = path.join(path.dirname(cli), JSON.parse(fs.readFileSync(cli, 'utf8')).bin.tailwindcss);
+    const r = spawnSync(process.execPath, [bin, '-i', named, '-o', namedOut], { cwd: app, encoding: 'utf8' });
+    if (r.status === 0) namedCss = fs.readFileSync(namedOut, 'utf8');
+    else warnings.push('could not check whether the missing classes exist: ' + (r.stderr || '').trim().split('\n').pop());
+    fs.rmSync(named, { force: true });
+    fs.rmSync(namedOut, { force: true });
+}
 for (const [cls, where] of used) {
     if (inCss(css, cls)) continue;
-    errors.push(inCss(freshCss, cls)
-        ? `${where}: ${cls} is not in ${rel(gen)} (out of date: run \`meteor npm run build-ui-css\`)`
-        : `${where}: ${cls} is not a Tailwind or daisyUI class (a typo? Tailwind ignores it without a word)`);
+    if (inCss(freshCss, cls)) errors.push(`${where}: ${cls} is not in ${rel(gen)} (out of date: run \`meteor npm run build-ui-css\`)`);
+    else if (inCss(namedCss, cls)) errors.push(`${where}: ${cls} exists, but Tailwind does not scan this file (ignored by a .gitignore? see the @source lines in scripts/build-ui-css.js)`);
+    else errors.push(`${where}: ${cls} is not a Tailwind or daisyUI class (a typo? Tailwind ignores it without a word)`);
 }
 // 3.
 errors.push(...pieces.map(s => s + `: write every class name whole, or list all of them in ui/tailwind.css with @source inline("${p}...")`));

@@ -8,7 +8,7 @@ A product is a folder, not a Meteor package: the platform's slot `app/imports/pr
 
 | File | Required | What it is | Imported by |
 |---|---|---|---|
-| `product.json` | yes | `name` (lowercase, no spaces), `title`, `description`, `version`, `platform` (the platform API version it is written for, `major.minor`), `prefix` (of its template names, a capitalised word: `Omd`, `Tpl`), `license` (section 9) | `lib/product.js` (checked at startup), `client/lib/i18n.js`, `bin/use-product` |
+| `product.json` | yes | `name` (lowercase, no spaces), `title`, `description`, `version`, `platform` (the platform API version it is written for, `major.minor`), `prefix` (of its template names, a capitalised word: `Omd`, `Tpl`), `license` (section 9); optional `theme`, the name of its UI theme (default: the prefix in lowercase; section 5) | `lib/product.js` (checked at startup), `client/lib/i18n.js`, `bin/use-product` |
 | `both.js` | yes | Client and server: the product's collections and i18n files; ends with `export default defineProduct({ brand, tokens, projectFields, items, settingsFields })` | `lib/product.js` |
 | `server.js` | yes | Imports `both.js`; methods, publications; ends with `export default defineProduct({ ...server hooks })` (section 3) | `server/product.js` |
 | `client.js` | yes | Imports `both.js` and every template (`.html`, `.css`, `.js`, explicitly); ends with `export default defineProduct({ projectPage, pages })` (section 4) | `client/product.js` |
@@ -237,6 +237,7 @@ Without tokens (OpenMetaTemplate), the platform looks like plain Bootstrap 5 (it
 - `$extensions["org.openmetadesign"]` has what the format has no type for: `name`, the product's display name, `mark` and `logo` (`small`, `large`), which must be the brand's (checked at startup; tokens that give the `name` must also give the brand's `mark`, if it has one, so that the website writes the name as the app does); and `fonts`, the font files, one `@font-face` each: `{ "family", "weight", "style", "src", "unicodeRange" }`, with `src` a `/product/...` URL of a `.woff2`, `.woff`, `.ttf` or `.otf` file in the product's `public/`. Self-host the fonts (OpenMetaDesign: `public/fonts/`, under the OFL): no page asks Google or another host for them.
 - The platform puts the tokens in a `<style id="omp-tokens">` in the head of every page (`server/brand.js`), after the app's stylesheet, so they override the defaults.
 - The product's own CSS may use the variables too (`color: var(--omp-color-accent)`). Bootstrap's other variables (link colour, buttons...) are not set from the tokens: a product that wants them changed does so in its own CSS.
+- The build also makes the product's daisyUI theme from the tokens, named after the product (`omd`; `theme` in `product.json` to choose another name) and selected by `data-theme` on `<html>`: [UI-THEMES.md](UI-THEMES.md) has the mapping, and the platform's defaults where there is no token.
 
 ## 6. Public files
 

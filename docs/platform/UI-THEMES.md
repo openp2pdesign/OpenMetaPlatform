@@ -1,0 +1,71 @@
+# UI themes: from a product's tokens to its daisyUI theme
+
+Each product has one daisyUI theme, made at build time from its `tokens.json` (contract, section 5). No theme is shared by all products, and none is written by hand in the platform. No page uses daisyUI classes yet: the theme only sets CSS variables that nothing reads.
+
+- **Made by** `app/scripts/ui-theme.js` (the mapping below), called by `app/scripts/build-ui-css.js`, which writes the theme into `client/lib/ui/ui.gen.css` as `[data-theme="<name>"] { ... }`.
+- **Named** after the product: `theme` in `product.json` if it is there, or else its `prefix` in lowercase (`Omd` → `omd`, `Tpl` → `tpl`). Lowercase letters, digits and `-`. The rule is in `app/lib/theme_name.js`, used by both the build and the app. `theme` changes only this name, not the class prefix (`tpl:btn`).
+- **Selected** by `data-theme` on `<html>`, which the server writes in every page from the product in the slot (`app/server/brand.js`). There is no default theme: without the attribute the variables are not set.
+- **Checked** by `meteor npm run check-ui-css`: every product has a theme and no two have the same name. It looks at the product in the slot, the product folders next to the platform's, and any folder given as an argument (`node scripts/check-ui-css.js <folder>...`).
+
+In `meteor run`, a change to `tokens.json` restarts the server, which makes the theme again.
+
+## The mapping
+
+"Missing token" is the token a product would need to set the variable. The platform doesn't have these: the names are proposals, and `lib/tokens.js` refuses them today. The defaults are Bootstrap 5's values, so a product without tokens gets the platform's present look.
+
+| Variable | Token | Missing token | Platform default | OMD | Template |
+|---|---|---|---|---|---|
+| `--color-base-100` | | `surface.base-100` | `#ffffff` | default | default |
+| `--color-base-200` | | `surface.base-200` | `#f8f9fa` | default | default |
+| `--color-base-300` | | `surface.base-300` | `#dee2e6` | default | default |
+| `--color-base-content` | | `surface.base-content` | `#212529` | default | default |
+| `--color-primary` | `color.accent` | | `#0d6efd` | `#f57f2a` | default |
+| `--color-primary-content` | `color.on-accent` | | `#ffffff`, or by contrast | `#ffffff` | default |
+| `--color-secondary` | `color.muted` | | `#6c757d` | `#7c7c7c` | default |
+| `--color-secondary-content` | | `color.on-muted` | `#ffffff`, or by contrast | `#000000` (contrast) | default |
+| `--color-accent` | `color.chart-2` | | `#198754` | `#39c2c9` | default |
+| `--color-accent-content` | | `color.on-chart-2` | `#000000`, or by contrast | `#000000` (contrast) | default |
+| `--color-neutral` | | `surface.neutral` | `#212529` | default | default |
+| `--color-neutral-content` | | `surface.on-neutral` | `#ffffff` | default | default |
+| `--color-info` | | `status.info` | `#0dcaf0` | default | default |
+| `--color-info-content` | | `status.on-info` | `#000000` | default | default |
+| `--color-success` | | `status.success` | `#198754` | default | default |
+| `--color-success-content` | | `status.on-success` | `#000000` | default | default |
+| `--color-warning` | | `status.warning` | `#ffc107` | default | default |
+| `--color-warning-content` | | `status.on-warning` | `#000000` | default | default |
+| `--color-error` | | `status.error` | `#dc3545` | default | default |
+| `--color-error-content` | | `status.on-error` | `#000000` | default | default |
+| `--radius-box` (cards, modals) | | `radius.box` | `0.5rem` | default | default |
+| `--radius-field` (buttons, inputs) | | `radius.field` | `0.375rem` | default | default |
+| `--radius-selector` (badges, checkboxes) | | `radius.selector` | `0.25rem` | default | default |
+| `--size-field` (height of buttons, inputs) | | `size.field` | `0.25rem` | default | default |
+| `--size-selector` (size of badges, checkboxes) | | `size.selector` | `0.25rem` | default | default |
+| `--border` | | `border.width` | `1px` | default | default |
+| `--depth` | | `effect.depth` | `0` | default | default |
+| `--noise` | | `effect.noise` | `0` | default | default |
+| `--font-sans` (Tailwind's) | `font.body` | | `"IBM Plex Sans"`, then system fonts | `"IBM Plex Sans", sans-serif` | default |
+| `--font-mono` (Tailwind's) | `font.mono` | | `"IBM Plex Mono"`, then system fonts | `"IBM Plex Mono", monospace` | default |
+| `--spacing` (Tailwind's: `p-4`, `gap-2`) | | `size.spacing` | `0.25rem`, Tailwind's own; not written by the build | default | default |
+
+- **By contrast**: when the colour underneath is the product's and there is no token for the text on it, the text is black or white, whichever has the higher WCAG contrast.
+- **Fonts and spacing** are not daisyUI theme variables. The fonts are in Tailwind's `@theme`, with the build's prefix (`--omd-font-sans`), so they belong to the build of the product in the slot rather than to `data-theme`.
+- **`color-scheme`** is `normal`, its value without a theme. `<html>` passes it on to the whole page, Bootstrap's part included. Set it to `light` or `dark` only with a decision about dark mode.
+
+## Tokens not used
+
+| Token | Why |
+|---|---|
+| `color.accent-hover`, `color.form-button-hover` | daisyUI computes its hover colours from the colour itself |
+| `color.navbar-link`, `-hover`, `-active` | daisyUI has no variable for links or the navbar |
+| `color.form-button`, `-border` | the account forms' buttons only; daisyUI has one `primary` for all |
+| `color.chart-1` | the chart's legend; `chart-2` already gives `--color-accent` |
+| `font.display` | only for the brand (`.brand-name`), which has its own rule |
+| `font.h1-weight`, `font.heading-weight` | daisyUI has no heading styles |
+| `font.size-base` | daisyUI's sizes are in `rem`, from `<html>` (16px); this token is on `<body>` (OMD: 14px) |
+
+## To decide before pages use it
+
+- `--color-secondary` and `--color-accent` come from the UI spike: `muted` (a text colour) and `chart-2` (a chart colour) are the nearest tokens, not tokens made for this.
+- OMD's `--color-primary-content` is white on `#f57f2a`, as its tokens say: a contrast of 2.6:1, below WCAG's 4.5:1 for text.
+- OMD's text is 14px on `<body>`, but daisyUI's components will size themselves from 16px.
+- Which of the missing tokens the platform should have.

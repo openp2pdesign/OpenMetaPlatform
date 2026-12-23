@@ -8,7 +8,7 @@ A product is a folder, not a Meteor package: the platform's slot `app/imports/pr
 
 | File | Required | What it is | Imported by |
 |---|---|---|---|
-| `product.json` | yes | `name` (lowercase, no spaces), `title`, `description`, `version`, `platform` (the platform API version it is written for, `major.minor`), `prefix` (of its template names, a capitalised word: `Omd`, `Tpl`; not `Omp`, the platform's), `license` (section 9); optional `theme`, the name of its UI theme (default: the prefix in lowercase; section 5) | `lib/product.js` (checked at startup), `client/lib/i18n.js`, `bin/use-product` |
+| `product.json` | yes | `name` (lowercase, no spaces), `title`, `description`, `version`, `platform` (the platform API version it is written for, `major.minor`), `prefix` (of its template names, a capitalised word: `Omd`, `Tpl`; not `Omp`, the platform's), `license` (section 9); optional `theme`, the name of its UI theme (default: the prefix in lowercase; section 5), and `layout`: `"shell"` for the shell (section 4; any other value is refused) | `lib/product.js` (checked at startup), `client/lib/i18n.js`, `bin/use-product` |
 | `both.js` | yes | Client and server: the product's collections and i18n files; ends with `export default defineProduct({ brand, tokens, projectFields, items, settingsFields })` | `lib/product.js` |
 | `server.js` | yes | Imports `both.js`; methods, publications; ends with `export default defineProduct({ ...server hooks })` (section 3) | `server/product.js` |
 | `client.js` | yes | Imports `both.js` and every template (`.html`, `.css`, `.js`, explicitly); ends with `export default defineProduct({ projectPage, pages })` (section 4) | `client/product.js` |
@@ -167,12 +167,21 @@ export default defineProduct({
 ```
 
 Everything is optional (`client/product.js` fills in the defaults); `projectPage` and each tab are checked for unknown keys too.
-- **Tabs.** Shown with the platform's own tabs, Discussions (30), JSON (60) and Versions (70), sorted by `order`. `title` is an **i18n key** (the tab's tooltip): the platform's are `tab_discussions`, `tab_json`, `tab_versions`.
+- **Tabs.** Shown with the platform's own tabs, Discussions (30), JSON (60) and Versions (70), sorted by `order`. `title` is an **i18n key** (the tab's tooltip): the platform's are `tab_discussions`, `tab_json`, `tab_versions`. Optional `label`, another i18n key: the view's short name in the shell (default: the `title`).
 - **The visualization** (`projectPage.visualization`) is drawn in a full-width row (`col-12`, inside the page's Bootstrap `.container`), between the edits chart and the tabs. **The platform fixes no height**: the row is as tall as the template's content. A drawing that sizes itself from its container (`clientHeight`) gets 0 unless the product's CSS gives the container a height (OpenMetaDesign: `height: 1200px`), or the SVG a `viewBox`. The platform's CSS sets the font of every `svg` (`--omp-font-body`).
 - **Pages.** `pages.home` replaces the whole home page. `pages.help` replaces the help page. Without them, the platform shows a generic home (the brand's title and description, and a sign-in button) and a generic help page.
 - **Project fields.** The project page draws the edit buttons of the project's fields itself: every `<span class="html-edit-button" id="html-edit-button-<field>">` in the page, the product's included. A click opens the platform's field editor (`EditHtml`), which also has the field's discussion.
 - **Template names** share one namespace with the platform's and with each other: each must start with the product's `prefix` (`product.json`). The client checks it at startup, with the templates registered while the product's `client.js` loads (`imports/platform/template_names.js`); `bin/use-product` checks the `<template name="...">` of the product's `.html` files. Give CSS classes the same prefix in lowercase (`tpl-...`, `omd-...`: not checked). Tailwind and daisyUI classes are different: they start with `omp:` in every product ([UI-THEMES.md](UI-THEMES.md)).
 - **The current project** is `currentProject()` (the document, reactive) and `currentProjectId()`, from the platform API; undefined outside a project page. The platform no longer has the globals `thisProject` and `thisProjectID` (OpenMetaDesign still uses variables with those names, declared as its own in `ui/globals.js`).
+
+### The shell (`"layout": "shell"`)
+
+A product with `"layout": "shell"` in `product.json` gets another project page (`app/imports/platform/shell/`); every other page, and every other product, stays as it is.
+
+- **The views** are the Overview (the platform's: title, release, description, participants, the chart of edits and comments, then `projectPage.info` and `visualization` if there are any) and the tabs above, in a sidebar. A project opens on the product's first tab. The address says which view is open: `?view=notes` for the tab `view-notes`. Only the open view is in the page: a tab's template is created each time it is shown, and destroyed when another is.
+- **Widths**: from 1280px a sidebar with labels and a fixed panel; from 768px a rail of icons and a drawer; below, a bottom bar and a bottom sheet.
+- **A view may be written with Bootstrap or daisyUI**: the main area is not inside `.omp-ui`; a view that uses daisyUI puts `omp-ui` on its own root.
+- **The colours of editing and discussing** are the platform's, the same in every product: `--omp-color-edit` and `--omp-color-discuss` (`shell.css`; a product's `tokens.json` can't set them). `<button class="omp-edit-button">` and `<button class="omp-discuss-button">`, with an icon and an `aria-label`, are the small filled buttons; the second opens the panel's Chat tab. `data-edit-field="<field>"` on a button opens the platform's field editor. The `.html-edit-button` spans are not drawn in the shell.
 
 ### Real-time helpers (0.4)
 

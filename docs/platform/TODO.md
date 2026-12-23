@@ -27,6 +27,11 @@ Not OMD's, although a grep finds them: `ProjectActivityViz` (the platform's char
 - The CSS class prefix (`omd-`, `tpl-`) is a convention, not checked. OMD's CSS classes are not prefixed.
 - A product's public file changed while `meteor run` is running is not copied again by itself: run `meteor npm run copy-product-public` (a watcher, or a Meteor build plugin, would do it).
 
+## The shell, still to do
+
+- `chat-dock.js`, `chat-trace.js`, `presence.js` and `realtime-audit.js` look for the classic page's buttons and tabs (`#html-edit-button-title`, `a[href="#view-discussions"]`): with a product that uses the shell, they need the shell's.
+- `shell.js` is not in `tests/checkpoint.sh`.
+
 ## Known bugs and leftovers (behaviour kept as it was)
 
 - Done on `discussion-fix`: `updateDiscussion` records a discussion (project's `discussions`, the product's `discussionAdded`) once, at its first comment, and cuts the room's name at its first `-` only. Data written before: a discussion with one comment is not recorded, one with n comments is recorded n - 1 times in the project's `discussions`; a discussion on an element whose id has a `-` is attached to the part before it. Nothing reads `discussions` or OMD's `*Data.discussion`,, and there is no production data: no migration.

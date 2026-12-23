@@ -55,6 +55,7 @@ Checks end with `ALL PASS` (or the failures); traces record what they see and ar
 | `redraw.js [out.json]` | check | The redraw helper: the redraws running don't grow with visits and stop when the page closes; presence and chat redraw nothing. |
 | `chat-trace.js <userB> <out.json> [userC]` | trace | The chat end to end on a fresh project: 55 messages, Load More, escaping, received and viewed flags, join and leave, the discussion; userC, not invited, can't post. The dump is compared without its times. |
 | `security.js`, `security2.js` | trace | Methods and publications as a normal user, anonymous and admin over raw DDP (admin methods, user updates, settings, client writes, autocomplete publications). Output compared without ids and tokens. |
+| `shell.js` | check | The shell, with a product that has `"layout": "shell"` (with another: that the page and the CSS have nothing of it): views, panel, chat tab and unread messages, edit buttons and touch targets at 1440, 1024 and 390px. Screenshots `shell-*.png`. Not in `checkpoint.sh` yet. |
 | `routes.js <out.json>` | trace | Every route, anonymous and logged in: final URL, length of the visible text, title, console errors. |
 
 `checkpoint.sh` also checks that the three vendored CSS files exist in `app/client/lib/` (`meteor npm run copy-css`). `chat-trace.js` gets two users, `CHAT_B` and `CHAT_C` (default `chatuserb`, `chatuserc`), signed up by `omp/ensure-users.js` if missing.

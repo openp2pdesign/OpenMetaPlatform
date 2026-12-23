@@ -1,6 +1,6 @@
 # UI themes: from a product's tokens to its daisyUI theme
 
-Each product has one daisyUI theme, made at build time from its `tokens.json` (contract, section 5). No theme is shared by all products, and none is written by hand in the platform. No page uses daisyUI classes yet: the theme only sets CSS variables that nothing reads.
+Each product has one daisyUI theme, made at build time from its `tokens.json` (contract, section 5). No theme is shared by all products, and none is written by hand in the platform. Only the shell (`"layout": "shell"`; contract, section 4) uses daisyUI classes: for the other products, the theme only sets CSS variables that nothing reads.
 
 - **Made by** `app/scripts/ui-theme.js` (the mapping below), called by `app/scripts/build-ui-css.js`, which writes the theme into `client/lib/ui/ui.gen.css` as `[data-theme="<name>"] { ... }`.
 - **Named** after the product: `theme` in `product.json` if it is there, or else its `prefix` in lowercase (`Omd` → `omd`, `Tpl` → `tpl`). Lowercase letters, digits and `-`. The rule is in `app/lib/theme_name.js`, used by both the build and the app. It is not the class prefix, which is the same for all products (below).
@@ -15,7 +15,7 @@ Every Tailwind and daisyUI class starts with `omp:`, in the platform's templates
 
 - **One prefix**, because there is one product in the slot and one build: the platform and the product share each component's CSS, and a template moves from one product to another without changes. A product's own CSS classes, templates, methods and i18n keys keep the product's prefix (`tpl-notes`, `TplNotesTab`).
 - **`Omp` is reserved** (in any case): a product can't have it as `prefix`. Checked at startup, by `bin/use-product`, `bin/check-product` and the build (`app/lib/product_prefix.js`).
-- **The files read** for class names are listed once, in `app/scripts/ui-sources.js`, for the build and the check: the product's `.html` and `.js` (not `node_modules`, `tests`, `public`) and the platform's `client/`.
+- **The files read** for class names are listed once, in `app/scripts/ui-sources.js`, for the build and the check: the product's `.html` and `.js` (not `node_modules`, `tests`, `public`) and the platform's `client/`; for a product with `"layout": "shell"`, also the shell (`app/imports/platform/shell/`), whose `shell.css` is added to the generated CSS. The others' CSS has nothing of it.
 - **Shared with the product**: a daisyUI class that a product redefines in its `ui/tailwind.css` changes in the platform's templates too.
 - **Variables**: Tailwind writes its own with the prefix (`--omp-spacing`, `--omp-font-sans`), the same `--omp-` as the platform's tokens. One name is both, `--omp-font-mono`: the platform's wins (it is in no cascade layer), and both come from `font.mono`. `check-ui-css` refuses any other.
 

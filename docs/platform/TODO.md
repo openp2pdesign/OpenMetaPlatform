@@ -29,9 +29,11 @@ Not OMD's, although a grep finds them: `ProjectActivityViz` (the platform's char
 
 ## The shell, still to do
 
-- `presence.js` and `realtime-audit.js` look for the classic page's buttons (`#html-edit-button-title`): with a product that uses the shell, they need the shell's.
+- `realtime-audit.js` looks for the classic page's buttons (`#html-edit-button-title`): with a product that uses the shell, it needs the shell's.
+- Leaving the page (another project, a link, a reload) with unsaved changes in the Details tab does not ask; the modals don't either.
+- simple-chat's `messageViewed` fails when it reaches the server before the room exists (the first `join` makes it). The shell's panel tries again; the classic dock does not, so there the message may stay unread until the page is opened again (read in the code, not tested).
 - simple-chat (0.6.3), to fix in its own repo: its window leaves its listeners on `window` when it is removed (after a modal closes too); it stops following new messages when it is more than 350px high; its "is the page visible" flag reads the wrong name after a `visibilitychange`, so it can mark messages as read in a hidden tab of the browser. The shell works around the three (`imports/platform/shell/chat.js`, `showViewed` in the panel's dock); the classic page has them.
-- `shell.js` is not in `tests/checkpoint.sh`.
+- `shell.js` and `shell-edit.js` are not in `tests/checkpoint.sh`.
 - The chart of edits and comments, on the classic page (every product without the shell): a topic with a single sample, such as a project edited only within 10 minutes, shows a scale and nothing else, because the points are hidden. The shell shows them (`project_activity_viz.js`, `points`).
 - The statistics' sampling (`resampleStats`, both layouts; read in the code, not tested): the last `else` also replaces the samples by day and by month, so a project older than 5 days is sampled every 10 minutes.
 

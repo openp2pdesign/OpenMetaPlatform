@@ -89,14 +89,16 @@ const TAB = '[data-panel-tab=chat]';
   check('opened again: at the last message, the draft still there', await until(atEnd) && await until(async () => await value(A) === 'half a sent'), await value(A));
 
   // ---------------- a modal
-  await A.click('[data-edit-field=title]'); await A.waitForSelector('#omp-chat-dock-modal #simple-chat-message'); await wait(600);
+  // (the platform's field editor, as a product's own fields open it; the project's own are in the Details tab)
+  const editor = p => p.evaluate(id => Modal.show('EditHtml', () => ({ project: id, field: 'title', mode: 'edit' })), pid);
+  await editor(A); await A.waitForSelector('#omp-chat-dock-modal #simple-chat-message'); await wait(600);
   const M = '#omp-chat-dock-modal';
   const modal = await A.evaluate(m => ({ offer: !!document.querySelector(m + ' .omp-chat-offer'), draft: document.querySelector(m + ' #simple-chat-message').value, panel: document.querySelector('.omp-shell-panel-body').innerText.trim(), windows: document.querySelectorAll('.omp-shell-panel .simple-chat').length }), M);
   check('a modal opens while A is typing: the chat is its column, with the draft and the offer to switch; the panel says so', modal.offer && modal.draft === 'half a sent' && !modal.windows && /open window/.test(modal.panel), modal);
   await A.click(M + ' .omp-chat-switch'); await wait(500);
-  check('"Switch" opens "Field: title"', await A.$eval(M + ' .omp-chat-dock-title', e => e.textContent) === 'Field: title');
+  check('"Switch" opens "Title and version"', await A.$eval(M + ' .omp-chat-dock-title', e => e.textContent) === 'Title and version');
   await shot(A, 'modal');
-  await B.click('[data-edit-field=title]'); await B.waitForSelector('.modal.show #new-field'); await wait(500); await B.focus('.modal.show #new-field');
+  await editor(B); await B.waitForSelector('.modal.show #new-field'); await wait(500); await B.focus('.modal.show #new-field');
   const marker = () => A.$$eval('.modal.show .omp-presence-label', e => e.map(x => x.textContent.trim())).then(l => l.includes(nameB + ' is editing this now'));
   check('B is in the title: A sees the marker', await until(marker));
   await B.click(M + ' #simple-chat-message'); await wait(11500);

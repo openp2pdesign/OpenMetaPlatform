@@ -75,6 +75,7 @@ const open = async (p, url) => { await p.goto(H.base + url); await p.waitForSele
       return { icon: ratio(css(e, 'backgroundColor'), css(e + ' .fa', 'color')), text: ratio(css(e, 'backgroundColor'), css(e, 'color')), chart: [box.width, box.height].map(Math.round) };
     });
     is('edit button: icon at least 3:1, text at least 4.5:1', drawn.icon >= 3 && drawn.text >= 4.5, drawn.icon.toFixed(2) + ' / ' + drawn.text.toFixed(2));
+    await p.waitForFunction(() => { const c = require('echarts/core').getInstanceByDom(document.querySelector('#js-chart-container')); return c && (c.getOption().series || []).some(s => s.data.length); }, null, { timeout: 8000 }).catch(() => {});
     const marks = await p.evaluate(() => { const c = require('echarts/core').getInstanceByDom(document.querySelector('#js-chart-container')); return c.getOption().series.map(s => [s.data.length, s.showSymbol]); }).catch(() => null);
     if (marks) is('chart: a point is shown for each sample', marks.length > 0 && marks.every(m => m[1]), JSON.stringify(marks));
     is('chart: about a quarter of its width high', drawn.chart[1] <= Math.max(150, drawn.chart[0] / 4 + 1), drawn.chart.join('x'));
@@ -91,8 +92,8 @@ const open = async (p, url) => { await p.goto(H.base + url); await p.waitForSele
     await p.waitForSelector('#view-versions', { timeout: 5000 }).catch(() => {}); is('Versions', !!(await p.$('#view-versions'))); await p.waitForTimeout(500);
     is('a long view scrolls inside the window', await p.evaluate(() => { const m = document.querySelector('.omp-shell-main'); return m.scrollHeight > m.clientHeight && m.getBoundingClientRect().bottom <= innerHeight + 1; })); await shot('versions');
     await p.click('.omp-shell-account summary'); await p.waitForTimeout(300); is('account menu', await visible(p, '.omp-shell-signout')); await shot('account'); await p.keyboard.press('Escape');
-    await p.click(nav + ' [data-view=view-overview]'); await p.click('[data-edit-field=title]'); await p.waitForSelector('.modal.show', { timeout: 5000 }).catch(() => {}); await p.waitForTimeout(500);
-    is('the edit button opens today\'s modal', !!(await p.$('.modal.show'))); await shot('edit-modal');
+    await p.click(nav + ' [data-view=view-overview]'); await p.click('[data-edit-field=title]'); await p.waitForSelector('.omp-shell-form', { timeout: 5000 }).catch(() => {}); await p.waitForTimeout(500);
+    is('the edit button opens the form in the Details tab, no modal (more in shell-edit.js)', await visible(p, '.omp-shell-form') && !(await p.$('.modal')));
     is('no page errors', !errors.length, errors.join(' | ')); await c.close();
   }));
   // The chat, two users (more in shell-chat-dock.js): the dot, no message read while hidden, the draft
@@ -112,10 +113,6 @@ const open = async (p, url) => { await p.goto(H.base + url); await p.waitForSele
   await A.click('[data-panel-tab=details]'); await A.waitForTimeout(300); await A.click('[data-panel-tab=chat]'); await A.waitForTimeout(800);
   check('the draft is kept when the tab changes', await A.$eval('.omp-chat-panel #simple-chat-message', e => e.value).catch(() => null) === 'Sunday is fi');
   await A.fill('.omp-chat-panel #simple-chat-message', ''); await A.waitForTimeout(200);
-  // Editing, in today's modals: A sees that B edits the title
-  for (const p of [A, B]) { await p.click('.omp-shell-views [data-view=view-overview]'); await p.click('[data-edit-field=title]'); await p.waitForSelector('.modal.show input'); }
-  await B.focus('.modal.show #new-field'); await A.waitForTimeout(2000);
-  check('modal: "B is editing this now"', (await A.$eval('body', e => e.innerText)).includes(names[1] + ' is editing this now'));
   await b.close(); await M.close();
   console.log(failures ? failures + ' check(s) failed' : 'All checks passed'); process.exit(failures ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });

@@ -7,8 +7,8 @@
 // userC (optional, fix/permissions-2): a user NOT invited to the project; C opens the chat and sends through the
 // input: the message must not appear in the room (A's and C's windows) nor in simpleChats. Recorded in log.C_*.
 // With another product than OpenMetaDesign (a new project has no `processes`) the room is the project description's,
-// opened from its edit button (the platform's EditHtml modal, Discuss tab) instead of an activity's; in the shell, from
-// the Overview's edit button.
+// opened from its edit button (the platform's EditHtml modal, Discuss tab) instead of an activity's; in the shell,
+// it is the panel's Chat tab, with the description selected.
 const { chromium } = require('playwright-core');
 const fs = require('fs');
 const helpers = require('./omp/helpers.js');
@@ -27,12 +27,13 @@ async function login(b, user) {
   await p.click('#at-btn'); await p.waitForURL('**/me', { timeout: 15000 });
   return p;
 }
-let omd = true, M = '#activity-modal';
+let omd = true, M = '#activity-modal', W = M + ' .modal-content';
 async function openChat(p, pid) {
   if (!omd) {
     const button = usesShell ? '[data-edit-field=description]' : '#html-edit-button-description';
     await p.goto(base + '/projects/' + pid + (usesShell ? '?view=overview' : '')); await p.waitForSelector(button + (usesShell ? '' : ' [data-mode]'), { state: 'attached', timeout: 20000 }); await p.waitForTimeout(2000);
     await p.click(button);
+    if (usesShell) { await p.click('[data-panel-tab=chat]'); await p.waitForSelector('#simple-chat-message', { state: 'visible' }); await p.waitForTimeout(3000); return; }
     await p.waitForSelector(M); await p.click(M + ' a[href="#html-discuss-tab"]'); await p.waitForSelector('#simple-chat-message', { state: 'visible' }); await p.waitForTimeout(3000);
     return;
   }
@@ -41,9 +42,9 @@ async function openChat(p, pid) {
   await p.waitForSelector('#activity-modal.show'); await p.click('#discuss-tab-li a'); await p.waitForSelector('#simple-chat-message', { state: 'visible' }); await p.waitForTimeout(3000);
 }
 // The modal's own chat window (.modal-content): the chat dock is a column of the same modal
-const shown = p => p.$$eval(M + ' .modal-content .direct-chat-text', e => e.length);
-const texts = p => p.$$eval(M + ' .modal-content .direct-chat-text', e => e.map(x => x.innerText.trim()));
-const send = async (p, text) => { await p.click(M + ' .modal-content #simple-chat-message'); await p.keyboard.type(text, { delay: 10 }); await p.keyboard.press('Enter'); await p.waitForTimeout(2500); };
+const shown = p => p.$$eval(W + ' .direct-chat-text', e => e.length);
+const texts = p => p.$$eval(W + ' .direct-chat-text', e => e.map(x => x.innerText.trim()));
+const send = async (p, text) => { await p.click(W + ' #simple-chat-message'); await p.keyboard.type(text, { delay: 10 }); await p.keyboard.press('Enter'); await p.waitForTimeout(2500); };
 (async () => {
   const b = await chromium.launch({ channel: 'chrome' });
   const c = await MongoClient.connect(mongoUrl); const db = c.db();
@@ -55,7 +56,7 @@ const send = async (p, text) => { await p.click(M + ' .modal-content #simple-cha
   await call('updateInvitedUsersToProject', pid, [userB]);
   const processes = (await db.collection('projects').findOne({ _id: pid })).processes;
   omd = Array.isArray(processes);
-  if (!omd) { M = '.modal.show'; log.product = 'other: the description room'; }
+  if (!omd) { M = usesShell ? '.omp-chat-panel' : '.modal.show'; W = usesShell ? M : M + ' .modal-content'; log.product = 'other: the description room'; }
   const p0 = omd && processes[0];
   const el = t => ({ title: t, description: t, id: 'newIdToBeReplaced' });
   if (omd) await call('addActivity', pid, p0.id, { processId: p0.id, processTitle: p0.title, title: 'Chat', description: 'd', id: 'newIdToBeReplaced',
@@ -63,7 +64,7 @@ const send = async (p, text) => { await p.click(M + ' .modal-content #simple-cha
     time: { start: new Date('2026-01-01T10:00:00Z'), end: new Date('2026-01-02T10:00:00Z') }, participation: 'Shared control' });
   await A.waitForTimeout(1500);
   await openChat(A, pid);
-  const roomId = await A.evaluate(() => Session.get('discussionToShow'));
+  const roomId = usesShell ? pid + '-description' : await A.evaluate(() => Session.get('discussionToShow'));
   const me = await A.evaluate(() => ({ username: Meteor.user().username, avatar: Meteor.user().profile.avatar || null, name: Meteor.user().profile.firstName || null }));
   // 55 messages from A, through the package's method like the input does
   for (let i = 1; i <= 55; i++) {
@@ -82,10 +83,10 @@ const send = async (p, text) => { await p.click(M + ' .modal-content #simple-cha
   const B = await login(b, userB);
   await openChat(B, pid);
   log.B_shown = await shown(B);
-  log.B_loadMore = !!(await B.$(M + ' .modal-content #simple-chat-load-more'));
-  if (log.B_loadMore) { await B.click(M + ' .modal-content #simple-chat-load-more'); await B.waitForTimeout(3000); }
+  log.B_loadMore = !!(await B.$(W + ' #simple-chat-load-more'));
+  if (log.B_loadMore) { await B.click(W + ' #simple-chat-load-more'); await B.waitForTimeout(3000); }
   log.B_shown_after_loadMore = await shown(B);
-  log.B_loadMore_after = !!(await B.$(M + ' .modal-content #simple-chat-load-more'));
+  log.B_loadMore_after = !!(await B.$(W + ' #simple-chat-load-more'));
   log.B_first_text = (await texts(B))[0];
   log.B_dates = await B.$$eval(M + ' .direct-chat-timestamp', e => e.slice(0, 5).map(x => x.innerText.trim()));
   // Both send through the input

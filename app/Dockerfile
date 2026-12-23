@@ -77,6 +77,9 @@ RUN meteor npm run copy-css
 # The product's public files (imports/product/public/) to public/product/,
 # served at /product/... (not in git either)
 RUN meteor npm run copy-product-public
+# The UI CSS (Tailwind + daisyUI) for the product in the slot: the tools are devDependencies, here in the build
+# stage only (meteor build leaves devDependencies out of the bundle, so the runtime image has none of them)
+RUN meteor npm run build-ui-css
 RUN test -f packages/simple-chat/package.js || { \
       echo "ERROR: app/packages/simple-chat is empty. Run 'git submodule update --init' first." >&2; \
       exit 1; }

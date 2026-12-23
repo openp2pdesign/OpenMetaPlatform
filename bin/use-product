@@ -179,6 +179,8 @@ echo "use-product: $name $how into app/imports/product (platform $platform)"
 # /product/...
 (cd "$root/app" && node scripts/install-product-deps.js) || die "could not install the product's npm dependencies (the product is in the slot: fix it and run \`meteor npm run install-product-deps\` in app/)"
 (cd "$root/app" && node scripts/copy-product-public.js)
+# The UI CSS (Tailwind + daisyUI) for this product: its classes, its prefix
+(cd "$root/app" && node scripts/build-ui-css.js) || die "could not build the UI CSS for $name (the product is in the slot: fix it and run \`meteor npm run build-ui-css\` in app/)"
 if [ "$license" = "-" ]; then
   echo "use-product: warning: product.json has no \"license\": say which licence the product is under (it is served with the AGPL-3.0 platform, so it must be compatible with it; see docs/platform/PRODUCT-CONTRACT.md)"
 else

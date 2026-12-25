@@ -6,12 +6,12 @@
   /* Edit and discuss: the platform's colours, the same in every product (lib/tokens.js refuses them in a product's
      tokens.json) */
   --omp-color-edit: #ec7014;
-  /* On it: an icon is white (3.0:1, enough for an icon, not for text), text is dark (5.1:1) */
-  --omp-color-edit-icon: #fff;
-  --omp-color-on-edit: #212529;
+  /* On it, icons and text are white: 3.05:1, below WCAG's 4.5:1 for text (the author's decision) */
+  --omp-color-on-edit: #fff;
   /* The one colour to change for "discuss" */
-  --omp-color-discuss: #c0322b;
-  /* The text on it, dark or white, follows by itself: a colour lighter than 0.6 (OKLCH) takes dark text */
+  --omp-color-discuss: #d03a50;
+  /* The text on it, dark or white, follows by itself: a colour lighter than 0.6 (OKLCH) takes dark text. Here white:
+     4.77:1 */
   --omp-color-on-discuss: oklch(from var(--omp-color-discuss) clamp(0.25, (0.6 - l) * 1000, 1) 0 0);
 
   --omp-shell-header: 3rem;
@@ -313,9 +313,6 @@
 .omp-edit-button {
   background: var(--omp-color-edit);
   color: var(--omp-color-on-edit);
-}
-.omp-edit-button .fa {
-  color: var(--omp-color-edit-icon);
 }
 .omp-discuss-button {
   background: var(--omp-color-discuss);

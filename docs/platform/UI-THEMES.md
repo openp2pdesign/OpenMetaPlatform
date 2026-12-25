@@ -58,6 +58,7 @@ Every Tailwind and daisyUI class starts with `omp:`, in the platform's templates
 | `--spacing` (Tailwind's: `p-4`, `gap-2`) | | `size.spacing` | `0.25rem`, Tailwind's own; not written by the build | default | default |
 
 - **By contrast**: when the colour underneath is the product's and there is no token for the text on it, the text is black or white, whichever has the higher WCAG contrast.
+- **In the shell** (`"layout": "shell"`) `shell.css` replaces, inside `.omp-shell`, the theme's `--color-base-content`, `--color-base-200`, `--color-base-300`, `--size-field` and the weights with its own style (contract, section 4). The product's `primary` and other colours stay.
 - **Fonts and spacing** are not daisyUI theme variables. The fonts are in Tailwind's `@theme`, with the build's prefix (`--omp-font-sans`), so they belong to the build of the product in the slot rather than to `data-theme`.
 - **`color-scheme`** is `normal`, its value without a theme. `<html>` passes it on to the whole page, Bootstrap's part included. Set it to `light` or `dark` only with a decision about dark mode.
 

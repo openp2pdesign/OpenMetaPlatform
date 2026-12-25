@@ -1,5 +1,5 @@
 // The shell's pages say what they are, one user: the browser's title, the page's language (also in a product without the
-// shell), the activity chart, the help of the empty Details tab, the tablet's rail, where the notices are. PASS/FAIL per
+// shell), the activity chart, the help of the empty Details tab, the tablet's rail, the style, where the notices are. PASS/FAIL per
 // case, ends with ALL PASS. The parts run at the same time, each with its own new user.
 // Usage: BASE=http://localhost:3100 tests/run shell-pages.js [out.json]   (a dev database: it signs users up)
 // Screenshots: shell-pages-<width>-overview.png, shell-pages-<width>-deleted.png (with a product that has items).
@@ -60,12 +60,14 @@ const { wait, until, call, field, openForm } = T;
       const touch = await (await b.newContext({ viewport: { width: w, height: h }, hasTouch: true, isMobile: true })).newPage(); await touch.goto(T.base + '/'); await wait(1000); await touch.evaluate(k => new Promise((r, j) => Meteor.loginWithToken(k, e => e ? j(e) : r())), token); await touch.goto(A.url()); await touch.waitForSelector('.omp-shell-view'); await wait(800);
       for (const [name, p] of [['mouse', A], ['touch', touch]]) {
         const rail = await p.evaluate(() => ({ width: Math.round(document.querySelector('.omp-shell-views').getBoundingClientRect().width), items: [...document.querySelectorAll('.omp-shell-views .omp-shell-view')].map(e => { const r = e.getBoundingClientRect(), i = e.querySelector('.fa').getBoundingClientRect(), t = e.querySelector('span'), s = t.getBoundingClientRect(); return { name: t.textContent, cut: t.scrollWidth > t.clientWidth + 1, height: Math.round(r.height), below: s.top >= i.bottom - 1, off: Math.round(Math.abs((i.top + s.bottom) / 2 - (r.top + r.bottom) / 2)), side: Math.round(Math.abs((i.left + i.right) / 2 - (r.left + r.right) / 2)) }; }) }));
-        check(`rail (${name}): 72px, the whole name under each icon, both in the middle`, rail.width === 72 && rail.items.every(i => i.name && !i.cut && i.below && i.off <= 2 && i.side <= 1 && (name === 'mouse' || i.height >= 44)), rail);
+        check(`rail (${name}): 72px, the whole name under each icon, both in the middle`, rail.width === 72 && rail.items.every(i => i.name && !i.cut && i.below && i.off <= 2 && i.side <= 1 && i.height >= (name === 'mouse' ? 40 : 44)), rail);
       }
       await touch.context().close();
     }
     const nav = phone ? '.omp-shell-bar' : '.omp-shell-views'; const other = await A.$(nav + ' [data-view]:not([data-view=view-overview])'); await other.click(); await wait(300);
     if (await A.$('[data-add-item]')) {
+      const style = await A.$eval('[data-add-item]', e => { const c = getComputedStyle(e); return [c.fontSize, c.fontWeight, c.color, c.backgroundColor, c.borderTopColor, Math.round(e.getBoundingClientRect().height)].join(' '); });
+      check(w + ': the style of a button: weight 500, white, a thin border; 13px and 30px high, on a phone 14px and 44px', style === (phone ? '14px' : '13px') + ' 500 rgb(15, 23, 42) rgb(255, 255, 255) rgb(203, 213, 225) ' + (phone ? 44 : 30), style);
       await A.click('[data-add-item]'); await A.waitForSelector(field('title')); await A.fill(field('title'), 'One'); await A.click('.omp-shell-save'); await A.waitForSelector('[data-edit-item]');
       const box = s => A.$eval(s, e => { const r = e.getBoundingClientRect(); return { left: r.left, top: r.top, right: r.right, bottom: r.bottom }; }), over = (x, y) => x.left < y.right && y.left < x.right && x.top < y.bottom && y.top < x.bottom;
       await A.click('[data-edit-item]'); await A.click('.omp-shell-delete'); await A.waitForSelector('.omp-shell-confirm.show'); await wait(400); await A.click('.omp-shell-confirm-delete'); await until(() => A.$$eval('.omp-shell-notice', e => e.some(x => /Deleted/.test(x.textContent)))); await wait(700);

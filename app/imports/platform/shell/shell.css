@@ -20,19 +20,69 @@
   --omp-shell-views: 200px;
   --omp-shell-bar: 3.5rem;
   --omp-shell-sheet: 75dvh;
-  --omp-shell-line: 1px solid var(--color-base-300);
+  /* The style: text, secondary text, the borders of fields and buttons, lines, two surfaces, one weight for titles,
+     names and labels. Sizes: text, secondary text, the height of the controls (ten times --omp-shell-size) */
+  --omp-shell-ink: #0f172a;
+  --omp-shell-ink-2: #475569;
+  --omp-shell-field: #cbd5e1;
+  --omp-shell-lines: #e2e8f0;
+  --omp-shell-surface: #f8fafc;
+  --omp-shell-surface-2: #f1f5f9;
+  --omp-shell-weight: 500;
+  --omp-shell-text: 0.8125rem;
+  --omp-shell-text-2: 0.75rem;
+  --omp-shell-size: 0.1875rem;
+  --omp-shell-line: 1px solid var(--omp-shell-lines);
   --omp-shell-button: 1.5rem;
 }
 
-/* Sizes: text 14px, controls 32px high (daisyUI's medium: 10 times --size-field); 44px where there is touch */
+/* daisyUI, Tailwind's utilities and Bootstrap (a view may use any of them) take the style from here */
+.omp-shell {
+  --color-base-content: var(--omp-shell-ink);
+  --color-base-200: var(--omp-shell-surface);
+  --color-base-300: var(--omp-shell-lines);
+  --bs-body-color: var(--omp-shell-ink);
+  --bs-secondary-color: var(--omp-shell-ink-2);
+  --bs-border-color: var(--omp-shell-lines);
+  --omp-font-weight-semibold: var(--omp-shell-weight);
+  --omp-font-weight-bold: var(--omp-shell-weight);
+  font-size: var(--omp-shell-text);
+}
 .omp-ui {
-  --size-field: 0.2rem;
+  --size-field: var(--omp-shell-size);
   --radius-box: 0.375rem;
-  font-size: 0.875rem;
+  --font-size-min: var(--omp-shell-text);
+  font-size: var(--omp-shell-text);
   line-height: 1.4;
 }
-.omp-shell {
-  font-size: 0.875rem;
+.omp-shell :is(h1, h2, h3, h4, h5, h6) {
+  font-weight: var(--omp-shell-weight);
+}
+/* daisyUI's own sizes and weights */
+.omp-shell .omp\:btn {
+  --fontsize: var(--omp-shell-text);
+  font-weight: var(--omp-shell-weight);
+}
+.omp-shell .omp\:menu,
+.omp-shell .omp\:tab,
+.omp-shell .omp\:badge {
+  font-size: var(--omp-shell-text);
+}
+/* A button that is neither the main one nor only an icon: white, a thin border */
+.omp-shell .omp\:btn:not(.omp\:btn-ghost, .omp-shell-save) {
+  border-color: var(--omp-shell-field);
+  background: var(--color-base-100);
+}
+.omp-shell .omp\:btn:not(.omp\:btn-ghost, .omp-shell-save):hover {
+  background: var(--omp-shell-surface-2);
+}
+.omp-shell .omp\:badge-outline {
+  border-color: var(--omp-shell-field);
+}
+.omp-shell .omp\:input,
+.omp-shell .omp\:textarea {
+  --input-color: var(--omp-shell-field);
+  box-shadow: none;
 }
 
 .omp-shell {
@@ -62,7 +112,7 @@
   border-radius: 50%;
   color: #fff;
   font-size: 0.75rem;
-  font-weight: 600;
+  font-weight: var(--omp-shell-weight);
 }
 .omp-shell-body {
   min-height: 0;
@@ -81,7 +131,6 @@
 }
 .omp-shell-heading {
   font-size: 1rem;
-  font-weight: 600;
 }
 .omp-shell-chart {
   max-width: 60rem;
@@ -91,12 +140,14 @@
   aspect-ratio: 4;
   min-height: 150px;
   max-width: 100%;
+  color: var(--omp-shell-ink-2);
 }
 .omp-shell-activity-text {
   margin: 0 0 0.5rem;
 }
 .omp-shell-muted {
-  color: color-mix(in oklab, var(--color-base-content) 75%, transparent);
+  color: var(--omp-shell-ink-2);
+  font-size: var(--omp-shell-text-2);
 }
 
 /* The views: a sidebar, a rail, the bottom bar */
@@ -114,8 +165,8 @@
 }
 .omp-shell-views .omp-shell-active,
 .omp-shell-more-views .omp-shell-active {
-  background: var(--color-base-300);
-  font-weight: 600;
+  background: var(--omp-shell-surface-2);
+  font-weight: var(--omp-shell-weight);
 }
 .omp-shell-bar {
   display: none;
@@ -171,7 +222,7 @@
 .omp-shell-form label {
   display: block;
   margin-bottom: 0.25rem;
-  font-weight: 500;
+  font-weight: var(--omp-shell-weight);
 }
 .omp-shell-form textarea {
   line-height: 1.4;
@@ -208,25 +259,20 @@
 .omp-shell-form .omp-form-deleted {
   border-left-color: var(--color-error);
   font-size: 0.875rem;
-  font-weight: 600;
+  font-weight: var(--omp-shell-weight);
 }
 /* Away from Save and Cancel */
 .omp-shell-delete {
   margin-left: auto;
-}
-.omp-shell-ask .omp-shell-ask-discard,
-.omp-shell-ask .omp-shell-ask-stay {
-  border-color: var(--color-base-content);
-  background: var(--color-base-100);
 }
 .omp-shell-form .alert strong {
   white-space: pre-line;
   overflow-wrap: anywhere;
 }
 .omp-shell-form .alert .btn {
-  min-height: 2rem;
+  min-height: calc(10 * var(--omp-shell-size));
   padding: 0.25rem 0.625rem;
-  border: 1px solid var(--color-base-content);
+  border: 1px solid var(--omp-shell-field);
   border-radius: 0.25rem;
   background: var(--color-base-100);
   color: inherit;
@@ -261,7 +307,7 @@
 }
 /* daisyUI's tabs that are not open are at 50%: too pale to read */
 .omp-shell-tabs .omp\:tab:not(.omp\:tab-active) {
-  color: color-mix(in oklab, var(--color-base-content) 75%, transparent);
+  color: var(--omp-shell-ink-2);
 }
 /* "Saved.", "Deleted.": at the bottom of the page's main area; the panel stays in sight */
 .ui-pnotify.omp-shell-notice {
@@ -295,6 +341,10 @@
 .omp-chat-panel .omp-chat-dock-title {
   font-size: inherit;
 }
+.omp-chat-panel .omp-chat-dock-title,
+.omp-chat-panel .simple-chat .direct-chat-name {
+  font-weight: var(--omp-shell-weight);
+}
 .omp-chat-panel .omp-chat-dock-tabs {
   padding: 0.25rem 0.5rem 0;
   font-size: 0.8125rem;
@@ -311,7 +361,7 @@
   line-height: 1.25;
 }
 .omp-chat-panel .simple-chat .direct-chat-timestamp {
-  color: color-mix(in oklab, var(--color-base-content) 75%, transparent);
+  color: var(--omp-shell-ink-2);
 }
 .omp-chat-panel .simple-chat .direct-chat-img {
   width: 1.5rem;
@@ -330,22 +380,23 @@
 .omp-chat-panel .simple-chat .direct-chat-text::after {
   display: none;
 }
-/* The message box: the shell's controls, 32px high; Send in the discuss colour */
+/* The message box: the shell's controls; Send in the discuss colour */
 .omp-chat-panel .discussion-input .input-group {
   gap: 0.375rem;
 }
 .omp-chat-panel .discussion-input .form-control,
 .omp-chat-panel .discussion-input .btn {
-  min-height: 2rem;
+  min-height: calc(10 * var(--omp-shell-size));
   padding: 0.25rem 0.625rem;
+  border-color: var(--omp-shell-field);
   border-radius: 0.25rem;
-  font-size: 0.875rem;
+  font-size: var(--omp-shell-text);
 }
 .omp-chat-panel .discussion-input .btn {
   border: 0;
   background: var(--omp-color-discuss);
   color: var(--omp-color-on-discuss);
-  font-weight: 600;
+  font-weight: var(--omp-shell-weight);
 }
 .omp-chat-panel .discussion-input .btn:hover {
   filter: brightness(0.93);
@@ -383,8 +434,12 @@ button.omp-discuss-button:hover {
   filter: brightness(0.93);
 }
 .omp-shell :focus-visible {
-  outline: 2px solid var(--color-base-content);
-  outline-offset: 2px;
+  outline: 1.5px solid var(--color-base-content);
+  outline-offset: 1px;
+}
+/* On the border itself */
+.omp-shell :is(input, textarea):focus-visible {
+  outline-offset: -1px;
 }
 /* New messages: on the Chat tab, and at the corner of the icon that opens the panel */
 .omp-shell-dot {
@@ -438,6 +493,8 @@ button.omp-discuss-button:hover {
     align-items: center;
     justify-content: center;
     gap: 0.25rem;
+    /* Also while the icon font is not there */
+    min-height: 3rem;
     padding: 0.375rem 0;
     font-size: 0.6875rem;
     line-height: 1.2;
@@ -470,9 +527,11 @@ button.omp-discuss-button:hover {
 @media (max-width: 767.98px), (pointer: coarse) {
   :root {
     --omp-shell-tabs: 2.75rem;
+    --omp-shell-text: 0.875rem;
+    --omp-shell-text-2: 0.875rem;
+    --omp-shell-size: 0.275rem;
   }
   .omp-ui {
-    --size-field: 0.275rem;
     /* iOS zooms into a field with smaller text */
     --font-size-min: 1rem;
   }
@@ -561,11 +620,11 @@ button.omp-discuss-button:hover {
     white-space: nowrap;
   }
   .omp-shell-bar > .omp-shell-active {
-    font-weight: 600;
+    font-weight: var(--omp-shell-weight);
     box-shadow: inset 0 2px 0 var(--color-base-content);
   }
   .omp-shell-bar > .omp-shell-panel-unsaved {
-    font-weight: 600;
+    font-weight: var(--omp-shell-weight);
     box-shadow: inset 0 2px 0 var(--omp-color-edit);
   }
   .omp-shell-bar .omp-shell-dot {

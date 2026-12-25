@@ -18,6 +18,12 @@ export const currentProjectId = function() {
     return currentId.get();
 };
 
+// The id of the product's item selected in the shell's Details tab, or null
+// (reactive; imports/platform/shell/details.js sets it)
+const selectedId = new ReactiveVar(null);
+export const setSelectedItemId = id => selectedId.set(id);
+export const selectedItemId = () => selectedId.get();
+
 // The current page's project document (reactive, like Projects.findOne)
 export const currentProject = function() {
     const projectId = currentId.get();

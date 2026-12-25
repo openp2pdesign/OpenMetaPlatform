@@ -65,7 +65,8 @@ export const unreadMessages = function(roomId, options) {
 // project's room, a field of the project nor one of its items (e.g. a new
 // activity not saved yet)
 const capitalize = text => text.charAt(0).toUpperCase() + text.slice(1);
-const findItem = function(project, elementId) {
+// One of the product's items, of any kind: { definition, item }, or null
+export const findItem = function(project, elementId) {
     for (const kind of Object.keys(productItems)) {
         const definition = productItems[kind];
         const lists = definition.chain.length === 1 ? [project[definition.chain[0]] || []] :

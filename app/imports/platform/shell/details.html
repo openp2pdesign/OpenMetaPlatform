@@ -18,8 +18,10 @@
 <template name="ShellForm">
     <section class="omp-shell-form" aria-labelledby="omp-shell-form-title">
         <div class="omp:flex omp:items-center omp:gap-2">
-            <h2 class="omp:flex-1 omp:text-base omp:font-semibold" id="omp-shell-form-title" tabindex="-1">{{_ item.label}}</h2>
+            <h2 class="omp:flex-1 omp:min-w-0 omp:break-words omp:text-base omp:font-semibold" id="omp-shell-form-title" tabindex="-1">{{title}}</h2>
+            {{#unless unsavedItem}}
             <button type="button" class="omp-discuss-button" data-discuss="item" aria-label="{{discussLabel}}" title="{{discussLabel}}"><i class="fa fa-comments" aria-hidden="true"></i></button>
+            {{/unless}}
         </div>
         {{#if asking}}
         <div class="omp-shell-ask" role="alertdialog" aria-labelledby="omp-shell-ask-title" aria-describedby="omp-shell-ask-text">
@@ -37,16 +39,42 @@
             <div>
                 <label for="omp-shell-field-{{field.name}}">{{_ field.label}}</label>
                 {{#if field.long}}
-                <textarea class="omp:textarea omp:w-full" id="omp-shell-field-{{field.name}}" data-field="{{field.name}}" rows="6"></textarea>
+                <textarea class="omp:textarea omp:w-full" id="omp-shell-field-{{field.name}}" data-field="{{field.name}}" rows="{{#if item.kind}}12{{else}}6{{/if}}"></textarea>
                 {{else}}
                 <input class="omp:input omp:w-full" type="text" id="omp-shell-field-{{field.name}}" data-field="{{field.name}}" autocomplete="off">
                 {{/if}}
             </div>
             {{/each}}
             <div class="omp-shell-actions {{#if asking}}omp-shell-hidden{{/if}}">
+                {{#if gone}}
+                <button type="submit" class="omp:btn omp-shell-save omp-shell-save-new">{{_ "shell_save_new"}}</button>
+                {{else}}
                 <button type="submit" class="omp:btn omp-shell-save" data-form-save>{{_ "shell_save"}}</button>
+                {{/if}}
                 <button type="button" class="omp:btn omp-shell-cancel">{{_ "cancel"}}</button>
+                {{#if canDelete}}
+                <button type="button" class="omp:btn omp:btn-ghost omp-shell-delete"><i class="fa fa-trash" aria-hidden="true"></i> {{_ "delete"}}</button>
+                {{/if}}
             </div>
         </form>
     </section>
+</template>
+
+<!-- Before an item is deleted: a modal (client/lib/modal.js), outside the shell's area, so with Bootstrap's classes -->
+<template name="ShellConfirmDelete">
+    <div class="modal fade omp-shell-confirm" tabindex="-1" role="alertdialog" aria-labelledby="omp-shell-confirm-title" aria-describedby="omp-shell-confirm-text">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2 class="modal-title fs-5 text-break" id="omp-shell-confirm-title">{{title}}</h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{_ 'cancel'}}"></button>
+                </div>
+                <div class="modal-body" id="omp-shell-confirm-text">{{_ "shell_delete_text"}}</div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">{{_ "cancel"}}</button>
+                    <button type="button" class="btn btn-danger omp-shell-confirm-delete">{{_ "delete"}}</button>
+                </div>
+            </div>
+        </div>
+    </div>
 </template>

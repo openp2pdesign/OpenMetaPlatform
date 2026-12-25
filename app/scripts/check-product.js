@@ -402,13 +402,23 @@ const loadDeclarations = async function() {
     }
     const english = Object.assign({}, platformEn, translations.en || {});
     const page = (definitions.client && definitions.client.projectPage) || {};
+    // The forms of its items (projectPage.itemForms): client/product.js also
+    // checks their fields, when the app starts
+    const forms = page.itemForms || {};
+    if (Object.keys(forms).length) {
+        const undeclared = Object.keys(forms).filter(kind => !(both && both.items && both.items[kind]));
+        if (undeclared.length) bad('projectPage.itemForms has a form for ' + undeclared.join(', ') + ': not in both.js\'s items');
+        else ok('item forms: ' + Object.keys(forms).join(', '));
+        if (info.layout !== 'shell') bad('projectPage.itemForms need "layout": "shell" in product.json');
+    }
     const keys = (page.tabs || []).map(t => t.title)
         .concat((page.tabs || []).filter(t => t.label).map(t => t.label))
         .concat(((both && both.settingsFields) || []).map(f => f.label))
+        .concat(Object.values(forms).flatMap(form => form.fields.map(f => f.label)))
         .concat(((both && both.settingsFields) || []).filter(f => f.link).map(f => f.link.label));
     const missing = keys.filter(k => typeof english[k] !== 'string');
     if (missing.length) bad('i18n keys without an English text: ' + missing.join(', ') + ' (the product\'s i18n/en.i18n.json, imported by both.js)');
-    else ok(plural(keys.length, 'i18n key') + ' of tabs and settings, each with an English text');
+    else ok(plural(keys.length, 'i18n key') + ' of tabs, settings and forms, each with an English text');
     // Templates named in the declaration exist (Blaze would render nothing)
     const names = new Set(htmlTemplates.map(t => t.name));
     const named = (page.tabs || []).map(t => t.template)

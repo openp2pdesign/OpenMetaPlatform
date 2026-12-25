@@ -7,7 +7,7 @@ import { projectPage } from '/client/product.js';
 import { openProjectPage } from '/client/templates/projects/viz/project_page.js';
 import { currentProject, currentProjectId, setCurrentProject } from '/client/lib/current_project.js';
 import { dockState } from '/client/lib/chat_dock.js';
-import { itemOfField, select, clearSelection } from './details.js';
+import { itemOfField, productItem, newItem, select, clearSelection } from './details.js';
 import { views, activeView, showView, openFirstView, TABS, panelTab, panelOpen, openPanel, closePanel, chatShown, isWide } from './state.js';
 
 // The bottom bar has five places: the first views, "More" for the others (if
@@ -87,7 +87,13 @@ Template.ShellProject.events({
         const item = itemOfField(field);
         if (item) select(item);
         else Modal.show('EditHtml', () => ({ project: currentProjectId(), field: field, mode: 'edit' }));
-    }
+    },
+    // The product's items, in the Details tab too (projectPage.itemForms)
+    'click [data-edit-item]': function(event) {
+        const button = event.currentTarget;
+        select(productItem(button.getAttribute('data-edit-item'), button.getAttribute('data-item-id')));
+    },
+    'click [data-add-item]': event => select(newItem(event.currentTarget.getAttribute('data-add-item')))
 });
 // The product's events on the project page
 Template.ShellProject.events(projectPage.events);

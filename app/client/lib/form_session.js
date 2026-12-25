@@ -9,7 +9,8 @@
 //       root: () => element,           // where the [data-field] inputs are (default: the template's first element)
 //       changedBy: () => username,     // optional: who to name when a field changes under the user
 //       widgets: { field: { element, get, set, subscribe } },  // optional: fields that are not inputs (see below)
-//       save: changes => Promise       // optional: saves instead of updateItem / updateProjectFields
+//       save: changes => Promise,      // optional: saves instead of updateItem / updateProjectFields
+//       deletedText: text              // optional: what the form says once the item is gone
 //   });
 //   form.save()  -> Promise of the operation's result ({ status: 'ok' | 'conflict' | 'not-found' | 'unchanged' })
 //   form.changes()   { field: { from, to } } for the fields the user changed
@@ -395,7 +396,7 @@ export const formSession = function(instance, options) {
             banner = document.createElement('div');
             banner.className = 'alert alert-danger py-1 px-2 small omp-form-deleted';
             banner.setAttribute('role', 'alert');
-            banner.textContent = i18n.__('form_deleted');
+            banner.textContent = options.deletedText || i18n.__('form_deleted');
             root.insertAdjacentElement('afterbegin', banner);
         }
         Tracker.nonreactive(report);

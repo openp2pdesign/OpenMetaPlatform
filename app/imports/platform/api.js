@@ -66,6 +66,8 @@ export const Modal = client.Modal;
 // The project of the current project page, reactive (undefined elsewhere)
 export const currentProject = client.currentProject;
 export const currentProjectId = client.currentProjectId;
+// The id of the item selected in the shell's Details tab, or null (reactive)
+export const selectedItemId = client.selectedItemId;
 // Presence (0.4, client/lib/presence.js): editorsOf(itemId, field) the other
 // users editing a field now, whoIsHere(), userColor(userId),
 // setEditing(key, [{ itemId, field }]), presenceMarkers(template, { itemId, root })

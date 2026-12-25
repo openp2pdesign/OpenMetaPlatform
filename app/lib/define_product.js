@@ -86,12 +86,35 @@ const checkSettingsFields = function(fields) {
     });
 };
 
+// The forms of the product's items in the shell's Details tab, by item kind:
+//   itemForms: { notes: { fields: [{ name: 'title', label: 'tpl_note_title' },
+//                                  { name: 'text', label: 'tpl_note_text', long: true }] } }
+// label: an i18n key; long: a text of several lines. client/product.js checks
+// the kinds and the field names against both.js's items
+const checkItemForms = function(forms) {
+    if (!isObject(forms)) fail('projectPage', 'itemForms must be an object { kind: { fields } }');
+    Object.keys(forms).forEach(function(kind) {
+        const where = 'projectPage.itemForms.' + kind;
+        if (!isObject(forms[kind])) fail(where, 'must be an object { fields }');
+        checkKeys(where, forms[kind], ['fields'], ['fields']);
+        if (!Array.isArray(forms[kind].fields) || !forms[kind].fields.length) fail(where, 'fields must be an array of { name, label }');
+        forms[kind].fields.forEach(function(field, index) {
+            const at = where + '.fields[' + index + ']';
+            if (!isObject(field)) fail(at, 'must be an object { name, label }');
+            checkKeys(at, field, ['name', 'label', 'long'], ['name', 'label']);
+            if (!isString(field.name)) fail(at, 'name must be a field of the item');
+            if (!isString(field.label)) fail(at, 'label must be a string (an i18n key)');
+            if (field.long !== undefined && typeof field.long !== 'boolean') fail(at, 'long must be true or false');
+        });
+    });
+};
+
 const TAB_KEYS = ['id', 'title', 'icon', 'template', 'order'];
 // label: an i18n key, the view's short name in the shell's sidebar (default: the title)
 const TAB_OPTIONAL = ['label'];
 const checkProjectPage = function(page) {
     if (!isObject(page)) fail('projectPage', 'must be an object');
-    checkKeys('projectPage', page, ['tabs', 'visualization', 'info', 'events', 'subscriptions']);
+    checkKeys('projectPage', page, ['tabs', 'visualization', 'info', 'events', 'subscriptions', 'itemForms']);
     if (page.tabs !== undefined) {
         if (!Array.isArray(page.tabs)) fail('projectPage', 'tabs must be an array');
         page.tabs.forEach(function(tab, index) {
@@ -112,6 +135,7 @@ const checkProjectPage = function(page) {
     if (page.subscriptions !== undefined && !isArrayOf(isString)(page.subscriptions)) {
         fail('projectPage', 'subscriptions must be an array of publication names');
     }
+    if (page.itemForms !== undefined) checkItemForms(page.itemForms);
 };
 
 const checkPages = function(pages) {

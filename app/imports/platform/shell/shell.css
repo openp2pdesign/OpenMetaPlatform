@@ -186,6 +186,15 @@
   background: var(--color-base-200);
   color: var(--color-base-content);
 }
+.omp-shell-form .omp-form-deleted {
+  border-left-color: var(--color-error);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+/* Away from Save and Cancel */
+.omp-shell-delete {
+  margin-left: auto;
+}
 .omp-shell-ask .omp-shell-ask-discard,
 .omp-shell-ask .omp-shell-ask-stay {
   border-color: var(--color-base-content);

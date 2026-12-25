@@ -29,8 +29,8 @@ All of it in your product's repo, nothing in the platform's.
 | `product.json` | name, title, version, platform version, prefix, licence | [section 1](../platform/PRODUCT-CONTRACT.md#1-files) |
 | `brand.js`, `tokens.json`, `public/` | name, mark, logos; colours and fonts; static files at `/product/...` | [sections 5, 6](../platform/PRODUCT-CONTRACT.md#5-brand) |
 | `schemas.js`, `both.js` | your fields of the project document (`projectFields`), your collections, your settings | [sections 3, 7](../platform/PRODUCT-CONTRACT.md#3-the-project) |
-| `server.js` (and `methods.js`, `publications.js`) | one Meteor method per edit action, each through `editProject`; publications of your collections through `publishProjectDocuments`; the optional hooks | [sections 3, 8](../platform/PRODUCT-CONTRACT.md#8-platform-api-importsplatformapijs) |
-| `client.js`, `ui/` | Blaze templates: the main view, the tabs, the modals that edit | [section 4](../platform/PRODUCT-CONTRACT.md#4-client-clientjs) |
+| `server.js` (and `methods.js`, `publications.js`) | nothing for the items (below); one Meteor method for each other edit action, through `editProject`; publications of your collections through `publishProjectDocuments`; the optional hooks | [sections 3, 8](../platform/PRODUCT-CONTRACT.md#8-platform-api-importsplatformapijs) |
+| `client.js`, `ui/` | Blaze templates: the main view, the tabs; the forms of your items (declared), or modals that edit | [section 4](../platform/PRODUCT-CONTRACT.md#4-client-clientjs) |
 | `lib/` | your pure logic (below) | |
 | `tests/` | tests of the pure logic (`*.test.js`), run by `bin/check-product`; `tests/app/`: scripts run against the app by the platform's `tests/checkpoint.sh` (not `*.test.js`) | [tests/README.md](../../tests/README.md) |
 | `i18n/en.i18n.json` | every text shown to users, as keys (`{{_ "myt_title"}}`) | [section 4](../platform/PRODUCT-CONTRACT.md#4-client-clientjs) |
@@ -47,9 +47,39 @@ The template has each of these in its smallest form. Grow it one step at a time,
 2. **Write the data model** (brief section 5) as `projectFields` or collections. Few, small elements can live in the project document, with no collection, no publication and fewer hooks; many, large or often-edited ones belong in collections ([contract, section 3](../platform/PRODUCT-CONTRACT.md#3-the-project), "A product's data in the project document only"). Load the product, create a project, look at the JSON tab.
 3. **Write the edit actions** (brief section 3). Arrays of elements: declare them as `items` and use the platform's item operations, which need no method of your own (`Meteor.call('updateItem', projectId, 'cards', cardId, { title: { from: copy.title, to: newTitle } })`): one atomic write per element, conflicts reported, one version each ([contract, section 3](../platform/PRODUCT-CONTRACT.md#item-operations-and-the-per-field-check-04)). Prefer flat arrays with a parent id field to arrays inside arrays. Anything else: one method per action, with `editProject`. Try each from the browser console and watch the Versions tab.
 4. **Draw**: the main view, then the tabs. Read the data with `currentProject()` (or your collections), never from a variable the template filled once.
-5. **Edit from the UI**: buttons and modals that call the methods.
+5. **Edit from the UI**: for your items, declare a form and write two buttons (below, "Editing your items"). Anything a form of text fields can't do: a modal that calls the item operations or your methods.
 6. **Texts and look**: i18n keys, `tokens.json`.
 7. **Check** ([CHECKLIST.md](CHECKLIST.md)).
+
+## Editing your items
+
+With `"layout": "shell"` in `product.json`, the platform edits your items in the panel's Details tab. The template's notes are the example to copy; for cards it would be:
+
+1. The data, in `schemas.js` and `both.js`: an array field, and its name as items.
+
+   ```js
+   projectFields: { mytCards: { type: Array, optional: true }, 'mytCards.$': { type: CardSchema } },
+   items: { cards: { path: 'mytCards', label: 'title', name: 'myt_card' } }
+   ```
+
+2. The form, in `client.js`: which fields, and their names (i18n keys).
+
+   ```js
+   projectPage: {
+       itemForms: { cards: { fields: [{ name: 'title', label: 'myt_card_title' }, { name: 'text', label: 'myt_card_text', long: true }] } }
+   }
+   ```
+
+3. The buttons, in your view: `data-edit-item` selects a card, `data-add-item` starts a new one.
+
+   ```html
+   <button type="button" data-add-item="cards">{{_ "myt_cards_add"}}</button>
+   {{#each card in cards}}
+   <button type="button" data-edit-item="cards" data-item-id="{{card.id}}">{{card.title}}</button>
+   {{/each}}
+   ```
+
+You write no method, no modal and no save. The platform does the rest: the others' changes show at once, a conflict gives a choice, "X is editing this now", unsaved text is kept between the tabs, Save, Discard or Stay when something else is selected, Delete with a confirmation, the item's own chat, and "Save as new" when someone else deleted what you were writing ([contract, section 4](../platform/PRODUCT-CONTRACT.md#the-shell-layout-shell)).
 
 ## Reusing pure logic
 
@@ -117,7 +147,7 @@ Template.MytView.onRendered(function() {
 - Make `draw` idempotent: D3's `join()` instead of `append()` on every call, or clear the SVG first.
 - Select inside the template (`this.find`, `this.$`), never `d3.select('body')` or a global id: the page has other things on it.
 - Clicks on the drawing call methods (`Meteor.call`), they never change the data in place. The change comes back through `currentProject()` and the autorun redraws.
-- Others edit the same project at the same time: a form takes a copy when it opens and never binds `value=` to reactive data; it sends `{ from, to }` and shows a conflict. A redraw keeps the user's zoom and pan.
+- Others edit the same project at the same time: the declared forms take care of it. A form of your own takes a copy when it opens and never binds `value=` to reactive data; it sends `{ from, to }` and shows a conflict. A redraw keeps the user's zoom and pan.
 - `autorun`s stop by themselves with the template; stop your own timers and window listeners in `onDestroyed`.
 - Prefix the CSS classes (`myt-`), and give your container a height in your CSS: the platform fixes none, so a drawing sized from `clientHeight` gets 0 ([contract, section 4](../platform/PRODUCT-CONTRACT.md#4-client-clientjs)).
 - Saving what is not content (node positions after a drag, a zoom) with `editProject` makes a version per drag. Use `requireProjectEditor` and then `updateProjectAsync`: no version ([contract, section 8](../platform/PRODUCT-CONTRACT.md#8-platform-api-importsplatformapijs)).
@@ -145,7 +175,7 @@ The platform builds Tailwind and daisyUI for your product: you install nothing. 
 - **Storage.** No `localStorage`, no files, no fetch to your own backend: the data is the project document and your collections, changed only by methods.
 - **Users and rights.** No user list of your own, no "admin mode". Use the platform's roles; check them on the server (`editProject` does).
 - **The UI framework.** React, Vue, Svelte components are rewritten as Blaze templates. Keep their logic (pure functions), not their components.
-- **Routing.** The platform owns the pages: your views live on the project page (main view, tabs) and in modals.
+- **Routing.** The platform owns the pages: your views live on the project page (main view, tabs), your forms in its Details tab or in modals.
 - **Secrets.** An API key in the prototype becomes a secret setting (`settingsFields` with `secret: true`), set by the admin on the Admin page, read on the server only ([contract, section 7](../platform/PRODUCT-CONTRACT.md#7-settings)).
 
 ## Common mistakes

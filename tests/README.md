@@ -106,4 +106,4 @@ const { MongoClient } = mongodb();
 
 `omp/helpers.js`: `register(browser, name)` signs a user up through the form and returns its page, `login(browser, user)` logs one in, `anonymous(browser)` a logged-out page, `loginWithPassword(page)` the admin without the form, `mongodb()` Meteor's MongoDB driver, `screenshotsDir`. Meteor ignores `tests/` folders, so the scripts are not app code; `bin/check-product` neither runs them nor checks their imports.
 
-Examples: OpenMetaTemplate's `tests/app/notes.js` (one method as every actor, its tab, its setting) and OpenMetaDesign's `tests/app/` (method traces, data invariants, the UI checklist).
+Examples: OpenMetaTemplate's `tests/app/notes.js` (its items as every actor, two users editing them, its setting) and OpenMetaDesign's `tests/app/` (method traces, data invariants, the UI checklist).

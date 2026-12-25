@@ -33,7 +33,8 @@ Click through with four users: the project's owner, a user invited to it, a user
 
 - Your arrays that people edit are declared as `items` (`bin/check-product` lists them), and written with the item operations, not with a `$set` of a whole array built from a copy.
 - Your forms take a copy when they open, send `{ from, to }` for the fields the user changed, and show a `conflict` with both values and a choice. Open the same form in two browsers, save in one, then in the other: nothing is lost without a message.
-- How: the template's notes editor and its `tests/app/notes.js` ("two editors"), the platform's `tests/realtime-items.js` ([REALTIME.md](../platform/REALTIME.md)).
+- A form declared in `projectPage.itemForms`, or one that uses `formSession`, does this by itself.
+- How: the template's notes and its `tests/app/notes.js` (its part `conflict`), the platform's `tests/realtime-items.js` ([REALTIME.md](../platform/REALTIME.md)).
 
 ## 4. Brand mark and tokens
 

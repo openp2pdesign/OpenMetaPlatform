@@ -86,7 +86,7 @@ if (!T.usesShell) { console.log('This product does not use the shell: run presen
     // Two fields of one form: each on its own
     await A.click('.omp-shell-cancel'); await openForm(A, 'heading'); await A.fill(field('title'), 'Our garden'); await call(B, 'updateProjectFields', pid, { release: { from: '0.1', to: '0.2' } });
     check('B changes the version while A types the title: the version follows, the title stays', !!(await until(async () => await A.inputValue(field('release')) === '0.2')).after && await A.inputValue(field('title')) === 'Our garden');
-    const before = await db.collection('projectVersions').countDocuments({ projectId: pid }); await A.fill(field('release'), '0.3'); await A.click('.omp-shell-form [data-form-save]'); await until(async () => await stored(pid, 'title') === 'Our garden');
+    const before = await db.collection('projectVersions').countDocuments({ projectId: pid }); await A.fill(field('release'), '0.3'); await A.click('.omp-shell-form [data-form-save]'); await until(async () => await stored(pid, 'title') === 'Our garden' && await db.collection('projectVersions').countDocuments({ projectId: pid }) > before);
     check('title and version are saved together, as one version of the project', await stored(pid, 'release') === '0.3' && await db.collection('projectVersions').countDocuments({ projectId: pid }) === before + 1);
     await A.context().close(); await B.context().close();
   };

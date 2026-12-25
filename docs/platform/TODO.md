@@ -30,6 +30,7 @@ Not OMD's, although a grep finds them: `ProjectActivityViz` (the platform's char
 ## The shell, still to do
 
 - `realtime-audit.js` looks for the classic page's buttons (`#html-edit-button-title`): with a product that uses the shell, it needs the shell's.
+- `projectPage.itemForms` has text fields only. OpenMetaDesign's editors (selects, dates, a map) need more: a template of the product's own in the Details tab.
 - Leaving the page (another project, a link, a reload) with unsaved changes in the Details tab does not ask; the modals don't either.
 - simple-chat's `messageViewed` fails when it reaches the server before the room exists (the first `join` makes it). The shell's panel tries again; the classic dock does not, so there the message may stay unread until the page is opened again (read in the code, not tested).
 - simple-chat (0.6.3), to fix in its own repo: its window leaves its listeners on `window` when it is removed (after a modal closes too); it stops following new messages when it is more than 350px high; its "is the page visible" flag reads the wrong name after a `visibilitychange`, so it can mark messages as read in a hidden tab of the browser. The shell works around the three (`imports/platform/shell/chat.js`, `showViewed` in the panel's dock); the classic page has them.

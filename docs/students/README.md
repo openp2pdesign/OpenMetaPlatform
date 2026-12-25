@@ -65,7 +65,7 @@ perl -pi -e 's/\bTpl/Myt/g; s/\btpl/myt/g' $(git ls-files)
 grep -rn 'Tpl\|tpl' --exclude-dir=.git .    # should find nothing
 ```
 
-This renames the templates (`TplNotesTab` → `MytNotesTab`), your own CSS classes (`tpl-notes` → `myt-notes`; Tailwind's and daisyUI's stay `omp:...`), the i18n keys, the method and the setting, and sets `"prefix": "Myt"` in `product.json`. Commit:
+This renames the templates (`TplNotesTab` → `MytNotesTab`), your own CSS classes (`tpl-notes` → `myt-notes`; Tailwind's and daisyUI's stay `omp:...`), the i18n keys, the project's field and the setting, and sets `"prefix": "Myt"` in `product.json`. Commit:
 
 ```
 git add -A
@@ -85,7 +85,7 @@ meteor run
 
 `bin/use-product` checks your product and clones it into the platform's product slot, `app/imports/product/`. The first `meteor npm install` and `meteor run` take several minutes.
 
-Open <http://localhost:3000/>, sign up (the first account becomes admin). Create a project: **My projects** in the navbar, then the **+** button. On the project page, open the Notes tab (the first icon under "Data Views") and edit the notes. The browser tab's title is your mark and title (e.g. `✦✦✦My Tool`). Stop the app with Ctrl-C.
+Open <http://localhost:3000/>, sign up (the first account becomes admin). Create a project: **My projects** in the navbar, then the **+** button. On the project page, it opens on the Notes: add one with **New note**, and select it to edit it in the panel on the right (on a small screen, the panel opens over the page). The browser tab's title is your mark and title (e.g. `✦✦✦My Tool`). Stop the app with Ctrl-C.
 
 ### 6. Check it
 

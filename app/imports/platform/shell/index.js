@@ -3,12 +3,14 @@
 // Views on the left, the product's view in the middle, a panel (Details,
 // Chat, Pins) on the right; a rail and a drawer on a tablet, a bottom bar and
 // a bottom sheet on a phone. shell.css is in the UI CSS (scripts/build-ui-css.js).
+// The templates first: the scripts import each other.
 import './layout.html';
+import './details.html';
+import './project.html';
+import './overview.html';
 import './layout.js';
 import './chat.js';
-import './details.html';
 import './details.js';
-import './project.html';
 import './project.js';
-import './overview.html';
+import './leave.js';
 import './overview.js';

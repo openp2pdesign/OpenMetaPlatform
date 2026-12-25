@@ -220,6 +220,26 @@
   color: #fff;
   font-size: 0.75rem;
 }
+/* What is typed and not saved: "Unsaved", next to the item and on the button that opens the panel; a dot on the Details
+   tab while another is open */
+.omp-shell-unsaved {
+  flex: none;
+  padding: 0 0.375rem;
+  border: 1px solid var(--omp-color-edit);
+  border-radius: 0.25rem;
+  background: var(--color-base-100);
+  color: var(--color-base-content);
+  font-size: 0.75rem;
+  font-weight: 400;
+  line-height: 1.25rem;
+}
+.omp-shell-unsaved-dot {
+  flex: none;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--omp-color-edit);
+}
 /* daisyUI's tabs that are not open are at 50%: too pale to read */
 .omp-shell-tabs .omp\:tab:not(.omp\:tab-active) {
   color: color-mix(in oklab, var(--color-base-content) 75%, transparent);
@@ -347,12 +367,12 @@ button.omp-discuss-button:hover {
   border-radius: 50%;
   background: var(--omp-color-discuss);
 }
-.omp-shell-panel-toggle {
+.omp-shell-panel-icon {
   position: relative;
 }
-.omp-shell-panel-toggle .omp-shell-dot {
+.omp-shell-panel-icon .omp-shell-dot {
   position: absolute;
-  top: calc(50% - 0.75rem);
+  top: -0.25rem;
   left: calc(50% + 0.375rem);
 }
 
@@ -481,6 +501,10 @@ button.omp-discuss-button:hover {
   .omp-shell-bar > .omp-shell-active {
     font-weight: 600;
     box-shadow: inset 0 2px 0 var(--color-base-content);
+  }
+  .omp-shell-bar > .omp-shell-panel-unsaved {
+    font-weight: 600;
+    box-shadow: inset 0 2px 0 var(--omp-color-edit);
   }
   .omp-shell-bar .omp-shell-dot {
     position: absolute;

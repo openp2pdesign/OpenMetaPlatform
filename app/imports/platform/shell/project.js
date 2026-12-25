@@ -7,7 +7,8 @@ import { projectPage } from '/client/product.js';
 import { openProjectPage } from '/client/templates/projects/viz/project_page.js';
 import { currentProject, currentProjectId, setCurrentProject } from '/client/lib/current_project.js';
 import { dockState } from '/client/lib/chat_dock.js';
-import { itemOfField, productItem, newItem, select, clearSelection } from './details.js';
+import { itemOfField, productItem, newItem, select, clearSelection, unsavedChanges } from './details.js';
+import { panelLabel } from './layout.js';
 import { views, activeView, showView, openFirstView, TABS, panelTab, panelOpen, openPanel, closePanel, chatShown, isWide } from './state.js';
 
 // The bottom bar has five places: the first views, "More" for the others (if
@@ -44,7 +45,11 @@ Template.ShellProject.helpers({
     panelOpen: () => panelOpen(),
     chatShown: () => chatShown(),
     isTab: id => panelTab() === id,
-    isChat: id => id === 'chat'
+    isChat: id => id === 'chat',
+    unsaved: () => unsavedChanges(),
+    // On the Details tab, while another one is open
+    hiddenUnsaved: id => id === 'details' && panelTab() !== id && unsavedChanges(),
+    panelLabel: () => panelLabel()
 });
 
 Template.ShellViewLink.helpers({

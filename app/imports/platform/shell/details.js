@@ -64,8 +64,12 @@ const titleOf = function(item) {
 };
 
 const selected = new ReactiveVar(null);
-// What the user asked for while there were unsaved changes (the prompt)
+// The question about the unsaved changes: { text(), go() }, go: what the user
+// asked for, done after Save or Discard
 const next = new ReactiveVar(null);
+// Whether the open form has unsaved changes (reactive; isDirty: right now)
+const unsaved = new ReactiveVar(false);
+export const unsavedChanges = () => unsaved.get();
 // The open form (its template instance)
 let open = null;
 
@@ -81,7 +85,7 @@ setPageItems({
     }
 });
 
-const isDirty = () => !!open && Object.keys(open.form.changes()).length > 0;
+export const isDirty = () => !!open && Object.keys(open.form.changes()).length > 0;
 // The first of these selectors that is in the page
 const focus = (...selectors) => Tracker.afterFlush(function() {
     const element = selectors.map(selector => document.querySelector(selector)).find(Boolean);
@@ -103,15 +107,33 @@ const show = function(item) {
     focus('#omp-shell-form-title');
 };
 
+const ask = function(text, go) {
+    next.set({ text: text, go: go });
+    focus('.omp-shell-ask-save');
+};
 export const select = function(item) {
     openPanel('details');
     const current = selected.get();
     if (current && current._id !== item._id && isDirty()) {
-        next.set(item);
-        focus('.omp-shell-ask-save');
+        ask(() => i18n.__('shell_unsaved_next', { name: titleOf(item) }), () => show(item));
     } else {
         show(item);
     }
+};
+// Something that closes the form for good (leave.js): go() now, or after the
+// question (key: its text). The form is gone before go(): nothing is unsaved
+export const whenSaved = function(key, go) {
+    if (!isDirty()) {
+        go();
+        return;
+    }
+    openPanel('details');
+    ask(() => i18n.__(key), function() {
+        clearSelection();
+        closePanel();
+        Tracker.flush();
+        go();
+    });
 };
 // Another project: nothing selected
 export const clearSelection = () => setSelected(null);
@@ -178,10 +200,10 @@ Template.ShellDetails.helpers({
 
 Template.ShellForm.helpers({
     asking: () => !!next.get(),
+    askText: () => next.get() ? next.get().text() : '',
     title: function() {
         return titleOf(this.item);
     },
-    nextName: () => next.get() ? titleOf(next.get()) : '',
     discussLabel: function() {
         return i18n.__('shell_discuss', { name: titleOf(this.item) });
     },
@@ -201,10 +223,13 @@ Template.ShellForm.events({
         event.preventDefault();
         if (!next.get()) save(instance, done);
     },
-    'click .omp-shell-cancel': () => done(),
+    'click .omp-shell-cancel': function() {
+        if (isDirty()) ask(() => i18n.__('shell_unsaved_cancel'), done);
+        else done();
+    },
     // (Stay may have been pressed while it was saving)
-    'click .omp-shell-ask-save': (event, instance) => save(instance, () => next.get() && show(next.get())),
-    'click .omp-shell-ask-discard': () => show(next.get()),
+    'click .omp-shell-ask-save': (event, instance) => save(instance, () => next.get() && next.get().go()),
+    'click .omp-shell-ask-discard': () => next.get().go(),
     'click .omp-shell-ask-stay': function(event, instance) {
         next.set(null);
         focus('.omp-shell-form [data-field="' + Object.keys(instance.form.changes())[0] + '"]');
@@ -231,6 +256,7 @@ Template.ShellForm.onRendered(function() {
         save: item.isNew && (() => add(this)),
         deletedText: item.kind && i18n.__('shell_gone'),
         root: () => this.find('form'),
+        changed: () => this.form && unsaved.set(Object.keys(this.form.changes()).length > 0),
         changedBy: function() {
             const project = Projects.findOne({ '_id': projectId }, { fields: { lastUpdatedBy: 1 } });
             return project && project.lastUpdatedBy;
@@ -238,9 +264,23 @@ Template.ShellForm.onRendered(function() {
     });
     this.autorun(() => this.gone.set(!!item.kind && this.form.deleted()));
     open = this;
+    unsaved.set(false);
 });
 Template.ShellForm.onDestroyed(function() {
-    if (open === this) open = null;
+    if (open !== this) return;
+    open = null;
+    unsaved.set(false);
+});
+
+// {{> UnsavedMark field="title"}}, {{> UnsavedMark kind="notes" id=note.id}},
+// and without an id for a new item: "Unsaved", next to what the open form edits
+Template.UnsavedMark.helpers({
+    on: function() {
+        const item = selected.get();
+        if (!item || !unsaved.get()) return false;
+        if (this.field) return !item.kind && item.fields.some(field => field.name === this.field);
+        return item.kind === this.kind && (this.id ? !item.isNew && item._id === this.id : !!item.isNew);
+    }
 });
 
 Template.ShellConfirmDelete.helpers({

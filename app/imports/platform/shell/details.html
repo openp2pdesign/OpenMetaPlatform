@@ -26,7 +26,7 @@
         {{#if asking}}
         <div class="omp-shell-ask" role="alertdialog" aria-labelledby="omp-shell-ask-title" aria-describedby="omp-shell-ask-text">
             <p class="omp:font-semibold" id="omp-shell-ask-title">{{_ "shell_unsaved"}}</p>
-            <p id="omp-shell-ask-text">{{_ "shell_unsaved_next" name=nextName}}</p>
+            <p id="omp-shell-ask-text">{{askText}}</p>
             <div class="omp-shell-actions">
                 <button type="button" class="omp:btn omp-shell-save omp-shell-ask-save">{{_ "shell_save"}}</button>
                 <button type="button" class="omp:btn omp-shell-ask-discard">{{_ "shell_discard"}}</button>
@@ -58,6 +58,11 @@
             </div>
         </form>
     </section>
+</template>
+
+<!-- "Unsaved", next to what the open form edits, while something typed is not saved (details.js); for the products too -->
+<template name="UnsavedMark">
+    {{#if on}}<span class="omp-shell-unsaved">{{_ "shell_unsaved_mark"}}</span>{{/if}}
 </template>
 
 <!-- Before an item is deleted: a modal (client/lib/modal.js), outside the shell's area, so with Bootstrap's classes -->

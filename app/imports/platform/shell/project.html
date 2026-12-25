@@ -25,6 +25,7 @@
                     <button type="button" role="tab" class="omp:tab omp:gap-1.5 omp:flex-1 omp:px-2 {{#if isTab tab.id}}omp:tab-active{{/if}}" data-panel-tab="{{tab.id}}" aria-selected="{{#if isTab tab.id}}true{{else}}false{{/if}}">
                         <i class="{{tab.icon}}" aria-hidden="true"></i> {{_ tab.label}}
                         {{#if isChat tab.id}}{{> ShellDot}}{{/if}}
+                        {{#if hiddenUnsaved tab.id}}<span class="omp-shell-unsaved-dot" title="{{_ 'shell_unsaved_mark'}}"><span class="omp:sr-only">{{_ "shell_unsaved_mark"}}</span></span>{{/if}}
                     </button>
                     {{/each}}
                 </div>
@@ -45,8 +46,8 @@
                 <i class="fa fa-ellipsis-h" aria-hidden="true"></i><span>{{_ "shell_more"}}</span>
             </button>
             {{/if}}
-            <button type="button" class="omp-shell-panel-button" aria-controls="omp-shell-panel" aria-expanded="{{#if panelOpen}}true{{else}}false{{/if}}">
-                <i class="fa fa-columns" aria-hidden="true"></i><span>{{_ "shell_panel"}}</span>
+            <button type="button" class="omp-shell-panel-button {{#if unsaved}}omp-shell-panel-unsaved{{/if}}" aria-label="{{panelLabel}}" aria-controls="omp-shell-panel" aria-expanded="{{#if panelOpen}}true{{else}}false{{/if}}">
+                <i class="fa fa-columns" aria-hidden="true"></i><span>{{#if unsaved}}{{_ "shell_unsaved_mark"}}{{else}}{{_ "shell_panel"}}{{/if}}</span>
                 {{> ShellDot}}
             </button>
             {{#if moreOpen}}

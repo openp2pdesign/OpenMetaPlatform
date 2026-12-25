@@ -20,9 +20,9 @@
                 <li class="omp-presence-user omp-shell-user" style="background-color: {{user.color}}" title="@{{user.username}}{{#if user.me}} ({{_ 'presence_you'}}){{/if}}" data-user-id="{{user.userId}}"><span aria-hidden="true">{{user.initial}}</span><span class="omp:sr-only">@{{user.username}}{{#if user.me}} ({{_ "presence_you"}}){{/if}}</span></li>
                 {{/each}}
             </ul>
-            <button type="button" class="omp:btn omp:btn-ghost omp:btn-square omp-shell-panel-toggle" aria-label="{{panelLabel}}" title="{{panelLabel}}" aria-expanded="{{panelExpanded}}" aria-controls="omp-shell-panel">
-                <i class="fa fa-columns" aria-hidden="true"></i>
-                {{> ShellDot}}
+            <button type="button" class="omp:btn omp:btn-ghost {{#unless unsaved}}omp:btn-square{{/unless}} omp-shell-panel-toggle" aria-label="{{panelLabel}}" title="{{panelLabel}}" aria-expanded="{{panelExpanded}}" aria-controls="omp-shell-panel">
+                <span class="omp-shell-panel-icon"><i class="fa fa-columns" aria-hidden="true"></i>{{> ShellDot}}</span>
+                {{#if unsaved}}<span class="omp-shell-unsaved">{{_ "shell_unsaved_mark"}}</span>{{/if}}
             </button>
             {{/if}}
             <details class="omp:dropdown omp:dropdown-end omp-shell-account">

@@ -49,11 +49,8 @@ const chartTheme = function(element) {
     };
 };
 
-// The ECharts series of a ProjectStats document (none without one). points:
-// show them as well as the line, unless they are many. (Without them a topic
-// with a single sample, all its events within 10 minutes, shows nothing.)
-const MANY_POINTS = 40;
-const statsSeries = function(stats, points) {
+// The ECharts series of a ProjectStats document (none without one)
+const statsSeries = function(stats) {
     if (!stats || !stats.dataByTopic) {
         return [];
     }
@@ -62,8 +59,7 @@ const statsSeries = function(stats, points) {
             type: 'line',
             name: topic.topicName,
             smooth: true,
-            showSymbol: !!points && (topic.dates || []).length <= MANY_POINTS,
-            symbolSize: points ? 7 : 4,
+            showSymbol: false,
             data: (topic.dates || []).map(function(point) {
                 return [new Date(point.date).getTime(), point.value];
             })
@@ -173,10 +169,7 @@ Template.ProjectActivityViz.onRendered(function() {
     const instance = this;
     const container = instance.find('#js-chart-container');
 
-    // The chart's height is half its width, or --omp-chart-ratio times it (the
-    // shell's: lower, so with smaller margins, and never too low to read; it
-    // also shows the points)
-    const ratio = parseFloat(cssVar('--omp-chart-ratio', '')) || null;
+    // The chart's height is half its width
     let width = 0;
     const fitChart = function() {
         const newWidth = container.clientWidth;
@@ -184,7 +177,7 @@ Template.ProjectActivityViz.onRendered(function() {
             return;
         }
         width = newWidth;
-        container.style.height = (ratio ? Math.max(150, Math.round(width * ratio)) : Math.round(width / 2)) + 'px';
+        container.style.height = Math.round(width / 2) + 'px';
         if (instance.chart) {
             instance.chart.resize();
         }
@@ -193,7 +186,6 @@ Template.ProjectActivityViz.onRendered(function() {
 
     instance.chart = echarts.init(container);
     instance.chart.setOption(baseOptions(chartTheme(container)));
-    if (ratio) instance.chart.setOption({ grid: { left: 5, right: 20, top: 30, bottom: 5 } });
 
     // Follow the width of the column (window resize, sidebar...)
     instance.resizeObserver = new ResizeObserver(fitChart);
@@ -206,7 +198,7 @@ Template.ProjectActivityViz.onRendered(function() {
             'projectId': projectId
         });
         instance.chart.setOption({
-            series: statsSeries(stats, !!ratio)
+            series: statsSeries(stats)
         }, {
             replaceMerge: ['series']
         });

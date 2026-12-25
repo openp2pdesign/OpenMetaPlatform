@@ -6,9 +6,13 @@
         {{> ShellForm item=item}}
         {{else}}
         <div class="omp-shell-help">
+            {{#if help}}
+            <p>{{_ help}}</p>
+            {{else}}
             <p class="omp:font-semibold">{{_ "shell_details_help"}}</p>
             <p><span class="omp-edit-button" aria-hidden="true"><i class="fa fa-pencil"></i></span> <span>{{_ "edit"}}: {{_ "shell_details_help_edit"}}</span></p>
             <p><span class="omp-discuss-button" aria-hidden="true"><i class="fa fa-comments"></i></span> <span>{{_ "discuss"}}: {{_ "shell_details_help_discuss"}}</span></p>
+            {{/if}}
         </div>
         {{/each}}
     </div>

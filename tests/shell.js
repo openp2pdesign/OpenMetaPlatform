@@ -66,22 +66,21 @@ const open = async (p, url) => { await p.goto(H.base + url); await p.waitForSele
       }
     }
     await p.click(nav + ' [data-view=view-overview]'); await p.waitForTimeout(800);
-    is('Overview: address, chart', new URL(p.url()).searchParams.get('view') === 'overview' && !!(await p.$('#js-chart-container canvas, #js-chart-container svg'))); await shot('overview');
+    is('Overview: address, chart', new URL(p.url()).searchParams.get('view') === 'overview' && !!(await p.$('.omp-shell-activity canvas'))); await shot('overview');
     const drawn = await p.evaluate(() => {
       // A colour as drawn (computed styles may be written oklch(...))
       const x2d = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
       const n = c => { x2d.fillStyle = c; x2d.fillRect(0, 0, 1, 1); return [...x2d.getImageData(0, 0, 1, 1).data].slice(0, 3); }, css = (s, k) => getComputedStyle(document.querySelector(s))[k];
       const lum = c => n(c).map(x => x / 255).map(x => x <= .03928 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4).reduce((t, x, i) => t + x * [.2126, .7152, .0722][i], 0);
       const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + .05) / (y + .05); };
-      const box = document.querySelector('#js-chart-container').getBoundingClientRect();
+      const box = document.querySelector('.omp-shell-activity').getBoundingClientRect();
       const on = e => ({ white: [e, e + ' .fa'].every(s => ratio(css(s, 'color'), 'rgb(255, 255, 255)') < 1.01), ratio: ratio(css(e, 'backgroundColor'), css(e, 'color')) });
       return { edit: on('.omp-shell-main .omp-edit-button'), discuss: on('.omp-shell-main .omp-discuss-button'), chart: [box.width, box.height].map(Math.round) };
     });
     // White text on the edit colour is below 4.5:1 by the author's decision (contract, section 4)
     is('edit and discuss buttons: white on them, at least 3:1 and 4.5:1', drawn.edit.white && drawn.discuss.white && drawn.edit.ratio >= 3 && drawn.discuss.ratio >= 4.5, drawn.edit.ratio.toFixed(2) + ' / ' + drawn.discuss.ratio.toFixed(2));
-    await p.waitForFunction(() => { const c = require('echarts/core').getInstanceByDom(document.querySelector('#js-chart-container')); return c && (c.getOption().series || []).some(s => s.data.length); }, null, { timeout: 8000 }).catch(() => {});
-    const marks = await p.evaluate(() => { const c = require('echarts/core').getInstanceByDom(document.querySelector('#js-chart-container')); return c.getOption().series.map(s => [s.data.length, s.showSymbol]); }).catch(() => null);
-    if (marks) is('chart: a point is shown for each sample', marks.length > 0 && marks.every(m => m[1]), JSON.stringify(marks));
+    await p.waitForFunction(() => { const c = require('echarts/core').getInstanceByDom(document.querySelector('.omp-shell-activity')); return c && (c.getOption().series || []).some(s => s.data.length); }, null, { timeout: 8000 }).catch(() => {});
+    is('chart: bars (more in shell-pages.js)', await p.evaluate(() => require('echarts/core').getInstanceByDom(document.querySelector('.omp-shell-activity')).getOption().series.every(s => s.type === 'bar')));
     is('chart: about a quarter of its width high', drawn.chart[1] <= Math.max(150, drawn.chart[0] / 4 + 1), drawn.chart.join('x'));
     await p.reload(); await p.waitForSelector('#view-overview', { timeout: 15000 }).catch(() => {}); is('a reload keeps the view', !!(await p.$('#view-overview'))); await p.waitForTimeout(800);
     if (phone) {

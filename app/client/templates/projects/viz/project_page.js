@@ -9,25 +9,29 @@ import { trackPresence } from '../../../lib/presence.js';
 
 // The platform's own tabs; the product's come from projectPage.tabs. All of
 // them are shown in the order of their `order`. title: an i18n key (the
-// tab's tooltip); label: another, short (the shell's sidebar).
+// tab's tooltip); label: another, short, and help: another (the shell's
+// sidebar and Details tab).
 const platformTabs = [{
     id: 'view-discussions',
     title: 'tab_discussions',
-    label: 'discussions',
+    label: 'shell_view_discussions',
+    help: 'shell_help_discussions',
     icon: 'fa fa-comments',
     template: 'Discussions',
     order: 30
 }, {
     id: 'view-jsoncode',
     title: 'tab_json',
-    label: 'jsoncode',
+    label: 'shell_view_json',
+    help: 'shell_help_json',
     icon: 'fa fa-database',
     template: 'VizJson',
     order: 60
 }, {
     id: 'view-versions',
     title: 'tab_versions',
-    label: 'versions',
+    label: 'shell_view_versions',
+    help: 'shell_help_versions',
     icon: 'fa fa-history',
     template: 'VizVersions',
     order: 70

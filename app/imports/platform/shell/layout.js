@@ -8,7 +8,9 @@ import { i18n } from 'meteor/universe:i18n';
 import { newMessages } from './chat.js';
 import { unsavedChanges } from './details.js';
 import { leave } from './leave.js';
-import { panelOpen, sheetOpen, openPanel, closePanel } from './state.js';
+import { panelOpen, sheetOpen, openPanel, closePanel, activeView } from './state.js';
+import { brandDisplay } from '/lib/product.js';
+import { getLanguage } from '/client/lib/i18n.js';
 
 // The name of the button that opens the panel, with what its marks say
 export const panelLabel = () => [i18n.__('shell_panel')].concat(unsavedChanges() ? i18n.__('shell_unsaved_mark') : [],
@@ -32,6 +34,17 @@ Template.Shell.events({
         if (panelOpen()) closePanel(); else openPanel();
     },
     'click .omp-shell-signout': () => leave(() => Meteor.logout(() => Router.go('/')))
+});
+
+// The browser's title: "Notes · Community garden · OpenMetaTemplate"; the other
+// pages have the brand's only, which comes back with them
+Template.Shell.onCreated(function() {
+    this.autorun(function() {
+        getLanguage();
+        const project = currentProject();
+        document.title = (project ? [i18n.__(activeView().label), project.title] : []).concat(brandDisplay.pageTitle).filter(Boolean).join(' · ');
+    });
+    this.view.onViewDestroyed(() => { document.title = brandDisplay.pageTitle; });
 });
 
 // The account menu (a <details>) closes with a click elsewhere, or Escape

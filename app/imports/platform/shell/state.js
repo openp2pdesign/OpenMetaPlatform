@@ -18,6 +18,8 @@ export const isWide = () => wide.get();
 const phone = media('(max-width: 767.98px)');
 
 // ---------------- the views
+// help: an i18n key, what the Details tab says in that view while nothing is
+// selected (without it: what the edit and discuss buttons do)
 export const views = [{
     id: 'view-overview',
     title: 'shell_overview',

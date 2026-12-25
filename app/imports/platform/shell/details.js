@@ -19,7 +19,7 @@ import { projectPage } from '/client/product.js';
 import { currentProjectId, setSelectedItemId } from '/client/lib/current_project.js';
 import { formSession } from '/client/lib/form_session.js';
 import { setPageItems, findItem, roomTitle } from '/client/lib/chat_dock.js';
-import { openPanel, closePanel, isWide } from './state.js';
+import { openPanel, closePanel, isWide, activeView } from './state.js';
 
 // The parts of the project that are edited here, each with one edit button.
 // room: the element of its chat room (<projectId>-<room>), the same as the
@@ -153,12 +153,16 @@ const done = function() {
     }
 };
 
+// One notice at a time, where shell.css puts it: not over the panel
+let notice = null;
 const notify = function(type, text) {
-    const notice = new PNotify({
+    if (notice) notice.remove();
+    notice = new PNotify({
         type: type,
         text: text,
         icon: 'fa fa-cubes',
-        addclass: 'pnotify stack-topright',
+        addclass: 'pnotify omp-shell-notice',
+        stack: false,
         buttons: { closer: true, sticker: false }
     });
     notice.get().click(() => notice.remove());
@@ -198,7 +202,8 @@ const save = function(instance, then) {
 
 Template.ShellDetails.helpers({
     // As a list: another item is another form
-    selection: () => selected.get() ? [selected.get()] : []
+    selection: () => selected.get() ? [selected.get()] : [],
+    help: () => activeView().help
 });
 
 Template.ShellForm.helpers({

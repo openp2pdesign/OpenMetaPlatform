@@ -8,7 +8,7 @@ import { i18n } from 'meteor/universe:i18n';
 import { newMessages } from './chat.js';
 import { unsavedChanges } from './details.js';
 import { leave } from './leave.js';
-import { panelOpen, openPanel, closePanel } from './state.js';
+import { panelOpen, sheetOpen, openPanel, closePanel } from './state.js';
 
 // The name of the button that opens the panel, with what its marks say
 export const panelLabel = () => [i18n.__('shell_panel')].concat(unsavedChanges() ? i18n.__('shell_unsaved_mark') : [],
@@ -22,6 +22,7 @@ Template.Shell.helpers({
         return user && user.profile && user.profile.avatar;
     },
     panelExpanded: () => String(panelOpen()),
+    behind: () => sheetOpen() ? 'true' : null,
     unsaved: () => unsavedChanges(),
     panelLabel: () => panelLabel()
 });

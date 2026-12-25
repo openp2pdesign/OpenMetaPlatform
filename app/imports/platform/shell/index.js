@@ -13,4 +13,5 @@ import './chat.js';
 import './details.js';
 import './project.js';
 import './leave.js';
+import './keyboard.js';
 import './overview.js';

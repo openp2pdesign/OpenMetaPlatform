@@ -4,12 +4,18 @@ import { ReactiveVar } from 'meteor/reactive-var';
 import { projectPage } from '/client/product.js';
 import { projectTabs } from '/client/templates/projects/viz/project_page.js';
 
-// The same width as in shell.css: from here up the panel is a column, always
-// open
-const WIDE = window.matchMedia('(min-width: 1280px)');
-const wide = new ReactiveVar(WIDE.matches);
-WIDE.addEventListener('change', event => wide.set(event.matches));
+// The same widths as in shell.css
+const media = function(query) {
+    const list = window.matchMedia(query);
+    const matches = new ReactiveVar(list.matches);
+    list.addEventListener('change', event => matches.set(event.matches));
+    return matches;
+};
+// From here up the panel is a column, always open
+const wide = media('(min-width: 1280px)');
 export const isWide = () => wide.get();
+// Below, a sheet: a dialog over the page
+const phone = media('(max-width: 767.98px)');
 
 // ---------------- the views
 export const views = [{
@@ -53,8 +59,22 @@ const open = new ReactiveVar(false);
 export const panelTab = () => tab.get();
 // Open as a drawer or a sheet
 export const panelOpen = () => !wide.get() && open.get();
+// The sheet covers the page: nothing behind it can be used
+export const sheetOpen = () => phone.get() && panelOpen();
+
+// What opened the panel, to give the focus back to it: what is being clicked
+// (with the keyboard too), since Safari doesn't focus a button one clicks; or
+// else what has the focus
+let opener = null;
+let clicked = null;
+document.addEventListener('click', function(event) {
+    clicked = event.target.closest && event.target.closest('button, a, summary');
+    setTimeout(() => { clicked = null; });
+}, true);
+export const panelOpener = () => opener;
 export const openPanel = function(id) {
     if (id) tab.set(id);
+    if (!open.get()) opener = clicked || document.activeElement;
     open.set(true);
 };
 export const closePanel = () => open.set(false);

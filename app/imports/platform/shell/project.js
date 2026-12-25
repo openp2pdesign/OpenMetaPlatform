@@ -7,15 +7,21 @@ import { projectPage } from '/client/product.js';
 import { openProjectPage } from '/client/templates/projects/viz/project_page.js';
 import { currentProject, currentProjectId, setCurrentProject } from '/client/lib/current_project.js';
 import { dockState } from '/client/lib/chat_dock.js';
-import { itemOfField, productItem, newItem, select, clearSelection, unsavedChanges } from './details.js';
+import { itemOfField, productItem, newItem, select, clearSelection, unsavedChanges, asking, stay } from './details.js';
 import { panelLabel } from './layout.js';
-import { views, activeView, showView, openFirstView, TABS, panelTab, panelOpen, openPanel, closePanel, chatShown, isWide } from './state.js';
+import { views, activeView, showView, openFirstView, TABS, panelTab, panelOpen, sheetOpen, panelOpener, openPanel, closePanel, chatShown, isWide } from './state.js';
 
 // The bottom bar has five places: the first views, "More" for the others (if
 // they don't all fit), and the panel
 const BAR = 4;
 const barViews = views.length <= BAR ? views : views.slice(0, BAR - 1);
 const moreViews = views.slice(barViews.length);
+
+// The panel closed by hand (what is typed stays; a question about it doesn't)
+const dismiss = function() {
+    stay();
+    closePanel();
+};
 
 Template.ShellProject.onCreated(function() {
     this.moreOpen = new ReactiveVar(false);
@@ -43,6 +49,10 @@ Template.ShellProject.helpers({
     moreExpanded: () => String(Template.instance().moreOpen.get()),
     panelTabs: () => TABS,
     panelOpen: () => panelOpen(),
+    // On a phone the panel is a dialog, and what is behind it inert (null: no
+    // attribute)
+    dialog: () => sheetOpen() ? 'dialog' : null,
+    behind: () => sheetOpen() ? 'true' : null,
     chatShown: () => chatShown(),
     isTab: id => panelTab() === id,
     isChat: id => id === 'chat',
@@ -77,7 +87,7 @@ Template.ShellProject.events({
         openPanel(event.currentTarget.getAttribute('data-panel-tab'));
     },
     'click .omp-shell-panel-button': () => openPanel(),
-    'click .omp-shell-close, click .omp-shell-backdrop': () => closePanel(),
+    'click .omp-shell-close, click .omp-shell-backdrop': () => dismiss(),
     'click button.omp-discuss-button': function(event, instance) {
         // The form's button: what is selected; the others: the whole project
         dockState.showTab(event.currentTarget.getAttribute('data-discuss') === 'item' ? 'item' : 'project');
@@ -106,23 +116,39 @@ Template.ShellProject.events(projectPage.events);
 Template.ShellProject.onRendered(function() {
     const instance = this;
     // The drawer or sheet takes the focus when it opens, and gives it back
-    let opener = null;
     instance.autorun(function(computation) {
         const isOpen = panelOpen();
         if (computation.firstRun) return;
-        if (isOpen) opener = document.activeElement;
         Tracker.afterFlush(function() {
             // (unless something in it has it already: the form just opened)
             if (isOpen && instance.find('#omp-shell-panel').contains(document.activeElement)) return;
-            const target = isOpen ? instance.find('#omp-shell-panel [aria-selected="true"]') : opener;
+            const target = isOpen ? instance.find('#omp-shell-panel [aria-selected="true"]') : panelOpener();
             if (target && target.isConnected) target.focus({ preventScroll: true });
+            else if (!isOpen) instance.find('.omp-shell-main').focus({ preventScroll: true });
         });
     });
-    // Escape closes it, unless a modal is open; the "More" menu closes with
-    // Escape or a click elsewhere
+    // Escape closes it, unless a modal is open; first a question in it, as
+    // Stay. The "More" menu closes with Escape or a click elsewhere. In the
+    // sheet, Tab goes round: it doesn't leave the dialog
     const onKey = function(event) {
-        if (event.key !== 'Escape' || document.querySelector('.modal.show')) return;
-        if (instance.moreOpen.get()) instance.moreOpen.set(false); else closePanel();
+        if (event.isComposing || document.querySelector('.modal.show')) return;
+        if (event.key === 'Tab' && sheetOpen()) keepFocus(event);
+        if (event.key !== 'Escape') return;
+        if (instance.moreOpen.get()) instance.moreOpen.set(false);
+        else if (asking()) {
+            const button = instance.find('.omp-shell-ask-stay');
+            if (button) button.click(); else stay();
+        } else closePanel();
+    };
+    const keepFocus = function(event) {
+        const panel = instance.find('#omp-shell-panel');
+        const stops = [...panel.querySelectorAll('a[href], button, input, textarea, select, [tabindex="0"]')]
+            .filter(element => !element.disabled && element.getClientRects().length);
+        const at = document.activeElement;
+        const edge = event.shiftKey ? stops[0] : stops[stops.length - 1];
+        if (panel.contains(at) && at !== panel && at !== edge) return;
+        event.preventDefault();
+        (event.shiftKey ? stops[stops.length - 1] : stops[0]).focus();
     };
     const onClick = function(event) {
         if (!event.target.closest('.omp-shell-more')) instance.moreOpen.set(false);

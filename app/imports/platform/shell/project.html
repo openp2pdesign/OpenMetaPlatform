@@ -3,14 +3,14 @@
 <template name="ShellProject">
     {{#if project}}
     <div class="omp-shell-page">
-        <nav class="omp-shell-views omp-ui" aria-label="{{_ 'shell_views'}}">
+        <nav class="omp-shell-views omp-ui" inert={{behind}} aria-label="{{_ 'shell_views'}}">
             <ul class="omp:menu omp:w-full omp:gap-0.5">
                 {{#each view in views}}
                 <li>{{> ShellViewLink view=view}}</li>
                 {{/each}}
             </ul>
         </nav>
-        <main class="omp-shell-main" tabindex="-1">
+        <main class="omp-shell-main" tabindex="-1" inert={{behind}}>
             {{#with project}}
             <section class="viz" id="{{viewId}}">
                 {{> Template.dynamic template=viewTemplate}}
@@ -18,7 +18,7 @@
             {{/with}}
         </main>
         <div class="omp-shell-backdrop {{#if panelOpen}}omp-shell-open{{/if}}"></div>
-        <aside class="omp-shell-panel {{#if panelOpen}}omp-shell-open{{/if}}" id="omp-shell-panel" tabindex="-1" aria-label="{{_ 'shell_panel'}}">
+        <aside class="omp-shell-panel {{#if panelOpen}}omp-shell-open{{/if}}" id="omp-shell-panel" tabindex="-1" role={{dialog}} aria-modal={{behind}} aria-label="{{_ 'shell_panel'}}">
             <div class="omp-shell-tabs omp-ui">
                 <div class="omp:tabs omp:tabs-border omp:flex-1 omp:flex-nowrap" role="tablist">
                     {{#each tab in panelTabs}}
@@ -37,7 +37,7 @@
                 {{#if isTab 'pins'}}{{> ShellPins}}{{/if}}
             </div>
         </aside>
-        <nav class="omp-shell-bar omp-ui" aria-label="{{_ 'shell_views'}}">
+        <nav class="omp-shell-bar omp-ui" inert={{behind}} aria-label="{{_ 'shell_views'}}">
             {{#each view in barViews}}
             {{> ShellViewLink view=view}}
             {{/each}}

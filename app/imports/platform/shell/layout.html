@@ -3,7 +3,7 @@
      written with Bootstrap. -->
 <template name="Shell">
     <div class="omp-shell">
-        <header class="omp-shell-header omp-ui">
+        <header class="omp-shell-header omp-ui" inert={{behind}}>
             <nav class="omp:flex omp:flex-1 omp:min-w-0 omp:items-center omp:gap-3" aria-label="{{_ 'home'}}">
                 {{#linkTo route="home" class="omp-shell-brand"}}
                     {{#if brand.logo}}

@@ -135,6 +135,9 @@ export const whenSaved = function(key, go) {
         go();
     });
 };
+export const asking = () => !!next.get();
+// The question is taken back, as with Stay
+export const stay = () => next.set(null);
 // Another project: nothing selected
 export const clearSelection = () => setSelected(null);
 
@@ -231,7 +234,7 @@ Template.ShellForm.events({
     'click .omp-shell-ask-save': (event, instance) => save(instance, () => next.get() && next.get().go()),
     'click .omp-shell-ask-discard': () => next.get().go(),
     'click .omp-shell-ask-stay': function(event, instance) {
-        next.set(null);
+        stay();
         focus('.omp-shell-form [data-field="' + Object.keys(instance.form.changes())[0] + '"]');
     },
     'click .omp-shell-delete': function() {

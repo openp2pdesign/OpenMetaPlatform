@@ -2,7 +2,8 @@
 // A (tester1) fills the room with 55 messages (one with HTML characters), B opens the chat (50 shown + Load More),
 // both send through the input, B leaves; then the chat documents (simpleChats / simpleRooms / discussions) are
 // dumped with ids and dates normalised. The project and its chat documents are deleted at the end.
-// Three older messages are inserted directly, to check the date formats.
+// Three older messages are inserted directly, to check the date formats: the dates shown are in the trace as they are,
+// and checkpoint.sh compares them with omp/chat-dates.js, which knows what they should be on the day of the run.
 // Usage: node chat-trace.js <userB> <out.json> [userC]   (passwords Passw0rd!x)
 // userC (optional, fix/permissions-2): a user NOT invited to the project; C opens the chat and sends through the
 // input: the message must not appear in the room (A's and C's windows) nor in simpleChats. Recorded in log.C_*.
@@ -89,6 +90,7 @@ const send = async (p, text) => { await p.click(W + ' #simple-chat-message'); aw
   log.B_loadMore_after = !!(await B.$(W + ' #simple-chat-load-more'));
   log.B_first_text = (await texts(B))[0];
   log.B_dates = await B.$$eval(M + ' .direct-chat-timestamp', e => e.slice(0, 5).map(x => x.innerText.trim()));
+  const ranAt = new Date(); // what the dates above depend on (checkpoint.sh: omp/chat-dates.js)
   // Both send through the input
   await send(A, 'from A <i>hi</i>');
   await send(B, 'from B & more');
@@ -131,7 +133,9 @@ const send = async (p, text) => { await p.click(W + ' #simple-chat-message'); aw
   log.B_left_after_s = Math.round((Date.now() - tLeft) / 5000) * 5; await A.waitForTimeout(1000);
   const room2 = await db.collection('simpleRooms').findOne({ _id: roomId });
   const chats = await dumpChats();
+  const two = n => String(n).padStart(2, '0');
   const dump = {
+    ranAt: [ranAt.getFullYear(), two(ranAt.getMonth() + 1), two(ranAt.getDate())].join('-') + 'T' + two(ranAt.getHours()) + ':' + two(ranAt.getMinutes()),
     log, roomBefore: room1, roomAfterBLeft: room2,
     chats: chats.slice(0, 3).concat(chats.slice(-3)), chatsCount: chats.length,
     chatsFlags: chats.reduce((a, m) => { const k = [m.sent, m.receivedAll, m.viewedAll, (m.receivedBy || []).join('+'), (m.viewedBy || []).join('+'), m.userId ? 'uid' : 'nouid', m.username].join('|'); a[k] = (a[k] || 0) + 1; return a; }, {}),

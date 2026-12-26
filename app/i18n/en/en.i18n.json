@@ -88,6 +88,7 @@
   "chat_in_modal": "The chat is in the open window.",
   "shell_overview": "Overview",
   "shell_view_discussions": "Discussions",
+  "shell_view_discussions_short": "Discussions",
   "shell_view_json": "JSON Data",
   "shell_view_versions": "Versions",
   "shell_help_discussions": "These are the project's discussions. To write a message, open the Chat tab.",

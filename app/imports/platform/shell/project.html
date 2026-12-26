@@ -66,7 +66,7 @@
 
 <template name="ShellViewLink">
     <a href="?view={{view.slug}}" class="omp-shell-view {{#if active}}omp-shell-active{{/if}}" data-view="{{view.id}}" title="{{_ view.title}}" aria-current={{current}}>
-        <i class="{{view.icon}}" aria-hidden="true"></i><span>{{_ view.label}}</span>
+        <i class="{{view.icon}}" aria-hidden="true"></i>{{#if view.short}}<span class="omp-shell-label-long">{{_ view.label}}</span><span class="omp-shell-label-short">{{_ view.short}}</span>{{else}}<span>{{_ view.label}}</span>{{/if}}
     </a>
 </template>
 

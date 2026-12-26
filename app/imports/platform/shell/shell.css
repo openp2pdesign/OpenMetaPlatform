@@ -168,7 +168,8 @@
   background: var(--omp-shell-surface-2);
   font-weight: var(--omp-shell-weight);
 }
-.omp-shell-bar {
+.omp-shell-bar,
+.omp-shell-label-short {
   display: none;
 }
 
@@ -506,6 +507,12 @@ button.omp-discuss-button:hover {
   .omp-shell-views .omp-shell-view .fa {
     font-size: 1rem;
   }
+  .omp-shell-views .omp-shell-label-long {
+    display: none;
+  }
+  .omp-shell-views .omp-shell-label-short {
+    display: inline;
+  }
   .omp-shell-views .omp-shell-view span {
     max-width: 100%;
     overflow: hidden;
@@ -603,7 +610,8 @@ button.omp-discuss-button:hover {
   .omp-shell-bar > button {
     position: relative;
     display: flex;
-    flex: 1 1 0;
+    /* A longer name takes room from the shorter ones (Conversaciones, at 320px) */
+    flex: 1 1 auto;
     min-width: 2.75rem;
     height: var(--omp-shell-bar);
     flex-direction: column;

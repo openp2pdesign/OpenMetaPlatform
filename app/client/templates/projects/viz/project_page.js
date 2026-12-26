@@ -15,6 +15,8 @@ const platformTabs = [{
     id: 'view-discussions',
     title: 'tab_discussions',
     label: 'shell_view_discussions',
+    // In the shell's tablet rail only, 72px wide (Spanish needs a shorter word)
+    short: 'shell_view_discussions_short',
     help: 'shell_help_discussions',
     icon: 'fa fa-comments',
     template: 'Discussions',

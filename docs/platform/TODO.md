@@ -27,6 +27,15 @@ Not OMD's, although a grep finds them: `ProjectActivityViz` (the platform's char
 - The CSS class prefix (`omd-`, `tpl-`) is a convention, not checked. OMD's CSS classes are not prefixed.
 - A product's public file changed while `meteor run` is running is not copied again by itself: run `meteor npm run copy-product-public` (a watcher, or a Meteor build plugin, would do it).
 
+## To decide: the contract's version for the shell
+
+Proposed: **0.5** (not changed: the author decides). For OpenMetaDesign nothing breaks, so by the changelog's rule it could stay 0.4. But a product with `"layout": "shell"` or `projectPage.itemForms` doesn't work on the platform 0.4.0 already released: `defineProduct` stops there with an unknown key, or without `itemForms` the product gets the classic page. With 0.5 that platform says "written for platform 0.5, this is platform 0.4". The version is compared for equality, so every product then has to say 0.5.
+
+- The platform: `platformVersion` in `app/imports/platform/api.js`; the contract's title, sections 8 and 11 (its last paragraph becomes "What changed from platform 0.4"); the README (twice), `docs/students/CHECKLIST.md`, `docs/products.json` (`contract`, at the products' release), the changelog.
+- OpenMetaDesign: `"platform": "0.5"` in `product.json`, and nothing else in it: **no `"layout"`**, so its pages stay as they are (its editors need more than text fields: below). The number is also in words in its `package.json`, `tokens.json`, README and CLAUDE.md. Its own `version` and `CITATION.cff` change at its next release.
+- OpenMetaTemplate: `"platform": "0.5"` in `product.json`; its next `version`.
+- The platform and the products must change together: a product that says 0.5 is refused by a platform that says 0.4, and the other way round.
+
 ## The shell, still to do
 
 - `realtime-audit.js` looks for the classic page's buttons (`#html-edit-button-title`): with a product that uses the shell, it needs the shell's.

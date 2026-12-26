@@ -16,6 +16,9 @@ How to move a product from one version to the next: the [product contract](docs/
 - Every product: `<html>` has `lang`, the user's language (`en` from the server, then `client/lib/i18n.js`).
 - The shell: the browser's title is view, project, product; the Overview's chart is bars per day, with a summary in words (the pages without the shell keep the line chart, as it was); the Details tab's help is the view's (`help`, an optional i18n key of a tab of `projectPage.tabs`); the tablet's rail has names under the icons; "Saved." and "Deleted." no longer cover the panel. `tests/shell-pages.js`.
 - The shell has a thinner style, in variables that daisyUI and Bootstrap follow (contract, section 4): weight 500, text 13px and controls 30px high with a mouse, slate greys, white buttons with a thin border, a thinner focus outline. Sizes on a phone and with touch stay.
+- The shell's chart has the edits in the edit colour and the comments in the discuss colour. Its pages have all their texts in Spanish (some were empty, as the chat's Send button).
+- The contract lists the shell's style variables and what a product must not change (section 4); `docs/platform/PRODUCT-STYLE.md`, section 6, has the reasons.
+- `tests/checkpoint.sh` runs the shell's scripts for a product that uses it. The tests wait for Meteor, not a fixed time, nor the icon font's CDN; `chat-trace.js`'s dates are checked against the day of the run.
 - A tab of `projectPage.tabs` may have a `label`, an i18n key: its short name in the shell's sidebar.
 - `tests/shell.js` checks the shell, `tests/shell-chat-dock.js` its chat (`chat-dock.js` runs it by itself for a product with the shell), `tests/shell-presence.js` presence and the form rules (`presence.js` runs it in the same way), `tests/shell-edit.js` the rest of the editing; `chat-trace.js` works with both layouts.
 - A product can't have the prefix `Omp` in `product.json`: it is the platform's.

@@ -43,6 +43,8 @@ Click through with four users: the project's owner, a user invited to it, a user
 - `tokens.json`, if any, gives the same name and mark as `brand.js` (checked by `bin/check-product`).
 - Your logos and favicon are in `public/` and load (`/product/...`).
 
+- With `"layout": "shell"`: no CSS rule of yours has `.omp-shell`, `.omp-ui`, `.omp-edit-button` or `.omp-discuss-button` in it, or sets a `--omp-` variable (`grep -rnE "\.omp-|--omp-[a-z-]+:" --include='*.css' .` in the product finds nothing). Your view looks right at 1440, 1024 and 390 pixels, and its `label` fits in the tablet's rail.
+
 ## 5. Fonts and licences
 
 - Fonts are self-hosted in `public/` (no Google Fonts or other CDN), each with its licence file next to it.

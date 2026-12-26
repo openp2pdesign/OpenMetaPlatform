@@ -81,6 +81,8 @@ With `"layout": "shell"` in `product.json`, the platform edits your items in the
 
 You write no method, no modal and no save. The platform does the rest: the others' changes show at once, a conflict gives a choice, "X is editing this now", unsaved text is kept between the tabs, Save, Discard or Stay when something else is selected, Delete with a confirmation, the item's own chat, and "Save as new" when someone else deleted what you were writing ([contract, section 4](../platform/PRODUCT-CONTRACT.md#the-shell-layout-shell)).
 
+Your view is a tab in `client.js` (`projectPage.tabs`): `label` is its short name in the sidebar (about ten letters), `help` what the Details tab says while nothing is selected. The shell gives your view its text, greys, borders and button sizes: write it with `omp:` classes on a root with `omp-ui`, or with Bootstrap's, and add no colours of your own for text, lines or buttons. Don't restyle the shell, and don't use the edit and discuss colours for anything else ([contract, section 4](../platform/PRODUCT-CONTRACT.md#the-shell-layout-shell), "What a product must not change").
+
 ## Reusing pure logic
 
 Put it in `lib/` as plain ES modules that import nothing from Meteor (`meteor/...`) and nothing from the platform (`/imports/platform/api.js`). Then the same file runs in the browser, on the server and in tests.

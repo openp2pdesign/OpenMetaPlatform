@@ -201,6 +201,31 @@ A product with `"layout": "shell"` in `product.json` gets another project page (
   In the product's templates, `<button data-edit-item="notes" data-item-id="{{note.id}}">` selects a note, and `<button data-add-item="notes">` opens the form of a new one, which is in the project only once it is saved (`addItem`; an empty one is not saved). `selectedItemId()` (reactive) is the id of the item selected, or null, to mark it. `{{> UnsavedMark kind="notes" id=note.id}}` shows "Unsaved" while that item's form has unsaved changes; without `id`, while a new item's form has (next to the button that adds one). The form has a Delete button, which asks for confirmation in a modal, and a button for the item's own chat. When someone else deletes the item, the form says so, keeps what the user typed, and its Save becomes "Save as new". The fields are text only; an editor that needs more is still a modal. A form for a kind or a field that doesn't exist, or without `"layout": "shell"`, stops the app at startup.
 - **The chat** is in the panel's Chat tab, not in the dock's column. It is in the page only while the tab can be seen (the tab open, and the drawer or the sheet too), so a message is marked as read only once the user has it in front of them, and not in a hidden tab of the browser. A dot in the discuss colour, with the text "New messages" for screen readers, is on the Chat tab and on the button that opens the panel, until the messages of the whole project's room and of the selected item's are read; it says nothing about the other rooms (they are in the Discussions view). The tab follows what is selected, with "Whole project" and "This item" (title and version share the title's room, `<projectId>-title`). What the user was typing stays when the tab or the panel closes. While a modal is open the chat is a column of the modal, as described below, and the presence markers follow the same rules.
 
+**The shared style variables** are in `:root`, at the top of `shell.css`. A product's CSS may read them (`color: var(--omp-shell-ink-2)`), where a class doesn't do; it never sets them.
+
+| Variable | What it is | Value |
+|---|---|---|
+| `--omp-color-edit`, `--omp-color-on-edit` | editing: the fill of edit buttons and Save, what is written on it; the edits in the chart | `#ec7014`, `#fff` |
+| `--omp-color-discuss`, `--omp-color-on-discuss` | discussing: the same, for discuss buttons, Send, the dot of new messages; the comments in the chart | `#d03a50`, dark or white by itself |
+| `--omp-shell-ink`, `--omp-shell-ink-2` | text, secondary text | `#0f172a`, `#475569` |
+| `--omp-shell-field` | the borders of fields and buttons | `#cbd5e1` |
+| `--omp-shell-lines`, `--omp-shell-line` | the colour of lines; a whole border (`1px solid`) | `#e2e8f0` |
+| `--omp-shell-surface`, `--omp-shell-surface-2` | the two grey surfaces | `#f8fafc`, `#f1f5f9` |
+| `--omp-shell-weight` | titles, names, labels, buttons | `500` |
+| `--omp-shell-text`, `--omp-shell-text-2` | the size of text and of secondary text (larger on a phone and with touch) | 13px, 12px |
+| `--omp-shell-size`, `--omp-shell-button` | a tenth of a control's height (larger on a phone and with touch); the side of the small edit and discuss buttons (with touch it stays, and what takes the touch around it is 44px) | 3px, 24px |
+| `--omp-shell-header`, `-tabs`, `-panel`, `-views`, `-bar`, `-sheet` | the layout: heights of the header, the panel's tabs, the bottom bar and the sheet, widths of the panel and the sidebar | the platform's only: don't read them either |
+
+**What a product must not change.** The shell is the same in every product, so that who knows one knows the others. A product writes its views, its forms' declaration, its texts and its theme (`tokens.json`); the rest is the platform's:
+
+- the variables above, and the colours of editing and discussing: `tokens.json` refuses them (an unknown token stops the app), a product's CSS must not set them, nor use the two colours for anything else;
+- the shell's templates (`Shell...`), elements and classes (`.omp-shell...`, `.omp-ui`, `.omp-edit-button`, `.omp-discuss-button`): a product may put the last three on its own elements, and has no CSS rule for any of them;
+- the header, the sidebar, rail and bottom bar, the panel and its three tabs, the widths at which they change, and the platform's own views (Overview, Discussions, JSON, Versions), whose ids (`view-overview`, `view-discussions`, `view-jsoncode`, `view-versions`) no tab of a product may have;
+- the forms of the Details tab: their buttons, the questions about unsaved text, conflicts, presence, Delete's confirmation. A product declares the fields; it adds nothing to the form and doesn't save it by itself;
+- the address (`?view=`) and the browser's title.
+
+A product uses only what is described here: the attributes `data-edit-item`, `data-add-item`, `data-item-id` and `data-edit-field`, the templates `UnsavedMark`, `selectedItemId()` and the variables. The other `data-` attributes and ids in the shell's templates may change without notice. Only the tokens, the template prefix and the declared forms are checked at startup; the rest is a rule, not a check. If a product needs something else from the shell, it is a change to the platform: ask for it there.
+
 ### Real-time helpers (0.4)
 
 Several people may have the same project, the same item, the same form open (REALTIME.md, sections 10 and 13). The platform gives the client side of it:

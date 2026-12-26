@@ -1,7 +1,7 @@
 // The shell (app/imports/platform/shell/), with a product that has "layout": "shell"; with another it only checks
 // that the project page has nothing of it. At 1440, 1024 and 390px: the views, ?view=, the panel (column, drawer,
 // bottom sheet), the chat in the Chat tab (the dot, what is read, the draft: two users), the edit buttons, touch targets.
-// Screenshots: shell-<width>-<what>.png in SCREENSHOTS.
+// Ends with ALL PASS. Screenshots: shell-<width>-<what>.png in SCREENSHOTS.
 const path = require('path');
 const { chromium } = require('playwright-core');
 const H = require('omp/helpers.js');
@@ -9,6 +9,7 @@ const H = require('omp/helpers.js');
 const isShell = H.usesShell;
 let failures = 0;
 const check = (what, ok, more = '') => { if (!ok) failures++; console.log((ok ? 'ok    ' : 'FAIL  ') + what + (more ? ': ' + more : '')); };
+const end = () => { console.log(failures ? failures + ' FAILED' : 'ALL PASS'); process.exit(failures ? 1 : 0); };
 const method = (p, ...args) => p.evaluate(a => Meteor.callAsync(...a), args);
 const visible = (p, selector) => p.evaluate(s => {
   const e = document.querySelector(s); if (!e) return false;
@@ -33,7 +34,7 @@ const open = async (p, url) => { await p.goto(H.base + url); await p.waitForSele
     await A.goto(H.base + page); await A.waitForTimeout(3000);
     check('no shell on the project page', !(await A.$('[class*="omp-shell"]')) && !!(await A.$('.navbar')));
     check('no shell in the CSS', await A.evaluate(() => ![...document.styleSheets].some(s => { try { return [...s.cssRules].some(r => r.cssText.includes('omp-shell')); } catch (e) { return false; } })));
-    await b.close(); await M.close(); process.exit(failures ? 1 : 0);
+    await b.close(); await M.close(); end();
   }
   await Promise.all([['1440', 900], ['1024', 768], ['390', 844]].map(async ([name, height]) => {
     const phone = name === '390', desktop = name === '1440';
@@ -41,8 +42,7 @@ const open = async (p, url) => { await p.goto(H.base + url); await p.waitForSele
     const p = await c.newPage(); const errors = []; p.on('pageerror', e => errors.push(e.message));
     const shot = what => p.screenshot({ path: path.join(H.screenshotsDir, `shell-${name}-${what}.png`) });
     const is = (what, ok, more) => check(name + ' ' + what, ok, more);
-    await p.goto(H.base + '/'); await p.waitForTimeout(1000);
-    await p.evaluate(t => new Promise((r, j) => Meteor.loginWithToken(t, e => e ? j(e) : r())), token);
+    await p.goto(H.base + '/'); await H.loginWithToken(p, token);
     await open(p, page);
     const opener = phone ? '.omp-shell-panel-button' : '.omp-shell-panel-toggle', nav = phone ? '.omp-shell-bar' : '.omp-shell-views';
     is('opens on the product\'s first view', !(await p.$('#view-overview')) && !!(await p.$('.omp-shell-main > section')));
@@ -117,5 +117,5 @@ const open = async (p, url) => { await p.goto(H.base + url); await p.waitForSele
   check('the draft is kept when the tab changes', await A.$eval('.omp-chat-panel #simple-chat-message', e => e.value).catch(() => null) === 'Sunday is fi');
   await A.fill('.omp-chat-panel #simple-chat-message', ''); await A.waitForTimeout(200);
   await b.close(); await M.close();
-  console.log(failures ? failures + ' check(s) failed' : 'All checks passed'); process.exit(failures ? 1 : 0);
+  end();
 })().catch(e => { console.error(e); process.exit(1); });

@@ -2,11 +2,13 @@
 
 The platform's changes that matter to products, newest first. The **contract version** is `platformVersion` in `app/imports/platform/api.js`; a product names the one it is written for in `product.json` (`"platform"`), and the platform refuses any other. A new minor version (0.2 → 0.3) breaks existing products; changes within a version add things and break nothing.
 
-How to move a product from one version to the next: the [product contract](docs/platform/PRODUCT-CONTRACT.md), sections 11 to 13.
+How to move a product from one version to the next: the [product contract](docs/platform/PRODUCT-CONTRACT.md), sections 11 to 14.
 
 0.4.0 is the platform's first release. The tags `v1.0` to `v1.6.1` in this repo's history are OpenMetaDesign's, from before the split.
 
-## Unreleased (contract 0.4)
+## Unreleased (contract 0.5)
+
+The contract is **0.5**: every product must say `"platform": "0.5"` in `product.json`, and nothing else changes for a product without the shell. A product that uses the shell doesn't work on 0.4, so the number tells the two apart (contract, section 11).
 
 - Tailwind and daisyUI classes have one prefix, `omp:`, in the platform and in every product, with the reset area `.omp-ui` (`docs/platform/UI-THEMES.md`). They are built into every product's CSS.
 - The **shell**, a new layout of the project page, for a product with `"layout": "shell"` in `product.json` (contract, section 4): the views in a sidebar, the product's view in the middle, a panel with Details, Chat and Pins; a rail and a drawer on a tablet, a bottom bar and a bottom sheet on a phone. A product without it changes in nothing, its CSS included. The chat is in the panel's Chat tab instead of the dock; with a modal open it is a column of the modal, as without the shell. The project's title and version, and its description, are edited in the Details tab, with the modals' rules (live updates, conflicts, "X is editing this now"); unsaved text stays while another tab is open, and selecting something else asks: Save, Discard or Stay. The Chat tab follows what is selected. A product's items can be edited there too (below). Deleting asks in a modal; inviting is still a modal; Pins is empty.

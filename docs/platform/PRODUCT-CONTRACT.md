@@ -1,6 +1,6 @@
-# The product contract (platform 0.4)
+# The product contract (platform 0.5)
 
-What a product must give the platform, and what it gets from it. Written from what the minimal second product, the template product (`../OpenMetaTemplate`: projects with notes), needed on branch `platform-contract` (platform 0.1), changed on branch `platform-api` (platform 0.2, December 2026): one declaration per entry file (`defineProduct`), `editProject`, settings fields, a `public/` folder, translatable tabs, a template prefix and a licence in `product.json`; and on branches `project-visibility` and `product-style` (platform 0.3, December 2026): who reads a project, design tokens, and the product's own npm dependencies (section 12); and on branch `realtime-core` (platform 0.4, December 2026): the version history in its own collection, and item operations with a per-field check for editing by several people at once (sections 3 and 11). Checked against OpenMetaDesign's product (`app/imports/product/`).
+What a product must give the platform, and what it gets from it. Written from what the minimal second product, the template product (`../OpenMetaTemplate`: projects with notes), needed on branch `platform-contract` (platform 0.1), changed on branch `platform-api` (platform 0.2, December 2026): one declaration per entry file (`defineProduct`), `editProject`, settings fields, a `public/` folder, translatable tabs, a template prefix and a licence in `product.json`; and on branches `project-visibility` and `product-style` (platform 0.3, December 2026): who reads a project, design tokens, and the product's own npm dependencies (section 13); and on branch `realtime-core` (platform 0.4, December 2026): the version history in its own collection, and item operations with a per-field check for editing by several people at once (sections 3 and 12); and on branch `ui-shell` (platform 0.5, December 2026): the shell, another project page a product may ask for (sections 4 and 11). Checked against OpenMetaDesign's product (`app/imports/product/`).
 
 A product is a folder, not a Meteor package: the platform's slot `app/imports/product/`. Put one there with `bin/use-product <git URL or folder>` (see the script's header). Meteor loads nothing in `imports/` by itself: the platform imports the product's entry files.
 
@@ -327,7 +327,7 @@ The product imports platform code only from here. The **bold** names are the one
 
 | Side | Export | What |
 |---|---|---|
-| both | `platformVersion` | `'0.4'` |
+| both | `platformVersion` | `'0.5'` |
 | both | **`defineProduct`** | the declaration (section 2) |
 | both | **`Projects`**, `ProjectSchema`, **`Settings`**, `Discussions` | collections and the project schema |
 | both | `i18n` | universe:i18n: `i18n.__('key')`; in templates `{{_ "key"}}` |
@@ -408,7 +408,15 @@ A product that uses npm packages of its own has its own `package.json` and `pack
 - After changing the product's `package.json`: `meteor npm install --package-lock-only` in the product, commit both files, then `meteor npm run install-product-deps` in `app/`.
 - A product without npm packages (OpenMetaTemplate) has no `package.json`. `npm audit` runs in each repo: the platform's no longer sees the products' packages.
 
-## 11. What changed from platform 0.3
+## 11. What changed from platform 0.4
+
+A product written for 0.4 needs one change: `"platform": "0.5"` in `product.json`. Without the shell, nothing else is different for it.
+
+New in 0.5, for a product that wants it: the shell (`"layout": "shell"`), and in it `projectPage.itemForms`, the `label` and `help` of a tab, `{{> UnsavedMark}}` and `selectedItemId()` (section 4); Tailwind and daisyUI classes with the prefix `omp:` ([UI-THEMES.md](UI-THEMES.md)). `Omp` is now reserved: no product may have it as its `prefix`.
+
+Nothing that worked in 0.4 stops working; the number changes because the other way round it does: 0.4 refuses `itemForms` as an unknown key, and ignores `layout`. The platform and its products move together: each accepts only the same number.
+
+## 12. What changed from platform 0.3
 
 A product written for 0.3 needs these changes (OpenMetaDesign's and OpenMetaTemplate's commits on their `realtime-core` branches show them):
 
@@ -419,9 +427,7 @@ A product written for 0.3 needs these changes (OpenMetaDesign's and OpenMetaTemp
 
 Added later within 0.4, without a version change because nothing existing breaks (branch `font-plex`, 2026-12-12): the `font.mono`, `font.h1-weight` and `font.heading-weight` tokens; the `BrandName` and `BrandTitle` templates (section 5); the default fonts (IBM Plex Sans, IBM Plex Mono, Dosis for the brand only, instead of Bootstrap's system fonts); `font.display` now applies to the brand only, and the generic home page's tagline is in `font.body`. A product without font tokens changes look (its text is in IBM Plex Sans); one with its own `font.body` keeps it. A product that gives `font.mono` needs a platform with this change.
 
-Added later within 0.4 (branch `ui-shell`, December 2026): the shell (`"layout": "shell"`), and in it `projectPage.itemForms` and `selectedItemId()` (section 4). Nothing changes for a product that doesn't use them; one that does needs a platform with this change.
-
-## 12. What changed from platform 0.2
+## 13. What changed from platform 0.2
 
 A product written for 0.2 needs these changes (OpenMetaDesign's and OpenMetaTemplate's commits "platform 0.3" show them):
 
@@ -432,7 +438,7 @@ A product written for 0.2 needs these changes (OpenMetaDesign's and OpenMetaTemp
 
 Added later within 0.3, without a version change because nothing existing changes (branch `brand-mark`): the brand's optional `mark` and its copy in `tokens.json` (section 5). A 0.3 product without a mark works and looks as before, including one that wrote its mark into `title` (as OpenMetaDesign did before it moved it to `mark`).
 
-## 13. What changed from platform 0.1
+## 14. What changed from platform 0.1
 
 A product written for 0.1 needs these changes (OpenMetaTemplate's commit "Product Template 0.2.0" shows all of them):
 
@@ -447,7 +453,7 @@ A product written for 0.1 needs these changes (OpenMetaTemplate's commit "Produc
 9. Static files: in `public/`, with `/product/` URLs.
 10. `updateSettings` takes an object (`{ TOS, privacy, ... }`), not three strings.
 
-## 14. What the second product taught us (platform 0.1)
+## 15. What the second product taught us (platform 0.1)
 
 Found by running the platform with the template product (the test scripts, then outside the repos, now in `tests/` and the template's `tests/app/`: `notes.js`, and `routes.js`, `security.js`, `permissions.js`, `chat-trace.js` with `BASE=http://localhost:3100`), and fixed on `platform-contract` or `platform-api`:
 

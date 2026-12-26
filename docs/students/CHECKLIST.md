@@ -6,7 +6,7 @@ The same list, as tick boxes, is `CHECKLIST.md` in your product's repo (from Ope
 
 ## 1. Contract version
 
-- `product.json`'s `platform` is the version of the platform you run on (`platformVersion` in `app/imports/platform/api.js`; today `0.4`).
+- `product.json`'s `platform` is the version of the platform you run on (`platformVersion` in `app/imports/platform/api.js`; today `0.5`).
 - You read the platform's [CHANGELOG](../../CHANGELOG.md) since the version you started from.
 - How: `bin/check-product` (the line `platform: ...`).
 

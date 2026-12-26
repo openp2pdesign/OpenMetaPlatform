@@ -1,6 +1,6 @@
 # Product style and dependencies (since platform 0.3)
 
-Status: **implemented** on branch `product-style` (platform, OpenMetaDesign and OpenMetaTemplate), December 2026. Goal: no product look and no product npm dependency in the platform. The rules are in `PRODUCT-CONTRACT.md` (sections 5, 10 and 11); this file keeps the reasons.
+Status: **implemented** on branch `product-style` (platform, OpenMetaDesign and OpenMetaTemplate), December 2026. Goal: no product look and no product npm dependency in the platform. The rules are in `PRODUCT-CONTRACT.md` (sections 5, 10 and 13); this file keeps the reasons.
 
 ## What was the product's, in the platform
 

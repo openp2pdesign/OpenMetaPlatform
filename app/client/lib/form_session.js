@@ -9,7 +9,9 @@
 //       root: () => element,           // where the [data-field] inputs are (default: the template's first element)
 //       changedBy: () => username,     // optional: who to name when a field changes under the user
 //       widgets: { field: { element, get, set, subscribe } },  // optional: fields that are not inputs (see below)
-//       save: changes => Promise       // optional: saves instead of updateItem / updateProjectFields
+//       save: changes => Promise,      // optional: saves instead of updateItem / updateProjectFields
+//       deletedText: text,             // optional: what the form says once the item is gone
+//       changed: () => {}              // optional: called whenever changes() may be different
 //   });
 //   form.save()  -> Promise of the operation's result ({ status: 'ok' | 'conflict' | 'not-found' | 'unchanged' })
 //   form.changes()   { field: { from, to } } for the fields the user changed
@@ -214,6 +216,7 @@ export const formSession = function(instance, options) {
         const active = focused || lingering;
         const entries = active && fields.has(active) ? [{ itemId: itemIdOf(), field: active }] : [];
         setEditing(key, deleted.get() ? [] : entries);
+        if (options.changed) options.changed();
     };
 
     // Compares the stored values with the form (doc: the item as it is now)
@@ -329,12 +332,13 @@ export const formSession = function(instance, options) {
         // A field left unchanged follows the others again
         if (changed) Meteor.defer(() => refresh(lastDoc));
     };
-    // Where an element outside the form is: the chat dock, a field of
+    // Where an element outside the form is: the chat dock (or the tab that
+    // opens it in the shell's panel), a field of
     // another form (a [data-field], or the box of a select2 that replaces
     // one), or elsewhere
     const whereIs = function(element) {
         if (!element || element.nodeType !== 1) return 'away';
-        if (element.closest('.omp-chat-dock')) return 'chat';
+        if (element.closest('.omp-chat-dock, [data-panel-tab="chat"]')) return 'chat';
         const box = element.closest('.select2-container');
         const owner = box ? box.previousElementSibling : element.closest('[data-field]');
         return owner && owner.hasAttribute && owner.hasAttribute('data-field') ? 'field' : 'away';
@@ -394,7 +398,7 @@ export const formSession = function(instance, options) {
             banner = document.createElement('div');
             banner.className = 'alert alert-danger py-1 px-2 small omp-form-deleted';
             banner.setAttribute('role', 'alert');
-            banner.textContent = i18n.__('form_deleted');
+            banner.textContent = options.deletedText || i18n.__('form_deleted');
             root.insertAdjacentElement('afterbegin', banner);
         }
         Tracker.nonreactive(report);

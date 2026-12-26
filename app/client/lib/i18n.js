@@ -28,7 +28,12 @@ i18n.setOptions({
 });
 
 const currentLocale = new ReactiveVar(i18n.getLocale());
-i18n.onChangeLocale(locale => currentLocale.set(locale));
+i18n.onChangeLocale(function(locale) {
+    currentLocale.set(locale);
+    // For screen readers, spelling, translation (the server writes 'en':
+    // server/brand.js)
+    document.documentElement.lang = locale;
+});
 
 export const getLanguage = () => currentLocale.get();
 

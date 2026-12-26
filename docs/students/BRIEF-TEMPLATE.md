@@ -19,9 +19,9 @@ Keep it to one page. Short sentences, lists. If a section doesn't fit, the produ
 ## Example: OpenMetaTemplate
 
 1. **Domain.** None: a minimal product that shows how a product is made.
-2. **What a project is.** A project with notes: one text.
-3. **How it is edited.** Its editors (owner, invited users, admins) replace the notes in a modal. Each save is one version. Saving blank notes removes them.
-4. **How it is visualised.** No main view. A Notes tab shows the notes, with a hint above them that admins set on the Admin page.
-5. **Data model.** One project field, `notes`: string, at most 10,000 characters, optional. One setting, `tplNotesHint`: text, public. No collections.
+2. **What a project is.** A list of notes, each with a title and a text.
+3. **How it is edited.** Its editors (owner, invited users, admins) add, change and delete notes in the Details tab. Each of these is one version. Each note has its own chat.
+4. **How it is visualised.** No main view. A Notes tab lists the notes, with a hint above them that admins set on the Admin page.
+5. **Data model.** One project field, `tplNotes`: an array of `{ id, title, text }`, title and text optional, at most 200 and 10,000 characters, declared as the items `notes`. One setting, `tplNotesHint`: text, public. No collections.
 6. **Users.** Anyone who signs up can create a project and invite others by username.
 7. **Data collected and ethics.** What the platform keeps (accounts, versions, discussions, chat, statistics), plus the notes. No survey, no tracking.

@@ -6,7 +6,7 @@ The same list, as tick boxes, is `CHECKLIST.md` in your product's repo (from Ope
 
 ## 1. Contract version
 
-- `product.json`'s `platform` is the version of the platform you run on (`platformVersion` in `app/imports/platform/api.js`; today `0.4`).
+- `product.json`'s `platform` is the version of the platform you run on (`platformVersion` in `app/imports/platform/api.js`; today `0.5`).
 - You read the platform's [CHANGELOG](../../CHANGELOG.md) since the version you started from.
 - How: `bin/check-product` (the line `platform: ...`).
 
@@ -33,7 +33,8 @@ Click through with four users: the project's owner, a user invited to it, a user
 
 - Your arrays that people edit are declared as `items` (`bin/check-product` lists them), and written with the item operations, not with a `$set` of a whole array built from a copy.
 - Your forms take a copy when they open, send `{ from, to }` for the fields the user changed, and show a `conflict` with both values and a choice. Open the same form in two browsers, save in one, then in the other: nothing is lost without a message.
-- How: the template's notes editor and its `tests/app/notes.js` ("two editors"), the platform's `tests/realtime-items.js` ([REALTIME.md](../platform/REALTIME.md)).
+- A form declared in `projectPage.itemForms`, or one that uses `formSession`, does this by itself.
+- How: the template's notes and its `tests/app/notes.js` (its part `conflict`), the platform's `tests/realtime-items.js` ([REALTIME.md](../platform/REALTIME.md)).
 
 ## 4. Brand mark and tokens
 
@@ -41,6 +42,8 @@ Click through with four users: the project's owner, a user invited to it, a user
 - The mark looks right in the page title, the navbar and on the generic home page, in your fonts (`bin/check-product` checks its characters, not whether your fonts draw them).
 - `tokens.json`, if any, gives the same name and mark as `brand.js` (checked by `bin/check-product`).
 - Your logos and favicon are in `public/` and load (`/product/...`).
+
+- With `"layout": "shell"`: no CSS rule of yours has `.omp-shell`, `.omp-ui`, `.omp-edit-button` or `.omp-discuss-button` in it, or sets a `--omp-` variable (`grep -rnE "\.omp-|--omp-[a-z-]+:" --include='*.css' .` in the product finds nothing). Your view looks right at 1440, 1024 and 390 pixels, and its `label` fits in the tablet's rail.
 
 ## 5. Fonts and licences
 

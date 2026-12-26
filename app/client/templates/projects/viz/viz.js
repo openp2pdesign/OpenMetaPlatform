@@ -9,7 +9,7 @@ import { Settings } from '../../../../lib/collections/settings.js';
 // What the product draws on the project page
 import { projectPage } from '../../../product.js';
 import { currentProjectId, setCurrentProject } from '../../../lib/current_project.js';
-import { trackPresence } from '../../../lib/presence.js';
+import { projectTabs as allTabs, openProjectPage } from './project_page.js';
 /*****************************************************************************/
 /* ProjectsViz: Event Handlers */
 /*****************************************************************************/
@@ -48,31 +48,8 @@ Template.ProjectsViz.events({
 // The product's events on the project page (its buttons in the visualization)
 Template.ProjectsViz.events(projectPage.events);
 
-// The platform's own tabs; the product's come from projectPage.tabs. All of
-// them are shown in the order of their `order`, the first one open. title:
-// an i18n key (the tab's tooltip).
-const platformTabs = [{
-    id: 'view-discussions',
-    title: 'tab_discussions',
-    icon: 'fa fa-comments',
-    template: 'Discussions',
-    order: 30
-}, {
-    id: 'view-jsoncode',
-    title: 'tab_json',
-    icon: 'fa fa-database',
-    template: 'VizJson',
-    order: 60
-}, {
-    id: 'view-versions',
-    title: 'tab_versions',
-    icon: 'fa fa-history',
-    template: 'VizVersions',
-    order: 70
-}];
-const projectTabs = platformTabs.concat(projectPage.tabs).sort(function(a, b) {
-    return a.order - b.order;
-}).map(function(tab, index) {
+// All the tabs, the first one open
+const projectTabs = allTabs.map(function(tab, index) {
     return Object.assign({}, tab, {
         active: index === 0
     });
@@ -101,23 +78,7 @@ Template.ProjectsViz.helpers({
 /* ProjectsViz: Lifecycle Hooks */
 /*****************************************************************************/
 Template.ProjectsViz.onCreated(function() {
-    // Access settings
-    Meteor.subscribe('settings');
-    // Access this specific project
-    self.subscription = Meteor.subscribe('projects');
-    // The page's project, for currentProject() (also when the route changes
-    // the data to another project)
-    this.autorun(function() {
-        const data = Template.currentData();
-        setCurrentProject(data && data._id);
-    });
-    // Who has the project open, and which fields they are editing
-    // (client/lib/presence.js)
-    trackPresence(this);
-    // The product's subscriptions for its parts of the page
-    projectPage.subscriptions.forEach(function(name) {
-        Meteor.subscribe(name);
-    });
+    openProjectPage(this);
 });
 
 // Draws the edit button of each project field shown on the page (the

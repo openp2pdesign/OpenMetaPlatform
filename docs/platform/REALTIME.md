@@ -254,6 +254,8 @@ Not atomic across collections: the project write, the product's copy writes and 
 
 The template's notes editor is ported (`tplEditNotes(projectId, { from, to })`, `updateProjectFields` with `fields: ['notes']`): the editor takes a copy when it opens, is not changed by others' saves, and shows a conflict with their text, who saved it, and two buttons ("Save mine instead", "Take theirs into the box"); its `tests/app/notes.js` checks it with two browsers.
 
+(25 December 2026, branch `ui-shell`: the template has a list of notes instead, `items` edited in the shell's Details tab with `formSession`; `tplEditNotes` and its modal are gone. PRODUCT-CONTRACT.md, section 4.)
+
 ## 12. What OpenMetaDesign and OpenActivitySystems must change
 
 ### OpenMetaDesign (next step, after review)

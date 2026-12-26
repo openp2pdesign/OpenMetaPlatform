@@ -12,6 +12,8 @@
 // gives a conflict with both values, and "Take theirs" / "Save mine instead" work.
 // Screenshots (tests/traces/screenshots/ or SCREENSHOTS): presence-marker.png, presence-who.png, form-remote.png,
 // form-conflict.png.
+// With a product that uses the shell (it edits these fields in its Details tab), this runs shell-presence.js instead.
+if (require('./omp/helpers.js').usesShell) { require('./shell-presence.js'); return; }
 const { chromium } = require('playwright-core');
 const fs = require('fs');
 const path = require('path');

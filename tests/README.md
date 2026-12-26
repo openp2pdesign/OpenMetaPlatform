@@ -40,7 +40,7 @@ Everything the scripts write goes to `tests/traces/` (git-ignored): `tests/trace
 
 ## The platform's scripts
 
-Checks end with `ALL PASS` (or the failures); traces record what they see and are compared with the reference run.
+Checks end with `ALL PASS` (or the failures); traces record what they see and are compared with the reference run. `checkpoint.sh` runs the ones marked "check (shell)" only for a product with `"layout": "shell"`; for the others it says so and goes on (`shell.js` and `shell-pages.js` can still be run by hand there: that nothing of the shell is in the page, and `lang`).
 
 | Script | Kind | What it checks |
 |---|---|---|
@@ -53,8 +53,15 @@ Checks end with `ALL PASS` (or the failures); traces record what they see and ar
 | `chat-dock.js [out.json]` | check | The chat dock: the project's room and the open item's, unread counts, no switch while typing (it offers), the chat as a column of an open modal (focus trap kept), the drawer below lg. Screenshots `dock-*.png`. |
 | `pixel-diff.js <before dir> <after dir> [<diff dir>]` | report | Compares two folders of screenshots pixel by pixel (in the browser's canvas, no image library): differing pixels, their share and box per image, diff images with the differences in red. With OMD's `tests/app/modal-shots.js` (every tab of its modals) it shows what a change does to the modals. |
 | `redraw.js [out.json]` | check | The redraw helper: the redraws running don't grow with visits and stop when the page closes; presence and chat redraw nothing. |
-| `chat-trace.js <userB> <out.json> [userC]` | trace | The chat end to end on a fresh project: 55 messages, Load More, escaping, received and viewed flags, join and leave, the discussion; userC, not invited, can't post. The dump is compared without its times. |
+| `chat-trace.js <userB> <out.json> [userC]` | trace | The chat end to end on a fresh project: 55 messages, Load More, escaping, received and viewed flags, join and leave, the discussion; userC, not invited, can't post. The dates it shows are compared with what they should be on the day of the run (`omp/chat-dates.js`): a right one becomes a placeholder, a wrong one stays and shows as a difference. |
 | `security.js`, `security2.js` | trace | Methods and publications as a normal user, anonymous and admin over raw DDP (admin methods, user updates, settings, client writes, autocomplete publications). Output compared without ids and tokens. |
+| `shell-chat-dock.js [out.json]` | check | The chat in the shell, two users: in the page only while it can be seen, the dot, what is marked as read, the draft, the discuss button, a modal's chat column and the presence marker. `chat-dock.js` runs it by itself for a product with the shell. Screenshots `shell-chat-*.png`. |
+| `shell-dialog.js [out.json]` | check (shell) | The shell's panel with the keyboard: the phone's sheet as a dialog (focus, inert page, Escape), the tablet's drawer, and the on-screen keyboard, simulated with a smaller `visualViewport` (a real phone has to be tried by hand). Screenshots `shell-keyboard-*.png`. |
+| `shell-edit.js [out.json]` | check (shell) | Editing in the shell's Details tab, two users: the two edit buttons, unsaved text across the tabs, the views and the closed drawer or sheet, the question (Save, Discard, Stay), a conflict, the chat that follows what is selected and its dot; at 1440, 1024 and 390px. Screenshots `shell-edit-*.png`. |
+| `shell-leave.js [out.json]` | check (shell) | Unsaved text in the shell: a link, Back, signing out and Cancel ask (Save, Discard, Stay), a reload gives the browser's warning, nothing asks without changes; the "Unsaved" marks at 1440, 1024 and 390px. Screenshots `shell-unsaved-*.png`, `shell-leave-*.png`. |
+| `shell-pages.js [out.json]` | check (shell) | `lang` on `<html>` (with any product); in the shell, the browser's title, the chart of edits and comments, the help of the empty Details tab, the tablet's rail, the style of a button, and that a notice doesn't cover the panel's tabs. Screenshots `shell-pages-*.png`. |
+| `shell-presence.js [out.json]` | check | `presence.js` for a product with the shell (`presence.js` runs it by itself): the markers, the Chat tab that counts as the chat, the others' changes, two users in the same field. About a minute. |
+| `shell.js` | check (shell) | The shell, with a product that has `"layout": "shell"` (with another: that the page and the CSS have nothing of it): views, panel, chat tab and unread messages, edit buttons and touch targets at 1440, 1024 and 390px. Screenshots `shell-*.png`. |
 | `routes.js <out.json>` | trace | Every route, anonymous and logged in: final URL, length of the visible text, title, console errors. |
 
 `checkpoint.sh` also checks that the three vendored CSS files exist in `app/client/lib/` (`meteor npm run copy-css`). `chat-trace.js` gets two users, `CHAT_B` and `CHAT_C` (default `chatuserb`, `chatuserc`), signed up by `omp/ensure-users.js` if missing.
@@ -100,6 +107,6 @@ const { base, mongoUrl, adminUser, login, register, anonymous, loginWithPassword
 const { MongoClient } = mongodb();
 ```
 
-`omp/helpers.js`: `register(browser, name)` signs a user up through the form and returns its page, `login(browser, user)` logs one in, `anonymous(browser)` a logged-out page, `loginWithPassword(page)` the admin without the form, `mongodb()` Meteor's MongoDB driver, `screenshotsDir`. Meteor ignores `tests/` folders, so the scripts are not app code; `bin/check-product` neither runs them nor checks their imports.
+`omp/helpers.js`: `ready(page)` waits until Meteor has started on a page and is connected (after each `goto`, before anything that uses `Meteor` in the page; never a fixed time), `register(browser, name)` signs a user up through the form and returns its page, `login(browser, user)` logs one in, `anonymous(browser)` a logged-out page, `loginWithPassword(page)` the admin without the form, `loginWithToken(page, token)` (both wait with `ready`), `mongodb()` Meteor's MongoDB driver, `screenshotsDir`. Meteor ignores `tests/` folders, so the scripts are not app code; `bin/check-product` neither runs them nor checks their imports.
 
-Examples: OpenMetaTemplate's `tests/app/notes.js` (one method as every actor, its tab, its setting) and OpenMetaDesign's `tests/app/` (method traces, data invariants, the UI checklist).
+Examples: OpenMetaTemplate's `tests/app/notes.js` (its items as every actor, two users editing them, its setting) and OpenMetaDesign's `tests/app/` (method traces, data invariants, the UI checklist).

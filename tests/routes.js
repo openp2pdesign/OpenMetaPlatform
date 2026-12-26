@@ -2,7 +2,7 @@
 // the number of elements, and the errors in the console. Usage: node routes.js <out.json>
 const { chromium } = require('playwright-core');
 const helpers = require('./omp/helpers.js');
-const { base, mongoUrl, loginWithPassword } = helpers;
+const { base, mongoUrl, loginWithPassword, ready } = helpers;
 (async () => {
   const b = await chromium.launch({ channel: 'chrome' });
   const p = await (await b.newContext({ viewport: { width: 1400, height: 1000 } })).newPage();
@@ -12,7 +12,7 @@ const { base, mongoUrl, loginWithPassword } = helpers;
   const out = {};
   const visit = async (label, path) => {
     errors = [];
-    await p.goto(base + path); await p.waitForTimeout(3000);
+    await p.goto(base + path); await ready(p); await p.waitForTimeout(3000);
     out[label] = await p.evaluate(() => ({ url: location.pathname, text: document.body.innerText.replace(/\s+/g, ' ').replace(/[A-Za-z0-9]{17}/g, '<id>').replace(/\d/g, '#').length, elements: document.body.querySelectorAll('*').length > 0, title: document.title }));
     out[label].errors = errors;
   };

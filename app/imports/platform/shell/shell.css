@@ -1,0 +1,671 @@
+/* The shell (this folder's templates): layout at three widths, colours and sizes. In the UI CSS of the products with
+   "layout": "shell" only (scripts/build-ui-css.js); components come from daisyUI (omp:... classes).
+   Widths, also in state.js: a phone below 768px, a tablet to 1279px, a desktop from 1280px. */
+
+:root {
+  /* Edit and discuss: the platform's colours, the same in every product (lib/tokens.js refuses them in a product's
+     tokens.json) */
+  --omp-color-edit: #ec7014;
+  /* On it, icons and text are white: 3.05:1, below WCAG's 4.5:1 for text (the author's decision) */
+  --omp-color-on-edit: #fff;
+  /* The one colour to change for "discuss" */
+  --omp-color-discuss: #d03a50;
+  /* The text on it, dark or white, follows by itself: a colour lighter than 0.6 (OKLCH) takes dark text. Here white:
+     4.77:1 */
+  --omp-color-on-discuss: oklch(from var(--omp-color-discuss) clamp(0.25, (0.6 - l) * 1000, 1) 0 0);
+
+  --omp-shell-header: 3rem;
+  --omp-shell-tabs: 2.5rem;
+  --omp-shell-panel: 340px;
+  --omp-shell-views: 200px;
+  --omp-shell-bar: 3.5rem;
+  --omp-shell-sheet: 75dvh;
+  /* The style: text, secondary text, the borders of fields and buttons, lines, two surfaces, one weight for titles,
+     names and labels. Sizes: text, secondary text, the height of the controls (ten times --omp-shell-size) */
+  --omp-shell-ink: #0f172a;
+  --omp-shell-ink-2: #475569;
+  --omp-shell-field: #cbd5e1;
+  --omp-shell-lines: #e2e8f0;
+  --omp-shell-surface: #f8fafc;
+  --omp-shell-surface-2: #f1f5f9;
+  --omp-shell-weight: 500;
+  --omp-shell-text: 0.8125rem;
+  --omp-shell-text-2: 0.75rem;
+  --omp-shell-size: 0.1875rem;
+  --omp-shell-line: 1px solid var(--omp-shell-lines);
+  --omp-shell-button: 1.5rem;
+}
+
+/* daisyUI, Tailwind's utilities and Bootstrap (a view may use any of them) take the style from here */
+.omp-shell {
+  --color-base-content: var(--omp-shell-ink);
+  --color-base-200: var(--omp-shell-surface);
+  --color-base-300: var(--omp-shell-lines);
+  --bs-body-color: var(--omp-shell-ink);
+  --bs-secondary-color: var(--omp-shell-ink-2);
+  --bs-border-color: var(--omp-shell-lines);
+  --omp-font-weight-semibold: var(--omp-shell-weight);
+  --omp-font-weight-bold: var(--omp-shell-weight);
+  font-size: var(--omp-shell-text);
+}
+.omp-ui {
+  --size-field: var(--omp-shell-size);
+  --radius-box: 0.375rem;
+  --font-size-min: var(--omp-shell-text);
+  font-size: var(--omp-shell-text);
+  line-height: 1.4;
+}
+.omp-shell :is(h1, h2, h3, h4, h5, h6) {
+  font-weight: var(--omp-shell-weight);
+}
+/* daisyUI's own sizes and weights */
+.omp-shell .omp\:btn {
+  --fontsize: var(--omp-shell-text);
+  font-weight: var(--omp-shell-weight);
+}
+.omp-shell .omp\:menu,
+.omp-shell .omp\:tab,
+.omp-shell .omp\:badge {
+  font-size: var(--omp-shell-text);
+}
+/* A button that is neither the main one nor only an icon: white, a thin border */
+.omp-shell .omp\:btn:not(.omp\:btn-ghost, .omp-shell-save) {
+  border-color: var(--omp-shell-field);
+  background: var(--color-base-100);
+}
+.omp-shell .omp\:btn:not(.omp\:btn-ghost, .omp-shell-save):hover {
+  background: var(--omp-shell-surface-2);
+}
+.omp-shell .omp\:badge-outline {
+  border-color: var(--omp-shell-field);
+}
+.omp-shell .omp\:input,
+.omp-shell .omp\:textarea {
+  --input-color: var(--omp-shell-field);
+  box-shadow: none;
+}
+
+.omp-shell {
+  display: grid;
+  grid-template-rows: var(--omp-shell-header) minmax(0, 1fr);
+  height: 100dvh;
+  overflow: hidden;
+  background: var(--color-base-100);
+  color: var(--color-base-content);
+}
+.omp-shell-header {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0 0.75rem;
+  border-bottom: var(--omp-shell-line);
+}
+.omp-shell-brand img {
+  height: 1.75rem;
+  width: auto;
+}
+.omp-shell-user {
+  display: grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 50%;
+  color: #fff;
+  font-size: 0.75rem;
+  font-weight: var(--omp-shell-weight);
+}
+.omp-shell-body {
+  min-height: 0;
+}
+.omp-shell-page {
+  display: grid;
+  height: 100%;
+  /* Never higher than the window: the view and the panel scroll by themselves */
+  grid-template-rows: minmax(0, 1fr);
+  grid-template-columns: var(--omp-shell-views) minmax(0, 1fr) var(--omp-shell-panel);
+}
+.omp-shell-main {
+  overflow: auto;
+  padding: 1rem;
+  outline: none;
+}
+.omp-shell-heading {
+  font-size: 1rem;
+}
+.omp-shell-chart {
+  max-width: 60rem;
+}
+/* A quarter of its width high, and never too low to read */
+.omp-shell-activity {
+  aspect-ratio: 4;
+  min-height: 150px;
+  max-width: 100%;
+  color: var(--omp-shell-ink-2);
+}
+.omp-shell-activity-text {
+  margin: 0 0 0.5rem;
+}
+.omp-shell-muted {
+  color: var(--omp-shell-ink-2);
+  font-size: var(--omp-shell-text-2);
+}
+
+/* The views: a sidebar, a rail, the bottom bar */
+.omp-shell-views {
+  overflow-y: auto;
+  border-right: var(--omp-shell-line);
+}
+.omp-shell-view {
+  color: var(--color-base-content);
+  text-decoration: none;
+}
+.omp-shell-view .fa {
+  width: 1.25rem;
+  text-align: center;
+}
+.omp-shell-views .omp-shell-active,
+.omp-shell-more-views .omp-shell-active {
+  background: var(--omp-shell-surface-2);
+  font-weight: var(--omp-shell-weight);
+}
+.omp-shell-bar,
+.omp-shell-label-short {
+  display: none;
+}
+
+/* The panel */
+.omp-shell-panel {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  background: var(--color-base-100);
+  border-left: var(--omp-shell-line);
+  outline: none;
+}
+.omp-shell-tabs {
+  display: flex;
+  align-items: center;
+  flex: none;
+  height: var(--omp-shell-tabs);
+  border-bottom: var(--omp-shell-line);
+}
+.omp-shell-panel-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 1rem;
+  /* A field comes in sight with its label, and above the buttons */
+  scroll-padding: 2rem 0 4rem;
+}
+.omp-shell-help {
+  display: grid;
+  gap: 0.75rem;
+}
+.omp-shell-help p {
+  display: flex;
+  gap: 0.5rem;
+}
+/* The form of what is selected (details.js), and what formSession puts in it: notices with a choice, written with
+   Bootstrap's classes, which have no look inside .omp-ui */
+/* (the form's own buttons too, while a question has its own) */
+.omp-shell-hidden {
+  display: none !important;
+}
+.omp-shell-form,
+.omp-shell-form form {
+  display: grid;
+  gap: 0.75rem;
+}
+#omp-shell-form-title {
+  outline: none;
+}
+.omp-shell-form label {
+  display: block;
+  margin-bottom: 0.25rem;
+  font-weight: var(--omp-shell-weight);
+}
+.omp-shell-form textarea {
+  line-height: 1.4;
+}
+.omp-shell-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+/* A question's three buttons in one row, in longer languages too (Guardar, Descartar, Quedarse) */
+.omp-shell-ask .omp\:btn {
+  --btn-p: 0.625rem;
+}
+/* The form's own buttons stay in sight while a long text scrolls */
+.omp-shell-form form > .omp-shell-actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  padding-block: 0.5rem;
+  background: var(--color-base-100);
+}
+.omp-shell-save {
+  border-color: transparent;
+  background: var(--omp-color-edit);
+  color: var(--omp-color-on-edit);
+}
+.omp-shell-ask,
+.omp-shell-form .alert {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.625rem !important;
+  border: var(--omp-shell-line);
+  border-left: 4px solid var(--omp-color-edit);
+  border-radius: 0.375rem;
+  background: var(--color-base-200);
+  color: var(--color-base-content);
+}
+.omp-shell-form .omp-form-deleted {
+  border-left-color: var(--color-error);
+  font-size: 0.875rem;
+  font-weight: var(--omp-shell-weight);
+}
+/* Away from Save and Cancel */
+.omp-shell-delete {
+  margin-left: auto;
+}
+.omp-shell-form .alert strong {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.omp-shell-form .alert .btn {
+  min-height: calc(10 * var(--omp-shell-size));
+  padding: 0.25rem 0.625rem;
+  border: 1px solid var(--omp-shell-field);
+  border-radius: 0.25rem;
+  background: var(--color-base-100);
+  color: inherit;
+  cursor: pointer;
+}
+.omp-shell-form .omp-presence-label {
+  margin-top: 0.125rem;
+  padding: 0.125rem 0.375rem;
+  border-radius: 0.25rem;
+  color: #fff;
+  font-size: 0.75rem;
+}
+/* What is typed and not saved: "Unsaved", next to the item and on the button that opens the panel; a dot on the Details
+   tab while another is open */
+.omp-shell-unsaved {
+  flex: none;
+  padding: 0 0.375rem;
+  border: 1px solid var(--omp-color-edit);
+  border-radius: 0.25rem;
+  background: var(--color-base-100);
+  color: var(--color-base-content);
+  font-size: 0.75rem;
+  font-weight: 400;
+  line-height: 1.25rem;
+}
+.omp-shell-unsaved-dot {
+  flex: none;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--omp-color-edit);
+}
+/* daisyUI's tabs that are not open are at 50%: too pale to read */
+.omp-shell-tabs .omp\:tab:not(.omp\:tab-active) {
+  color: var(--omp-shell-ink-2);
+}
+/* "Saved.", "Deleted.": at the bottom of the page's main area; the panel stays in sight */
+.ui-pnotify.omp-shell-notice {
+  top: auto;
+  right: auto;
+  bottom: 1rem;
+  left: calc(var(--omp-shell-views) + 1rem);
+  margin: 0 !important;
+}
+.omp-shell-backdrop,
+.omp-shell-close,
+.omp-shell-panel-toggle {
+  display: none;
+}
+
+/* The chat dock (client/templates/chat_dock) in the Chat tab: it fills the panel's body */
+.omp-shell-panel-body:has(> .omp-chat-panel) {
+  display: flex;
+  overflow: hidden;
+  padding: 0;
+}
+.omp-chat-panel {
+  flex: 1;
+  min-width: 0;
+}
+/* Compact: small avatars, little space. simple-chat's bubbles keep their colours, without the arrow */
+.omp-chat-panel .omp-chat-dock-header {
+  padding: 0.375rem 0.75rem;
+  font-size: 0.8125rem;
+}
+.omp-chat-panel .omp-chat-dock-title {
+  font-size: inherit;
+}
+.omp-chat-panel .omp-chat-dock-title,
+.omp-chat-panel .simple-chat .direct-chat-name {
+  font-weight: var(--omp-shell-weight);
+}
+.omp-chat-panel .omp-chat-dock-tabs {
+  padding: 0.25rem 0.5rem 0;
+  font-size: 0.8125rem;
+}
+.omp-chat-panel .simple-chat .direct-chat-messages {
+  padding: 0;
+}
+.omp-chat-panel .simple-chat .direct-chat-msg {
+  margin-bottom: 0.375rem;
+}
+.omp-chat-panel .simple-chat .direct-chat-info {
+  margin-bottom: 0;
+  font-size: 0.75rem;
+  line-height: 1.25;
+}
+.omp-chat-panel .simple-chat .direct-chat-timestamp {
+  color: var(--omp-shell-ink-2);
+}
+.omp-chat-panel .simple-chat .direct-chat-img {
+  width: 1.5rem;
+  height: 1.5rem;
+}
+.omp-chat-panel .simple-chat .direct-chat-text {
+  margin: 0.125rem 0 0 2rem;
+  padding: 0.1875rem 0.5rem;
+  font-size: 0.8125rem;
+}
+.omp-chat-panel .simple-chat .right .direct-chat-text {
+  margin-right: 2rem;
+  margin-left: 0;
+}
+.omp-chat-panel .simple-chat .direct-chat-text::before,
+.omp-chat-panel .simple-chat .direct-chat-text::after {
+  display: none;
+}
+/* The message box: the shell's controls; Send in the discuss colour */
+.omp-chat-panel .discussion-input .input-group {
+  gap: 0.375rem;
+}
+.omp-chat-panel .discussion-input .form-control,
+.omp-chat-panel .discussion-input .btn {
+  min-height: calc(10 * var(--omp-shell-size));
+  padding: 0.25rem 0.625rem;
+  border-color: var(--omp-shell-field);
+  border-radius: 0.25rem;
+  font-size: var(--omp-shell-text);
+}
+.omp-chat-panel .discussion-input .btn {
+  border: 0;
+  background: var(--omp-color-discuss);
+  color: var(--omp-color-on-discuss);
+  font-weight: var(--omp-shell-weight);
+}
+.omp-chat-panel .discussion-input .btn:hover {
+  filter: brightness(0.93);
+}
+
+/* The buttons that edit and discuss: small, filled, an icon */
+.omp-edit-button,
+.omp-discuss-button {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: var(--omp-shell-button);
+  height: var(--omp-shell-button);
+  padding: 0;
+  border: 0;
+  border-radius: 0.25rem;
+  font-size: 0.8125rem;
+  line-height: 1;
+  vertical-align: middle;
+}
+.omp-edit-button {
+  background: var(--omp-color-edit);
+  color: var(--omp-color-on-edit);
+}
+.omp-discuss-button {
+  background: var(--omp-color-discuss);
+  color: var(--omp-color-on-discuss);
+}
+button.omp-edit-button,
+button.omp-discuss-button {
+  cursor: pointer;
+}
+button.omp-edit-button:hover,
+button.omp-discuss-button:hover {
+  filter: brightness(0.93);
+}
+.omp-shell :focus-visible {
+  outline: 1.5px solid var(--color-base-content);
+  outline-offset: 1px;
+}
+/* On the border itself */
+.omp-shell :is(input, textarea):focus-visible {
+  outline-offset: -1px;
+}
+/* New messages: on the Chat tab, and at the corner of the icon that opens the panel */
+.omp-shell-dot {
+  flex: none;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--omp-color-discuss);
+}
+.omp-shell-panel-icon {
+  position: relative;
+}
+.omp-shell-panel-icon .omp-shell-dot {
+  position: absolute;
+  top: -0.25rem;
+  left: calc(50% + 0.375rem);
+}
+
+/* Tablet and phone: the panel over the page, opened by a button */
+@media (max-width: 1279.98px) {
+  :root {
+    --omp-shell-views: 4.5rem;
+  }
+  .omp-shell-page {
+    grid-template-columns: var(--omp-shell-views) minmax(0, 1fr);
+  }
+  .omp-shell-panel {
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    top: var(--omp-shell-header);
+    width: var(--omp-shell-panel);
+    z-index: 1035;
+    visibility: hidden;
+    box-shadow: 0 0 1rem rgb(0 0 0 / 0.2);
+  }
+  .omp-shell-panel.omp-shell-open {
+    visibility: visible;
+  }
+  .omp-shell-close,
+  .omp-shell-panel-toggle {
+    display: inline-flex;
+  }
+  /* The rail: icons with their short names below */
+  .omp-shell-views .omp\:menu {
+    padding: 0.25rem;
+  }
+  .omp-shell-views .omp-shell-view {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.25rem;
+    /* Also while the icon font is not there */
+    min-height: 3rem;
+    padding: 0.375rem 0;
+    font-size: 0.6875rem;
+    line-height: 1.2;
+  }
+  .omp-shell-views .omp-shell-view .fa {
+    font-size: 1rem;
+  }
+  .omp-shell-views .omp-shell-label-long {
+    display: none;
+  }
+  .omp-shell-views .omp-shell-label-short {
+    display: inline;
+  }
+  .omp-shell-views .omp-shell-view span {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+/* The on-screen keyboard is open (keyboard.js): the panel is what is left to see */
+@media (max-width: 1279.98px) {
+  .omp-shell-keyboard .omp-shell-panel {
+    top: var(--omp-shell-view-top);
+    bottom: auto;
+    height: var(--omp-shell-view-height);
+  }
+  .omp-shell-keyboard .omp-shell-form textarea {
+    min-height: 4.5rem;
+    max-height: calc(var(--omp-shell-view-height) - 11rem);
+  }
+}
+
+/* Touch: 44px */
+@media (max-width: 767.98px), (pointer: coarse) {
+  :root {
+    --omp-shell-tabs: 2.75rem;
+    --omp-shell-text: 0.875rem;
+    --omp-shell-text-2: 0.875rem;
+    --omp-shell-size: 0.275rem;
+  }
+  .omp-ui {
+    /* iOS zooms into a field with smaller text */
+    --font-size-min: 1rem;
+  }
+  /* The coloured buttons stay small: only what takes the touch is 44px */
+  button.omp-edit-button,
+  button.omp-discuss-button {
+    position: relative;
+    margin: 0.625rem;
+  }
+  button.omp-edit-button::after,
+  button.omp-discuss-button::after {
+    content: "";
+    position: absolute;
+    inset: -0.625rem;
+  }
+  .omp-shell-brand {
+    display: grid;
+    place-items: center;
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+  }
+  .omp-chat-panel .discussion-input .btn,
+  .omp-chat-panel .btn,
+  .omp-shell-form .alert .btn,
+  .omp-chat-panel .nav-link,
+  .omp-chat-panel .discussion-input .form-control {
+    min-height: 2.75rem;
+  }
+  /* 16px: iOS zooms into a field with smaller text */
+  .omp-chat-panel .discussion-input .form-control {
+    font-size: 1rem;
+  }
+  /* The menus only: a list in a view has its own sizes */
+  .omp-shell .omp\:menu li > a,
+  .omp-shell .omp\:menu li > button {
+    min-height: 2.75rem;
+  }
+}
+
+/* Phone: the bottom bar and the bottom sheet */
+@media (max-width: 767.98px) {
+  /* Above the sheet, which leaves a quarter of the window */
+  .ui-pnotify.omp-shell-notice {
+    top: calc(var(--omp-shell-header) + 0.5rem);
+    right: 0.5rem;
+    bottom: auto;
+    left: 0.5rem;
+    width: auto !important;
+  }
+  .omp-shell-page {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+  .omp-shell-views,
+  .omp-shell-panel-toggle {
+    display: none;
+  }
+  .omp-shell-bar {
+    display: flex;
+    position: relative;
+    border-top: var(--omp-shell-line);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .omp-shell-bar > a,
+  .omp-shell-bar > button {
+    position: relative;
+    display: flex;
+    /* A longer name takes room from the shorter ones (Conversaciones, at 320px) */
+    flex: 1 1 auto;
+    min-width: 2.75rem;
+    height: var(--omp-shell-bar);
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.25rem;
+    font-size: 0.6875rem;
+  }
+  .omp-shell-bar > a .fa,
+  .omp-shell-bar > button .fa {
+    font-size: 1.125rem;
+  }
+  .omp-shell-bar > a > span,
+  .omp-shell-bar > button > span:not(.omp-shell-dot) {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .omp-shell-bar > .omp-shell-active {
+    font-weight: var(--omp-shell-weight);
+    box-shadow: inset 0 2px 0 var(--color-base-content);
+  }
+  .omp-shell-bar > .omp-shell-panel-unsaved {
+    font-weight: var(--omp-shell-weight);
+    box-shadow: inset 0 2px 0 var(--omp-color-edit);
+  }
+  .omp-shell-bar .omp-shell-dot {
+    position: absolute;
+    top: 0.5rem;
+    left: calc(50% + 0.5rem);
+  }
+  .omp-shell-more-views {
+    position: absolute;
+    right: 0.5rem;
+    bottom: calc(100% + 0.5rem);
+    width: 13rem;
+    z-index: 1030;
+  }
+  .omp-shell-panel {
+    top: auto;
+    left: 0;
+    width: 100%;
+    height: var(--omp-shell-sheet);
+    border-left: 0;
+    border-top: var(--omp-shell-line);
+    border-radius: 0.375rem 0.375rem 0 0;
+  }
+  /* Only here: on a tablet the page beside the drawer stays visible and clickable */
+  .omp-shell-backdrop.omp-shell-open {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 1034;
+    background: rgb(0 0 0 / 0.3);
+  }
+}

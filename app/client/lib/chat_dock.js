@@ -22,6 +22,7 @@ import { Tracker } from 'meteor/tracker';
 import { ReactiveVar } from 'meteor/reactive-var';
 import { Session } from 'meteor/session';
 import { i18n } from 'meteor/universe:i18n';
+import { Chats } from 'meteor/cesarve:simple-chat/collections';
 import { Projects } from '/lib/collections/projects.js';
 import { Discussions } from '/lib/collections/discussions.js';
 import { productItems } from '/lib/product.js';
@@ -40,12 +41,32 @@ const dockOn = new ReactiveVar(false);
 export const setDockOn = value => dockOn.set(!!value);
 export const dockIsOn = () => dockOn.get();
 
+// Whether the page is in a visible tab of the browser (reactive)
+const tabVisible = new ReactiveVar(!document.hidden);
+document.addEventListener('visibilitychange', () => tabVisible.set(!document.hidden));
+export const browserTabVisible = () => tabVisible.get();
+
+// The messages of a room the user has not seen (others' messages, not
+// marked as viewed by them: simple-chat's viewedBy), among those on the
+// client
+export const unreadMessages = function(roomId, options) {
+    const user = Meteor.user();
+    const username = user && user.username;
+    return Chats.find({
+        roomId: roomId,
+        message: { $exists: true },
+        username: { $ne: username },
+        viewedBy: { $ne: username }
+    }, options);
+};
+
 // The room's element, and what to call it: "Whole project", "Field:
 // <name>", "<item name>: <label>"; null if the element is neither the
 // project's room, a field of the project nor one of its items (e.g. a new
 // activity not saved yet)
 const capitalize = text => text.charAt(0).toUpperCase() + text.slice(1);
-const findItem = function(project, elementId) {
+// One of the product's items, of any kind: { definition, item }, or null
+export const findItem = function(project, elementId) {
     for (const kind of Object.keys(productItems)) {
         const definition = productItems[kind];
         const lists = definition.chain.length === 1 ? [project[definition.chain[0]] || []] :
@@ -62,6 +83,8 @@ export const roomTitle = function(roomId) {
     if (!roomId || !projectId || roomId.indexOf(projectId + '-') !== 0) return null;
     const elementId = roomId.slice(projectId.length + 1);
     if (elementId === PROJECT_ELEMENT) return i18n.__('chat_whole_project');
+    const pageTitle = pageItems.get().title(elementId);
+    if (pageTitle) return pageTitle;
     const project = currentProject();
     if (!project) return null;
     const found = findItem(project, elementId);
@@ -76,9 +99,15 @@ export const roomTitle = function(roomId) {
     return discussion ? discussion.attachedToDescription : null;
 };
 
-// The room of what is open (a modal's element), or null
+// What is selected on the page itself, without a modal (the shell's Details,
+// imports/platform/shell/details.js): room(), reactive, its room or null, and
+// title(elementId), the title of a room of the page's items, or null
+const pageItems = new ReactiveVar({ room: () => null, title: () => null });
+export const setPageItems = items => pageItems.set(items);
+
+// The room of what is open (a modal's element) or selected, or null
 export const contextRoom = function() {
-    if (!openModals.get()) return null;
+    if (!openModals.get()) return pageItems.get().room();
     const roomId = Session.get('discussionToShow');
     return roomId && roomTitle(roomId) ? roomId : null;
 };

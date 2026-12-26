@@ -1,4 +1,6 @@
 import { Projects } from './collections/projects.js'
+import { layoutName } from './layout_name.js';
+import productInfo from '/imports/product/product.json';
 
 Router.configure({
     layoutTemplate: 'MasterLayout',
@@ -18,7 +20,10 @@ Router.route('projects/:_id', {
     data: function(){
         return Projects.findOne({ _id: this.params._id });
     },
-    where: 'client'
+    where: 'client',
+    // A product with "layout": "shell": the shell's layout and project page
+    // (imports/platform/shell/) instead of MasterLayout and ProjectsViz
+    ...(layoutName(productInfo) === 'shell' ? { layoutTemplate: 'Shell', template: 'ShellProject' } : {})
 });
 
 

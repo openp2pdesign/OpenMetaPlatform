@@ -1,6 +1,6 @@
-# Product style and dependencies (platform 0.3)
+# Product style and dependencies (since platform 0.3)
 
-Status: **implemented** on branch `product-style` (platform, OpenMetaDesign and OpenMetaTemplate), December 2026. Goal: no product look and no product npm dependency in the platform. The rules are in `PRODUCT-CONTRACT.md` (sections 5, 10 and 11); this file keeps the reasons.
+Status: **implemented** on branch `product-style` (platform, OpenMetaDesign and OpenMetaTemplate), December 2026. Goal: no product look and no product npm dependency in the platform. The rules are in `PRODUCT-CONTRACT.md` (sections 5, 10 and 13); this file keeps the reasons.
 
 ## What was the product's, in the platform
 
@@ -76,3 +76,14 @@ Decided by the author on 2026-12-12 (branch `font-plex`, platform, OpenMetaDesig
 - **Heavier headings** (the author's visual check, the same day): new tokens `font.h1-weight` (700, IBM Plex Sans Bold) and `font.heading-weight` (600, SemiBold, `h2` to `h6`), `$type` `fontWeight`, instead of Bootstrap's 500 for all six; one rule in `client/stylesheets/main.css`. Both files exist (the platform's and OpenMetaDesign's), and a product that gives its body font's files must have a file of each heading weight (checked at startup), so that no bold is synthesised. Rules with their own weight keep it (the chat dock's title, 600; the brand, 700).
 - **The brand** is one rule on `.brand-name` and `.brand-mark`: the brand token, weight 700 (the only Dosis file), `font-synthesis: none`, so that no heading, `strong` or product class changes it.
 - **Files**, self-hosted as WOFF2, no npm dependency: IBM Plex Sans 300, 400, 400 italic, 500, 600, 700 and IBM Plex Mono 400, 700 from IBM's official releases on GitHub (`@ibm/plex-sans@1.3.6`, `@ibm/plex-mono@2.5.0`, the `complete` WOFF2 files, unchanged, one per weight, no `unicode-range`); Dosis 700 as OpenMetaDesign already self-hosted it (Google Fonts' files, three subsets). The weights are the ones the CSS uses (Bootstrap's headings 500, bold 700, the chat dock 600, the tagline 300, `em` in italic). The platform's copies are in `app/public/fonts/` (served at `/fonts/`, `@font-face` in `client/stylesheets/fonts.css`); OpenMetaDesign's in its `public/fonts/`, declared in its `tokens.json` (the website reads them from there). Licences (SIL OFL 1.1) next to the files.
+
+## 6. The shell's style (December 2026)
+
+Decided by the author on branch `ui-shell`, for products with `"layout": "shell"`. The contract (section 4, "The shell") has the variables with their values, and what a product must not change; this section keeps the reasons.
+
+- **One style for every product.** On the project page, the text, greys, lines, sizes and weights are the platform's (`--omp-shell-*`, at the top of `app/imports/platform/shell/shell.css`), not tokens: a product is recognised by its name, mark, logo, fonts and theme colours, and works like the others. `shell.css` is in the CSS of the products that use the shell only.
+- **Editing and discussing have a colour each**, the same in every product: `#ec7014` and `#d03a50`. They are not tokens either, so that orange always means "edit" and red always "discuss", also in the Overview's chart: edits in the first, comments in the second (on the pages without the shell the chart keeps `--bs-primary` and `--bs-success`, section 1). White text on the edit colour is 3.05:1, below WCAG's 4.5:1: the author's decision.
+- **The variables go through the libraries' own.** The shell gives its values to daisyUI's variables (`--color-base-content`, `--color-base-200`, `--color-base-300`, `--size-field`) and Bootstrap's (`--bs-body-color`, `--bs-secondary-color`, `--bs-border-color`). A view written with either takes the style with no CSS of its own: use `omp:text-base-content`, `omp:bg-base-200`, `omp:border-base-300`, `omp:font-semibold`, `omp:btn`, or Bootstrap's classes. A `var(--omp-shell-...)` is for a drawing (D3, SVG) or the rare rule no class covers.
+- **What stays the product's**: the theme's `primary` and other colours, the fonts (`font.body`, `font.mono`, `font.display` for the brand), and everything inside its views.
+- **Sizes**: 13px text and 30px controls with a mouse, 14px and 44px on a phone and wherever there is touch (fields 16px, so that Safari doesn't zoom). A view that uses the classes follows; one with fixed sizes doesn't.
+- **Longer languages**: labels of views in about ten letters (the tablet's rail is 72px wide); a question's three buttons have less padding, so that "Guardar, Descartar, Quedarse" stay in one row on a phone.

@@ -7,7 +7,7 @@ export { i18n } from 'meteor/universe:i18n';
 
 // The version of this API (major.minor). A product says which one it was
 // written for in its product.json ("platform"); lib/product.js checks it.
-export const platformVersion = '0.4';
+export const platformVersion = '0.5';
 
 // Client and server
 // The product's declaration: each entry file ends with
@@ -66,6 +66,8 @@ export const Modal = client.Modal;
 // The project of the current project page, reactive (undefined elsewhere)
 export const currentProject = client.currentProject;
 export const currentProjectId = client.currentProjectId;
+// The id of the item selected in the shell's Details tab, or null (reactive)
+export const selectedItemId = client.selectedItemId;
 // Presence (0.4, client/lib/presence.js): editorsOf(itemId, field) the other
 // users editing a field now, whoIsHere(), userColor(userId),
 // setEditing(key, [{ itemId, field }]), presenceMarkers(template, { itemId, root })

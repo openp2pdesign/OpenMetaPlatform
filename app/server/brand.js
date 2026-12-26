@@ -29,6 +29,7 @@ WebAppInternals.registerBoilerplateDataCallback('platform-brand', function(reque
     data.dynamicHead = (data.dynamicHead || '') + brandHead + '\n';
 });
 
-// <html data-theme="omd">: selects the product's UI theme (the daisyUI
+// <html lang="en" data-theme="omd">. lang: the default language, which
+// client/lib/i18n.js changes to the user's. data-theme: selects the product's UI theme (the daisyUI
 // variables in client/lib/ui/ui.gen.css, scripts/ui-theme.js)
-WebApp.addHtmlAttributeHook(() => ({ 'data-theme': theme }));
+WebApp.addHtmlAttributeHook(() => ({ lang: 'en', 'data-theme': theme }));

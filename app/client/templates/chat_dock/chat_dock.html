@@ -1,7 +1,7 @@
 <!-- The chat dock (platform 0.4, client/lib/chat_dock.js): on a project page,
      a column on the right of the page (from lg up), a drawer opened by the
-     "Chat" button below lg. host: 'page' (the layout's) or 'modal' (a column
-     of the open modal). -->
+     "Chat" button below lg. host: 'page' (the layout's), 'modal' (a column
+     of the open modal) or 'panel' (the Chat tab of the shell). -->
 <template name="ChatDock">
     {{#if shown}}
     <aside class="omp-chat-dock {{hostClasses}}" id="{{dockId}}" tabindex="-1" aria-labelledby="{{dockId}}-title" data-host="{{host}}">
@@ -15,6 +15,7 @@
         {{#if inModal}}
         <p class="omp-chat-dock-elsewhere">{{_ "chat_in_modal"}}</p>
         {{else}}
+        {{#if withTabs}}
         <ul class="nav nav-tabs nav-fill omp-chat-dock-tabs" role="tablist">
             <li class="nav-item" role="presentation">
                 <button type="button" class="nav-link {{#if projectActive}}active{{/if}}" data-tab="project" role="tab" aria-selected="{{#if projectActive}}true{{else}}false{{/if}}">
@@ -29,6 +30,7 @@
                 </button>
             </li>
         </ul>
+        {{/if}}
         {{#if offer}}
         <div class="alert alert-info omp-chat-offer" role="status">
             <div>{{_ "chat_offer"}} <strong>{{offerTitle}}</strong>?</div>
@@ -40,7 +42,7 @@
         {{/if}}
         <div class="omp-chat-dock-body" role="tabpanel">
             {{#each room in shownRooms}}
-            {{> SimpleChatWindow roomId=room._id username=username name=fullName avatar=avatar inputTemplate="DiscussionInput"}}
+            {{> SimpleChatWindow roomId=room._id username=username name=fullName avatar=avatar showViewed=windowMarks inputTemplate="DiscussionInput"}}
             {{/each}}
         </div>
         {{/if}}

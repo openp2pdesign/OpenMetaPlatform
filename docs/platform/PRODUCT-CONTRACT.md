@@ -1,6 +1,6 @@
-# The product contract (platform 0.4)
+# The product contract (platform 0.5)
 
-What a product must give the platform, and what it gets from it. Written from what the minimal second product, the template product (`../OpenMetaTemplate`: projects with notes), needed on branch `platform-contract` (platform 0.1), changed on branch `platform-api` (platform 0.2, December 2026): one declaration per entry file (`defineProduct`), `editProject`, settings fields, a `public/` folder, translatable tabs, a template prefix and a licence in `product.json`; and on branches `project-visibility` and `product-style` (platform 0.3, December 2026): who reads a project, design tokens, and the product's own npm dependencies (section 12); and on branch `realtime-core` (platform 0.4, December 2026): the version history in its own collection, and item operations with a per-field check for editing by several people at once (sections 3 and 11). Checked against OpenMetaDesign's product (`app/imports/product/`).
+What a product must give the platform, and what it gets from it. Written from what the minimal second product, the template product (`../OpenMetaTemplate`: projects with notes), needed on branch `platform-contract` (platform 0.1), changed on branch `platform-api` (platform 0.2, December 2026): one declaration per entry file (`defineProduct`), `editProject`, settings fields, a `public/` folder, translatable tabs, a template prefix and a licence in `product.json`; and on branches `project-visibility` and `product-style` (platform 0.3, December 2026): who reads a project, design tokens, and the product's own npm dependencies (section 13); and on branch `realtime-core` (platform 0.4, December 2026): the version history in its own collection, and item operations with a per-field check for editing by several people at once (sections 3 and 12); and on branch `ui-shell` (platform 0.5, December 2026): the shell, another project page a product may ask for (sections 4 and 11). Checked against OpenMetaDesign's product (`app/imports/product/`).
 
 A product is a folder, not a Meteor package: the platform's slot `app/imports/product/`. Put one there with `bin/use-product <git URL or folder>` (see the script's header). Meteor loads nothing in `imports/` by itself: the platform imports the product's entry files.
 
@@ -8,7 +8,7 @@ A product is a folder, not a Meteor package: the platform's slot `app/imports/pr
 
 | File | Required | What it is | Imported by |
 |---|---|---|---|
-| `product.json` | yes | `name` (lowercase, no spaces), `title`, `description`, `version`, `platform` (the platform API version it is written for, `major.minor`), `prefix` (of its template names, a capitalised word: `Omd`, `Tpl`), `license` (section 9); optional `theme`, the name of its UI theme (default: the prefix in lowercase; section 5) | `lib/product.js` (checked at startup), `client/lib/i18n.js`, `bin/use-product` |
+| `product.json` | yes | `name` (lowercase, no spaces), `title`, `description`, `version`, `platform` (the platform API version it is written for, `major.minor`), `prefix` (of its template names, a capitalised word: `Omd`, `Tpl`; not `Omp`, the platform's), `license` (section 9); optional `theme`, the name of its UI theme (default: the prefix in lowercase; section 5), and `layout`: `"shell"` for the shell (section 4; any other value is refused) | `lib/product.js` (checked at startup), `client/lib/i18n.js`, `bin/use-product` |
 | `both.js` | yes | Client and server: the product's collections and i18n files; ends with `export default defineProduct({ brand, tokens, projectFields, items, settingsFields })` | `lib/product.js` |
 | `server.js` | yes | Imports `both.js`; methods, publications; ends with `export default defineProduct({ ...server hooks })` (section 3) | `server/product.js` |
 | `client.js` | yes | Imports `both.js` and every template (`.html`, `.css`, `.js`, explicitly); ends with `export default defineProduct({ projectPage, pages })` (section 4) | `client/product.js` |
@@ -19,7 +19,7 @@ A product is a folder, not a Meteor package: the platform's slot `app/imports/pr
 | `i18n/<lang>.i18n.json` | no | The product's texts, imported by `both.js` | `both.js` |
 | `LICENSE`, `README.md`, anything else | no | | |
 
-`bin/use-product` refuses a product without `product.json`, `both.js`, `server.js` or `client.js`, without `prefix`, written for another platform version, or with a template whose name doesn't start with the prefix; it warns when `license` is missing. The app refuses to start for the same reasons (`lib/product.js`: "The product X is written for platform Y, this is platform Z"; `client/product.js`: "The product X has templates without its prefix").
+`bin/use-product` refuses a product without `product.json`, `both.js`, `server.js` or `client.js`, without `prefix` (or with the platform's, `Omp`), written for another platform version, or with a template whose name doesn't start with the prefix; it warns when `license` is missing. The app refuses to start for the same reasons (`lib/product.js`: "The product X is written for platform Y, this is platform Z"; `client/product.js`: "The product X has templates without its prefix").
 
 ## 2. `defineProduct`
 
@@ -47,12 +47,12 @@ The platform's `ProjectSchema` has the generic fields: `title`, `description`, `
 ```js
 export default defineProduct({
     brand: brand,
-    projectFields: { notes: { type: String, max: 10000, optional: true } }
+    projectFields: { summary: { type: String, max: 10000, optional: true } }
 });
 ```
 
 - Make the product's fields optional, or give them in `initialProject()`.
-- collection2 cleans every write: empty strings are removed (`removeEmptyStrings`) and strings trimmed. A field set to `''` is not stored; `$set: { notes: '' }` removes it. The template's notes are absent on a new project, and saving blank notes clears them.
+- collection2 cleans every write: empty strings are removed (`removeEmptyStrings`) and strings trimmed. A field set to `''` is not stored; `$set: { summary: '' }` removes it.
 - The same holds **inside arrays and embedded objects**. A blank string (`''`, or only spaces) in an optional field of an array's element is removed from that element; a blank element of an array of strings is removed from the array (`['t', '', ' ']` is stored as `['t']`: the positions after it shift); a blank string in a *required* field fails the whole write (`Meteor.Error` 400, `Label is required (items.0.label) in projects updateAsync`), and nothing is stored. So **make every string that a user may leave blank optional**, also inside arrays, and don't rely on the positions in an array of strings.
 - Change a project only through the item operations (below) or `editProject` (section 8): they check the user, write and record the version.
 
@@ -80,7 +80,7 @@ Server hooks, all optional (`server/product.js` gives a default for each one the
 | `async discussionTarget(attachedTo, projectId)` → `{ description, icon }` or undefined | `updateDiscussion`, for a new discussion: what it is attached to, if that is one of the product's elements of this project (select by `_id` *and* `projectId`: another project's element would show its title to this project's editors) | undefined |
 | `async discussionAdded(projectId, elementId, discussionId, writeOptions)` | `updateDiscussion`, once, when the discussion is created (its first comment): records it in the product's element (select by `_id` *and* `projectId`) | nothing |
 
-The template uses none of them (`export default defineProduct({})`). OpenMetaDesign uses all five.
+The template uses only `discussionTarget` (the name of a note's chat). OpenMetaDesign uses all five.
 
 ### Item operations and the per-field check (0.4)
 
@@ -112,7 +112,7 @@ The operations, on the server (`api.js`) and as methods of the same names (no me
 | `updateItem(userId, projectId, kind, itemId, { field: { from, to } })` → `{ status, applied, conflicts, version }` | the fields whose stored value is still `from`; a field may be a path into an object field of the item (`time.start`, `subject.description`: up to three names, no `$` nor index), so that two parts of one object never conflict; a field and a path inside it can't be changed together. The version records a path with `/` (`time/start`), the conflict under the path as sent |
 | `removeItem(userId, projectId, kind, itemId, { with })` → `{ status, version, removed }` | removes it; `with` (server only, for a product's own method): the items that go with it, `[{ kind, itemId }]` (a cascade: OpenMetaDesign's flows and contradictions of a deleted activity), removed in the same update, each with `canEditItem` and `itemChanged`, all in **one** version; `removed` lists the dependents that were there (one already gone is left out). Kinds in one top-level array (a process and its activities) can't be removed together |
 | `moveItem(userId, projectId, kind, itemId, { parentId, at, fields })` → `{ status, moved, version }` | moves it within its array or into another parent, with `fields` changed in the same write (same check) |
-| `updateProjectFields(userId, projectId, { field: { from, to } }, { fields })` → like `updateItem` | the project's own fields (`title`, `description`, `release`, `license` and `editableProjectFields`); `options.fields` (server only): the fields a product's own method may change, e.g. the template's `notes` |
+| `updateProjectFields(userId, projectId, { field: { from, to } }, { fields })` → like `updateItem` | the project's own fields (`title`, `description`, `release`, `license` and `editableProjectFields`); `options.fields` (server only): the fields a product's own method may change |
 
 From the client: `Meteor.call('updateItem', projectId, 'activities', id, { title: { from: copy.title, to: newTitle } }, callback)`.
 
@@ -131,7 +131,7 @@ The project write and the copy writes are separate writes (MongoDB transactions 
 
 **Versions.** One version per operation, built from the operation, never from a diff of the document: `{ op, kind, itemId, parentId, fields: { field: { from, to } }, item, from, to }` (a removal with `with` adds `cascade`: `[{ kind, itemId, parentId, item }]`, the dependents as they were removed), with `projectId`, `number`, `updatedAt`, `updatedAtBy`, `updatedAtByID` and `edits`. Repeated updates of **one field** of one item by **one user** within **60 seconds** (`COALESCE_MS`), with no other version in between, merge into the last version: its `to` and time change, its first `from` stays, `edits` counts the saves (the edit statistics still count each one). `editProject` changes keep their `{ diff }` versions. The versions are published by `projectVersions(projectId)`, to the project's readers only.
 
-**Forms** (REALTIME.md, rules for products): take a copy of the values when the form opens, never bind `value=` to reactive data, send `{ from: copy, to: input }` for the fields the user changed, and show a `conflict` with both values and a choice. The platform's `formSession` (section 4, "Real-time helpers") does all of it for a form whose inputs carry `data-field="<field>"`; the platform's field editor uses it. The template's notes editor does it by hand, as the minimal example.
+**Forms** (REALTIME.md, rules for products): take a copy of the values when the form opens, never bind `value=` to reactive data, send `{ from: copy, to: input }` for the fields the user changed, and show a `conflict` with both values and a choice. The platform's `formSession` (section 4, "Real-time helpers") does all of it for a form whose inputs carry `data-field="<field>"`; the platform's field editor uses it. In the shell a product writes no form: it declares its fields (`projectPage.itemForms`, section 4), as the template does for its notes.
 
 ### Discussions on the product's elements
 
@@ -160,28 +160,80 @@ export default defineProduct({
         visualization: null,   // template name: the big area above the tabs (OMD: OmdVizVisualization)
         info: null,            // template name: the column next to the description (OMD: OmdProjectCommunity)
         events: {},            // an event map added to the project page (ProjectsViz)
-        subscriptions: []      // publications the project page subscribes to
+        subscriptions: [],     // publications the project page subscribes to
+        itemForms: {}          // the forms of the product's items in the shell's Details tab, by kind (below)
     },
     pages: { home: null, help: null }   // template names
 });
 ```
 
 Everything is optional (`client/product.js` fills in the defaults); `projectPage` and each tab are checked for unknown keys too.
-- **Tabs.** Shown with the platform's own tabs, Discussions (30), JSON (60) and Versions (70), sorted by `order`. `title` is an **i18n key** (the tab's tooltip): the platform's are `tab_discussions`, `tab_json`, `tab_versions`.
+- **Tabs.** Shown with the platform's own tabs, Discussions (30), JSON (60) and Versions (70), sorted by `order`. `title` is an **i18n key** (the tab's tooltip): the platform's are `tab_discussions`, `tab_json`, `tab_versions`. Optional `label`, another i18n key: the view's short name in the shell (default: the `title`); keep it to about ten letters, as it is also under the icon in the tablet's rail, 72px wide (the platform's Discussions has a shorter word there in Spanish, "Conversar": a tab of a product has no such second label). Optional `help`, another i18n key: what the shell's Details tab says in that view while nothing is selected (default: what the edit and discuss buttons do).
 - **The visualization** (`projectPage.visualization`) is drawn in a full-width row (`col-12`, inside the page's Bootstrap `.container`), between the edits chart and the tabs. **The platform fixes no height**: the row is as tall as the template's content. A drawing that sizes itself from its container (`clientHeight`) gets 0 unless the product's CSS gives the container a height (OpenMetaDesign: `height: 1200px`), or the SVG a `viewBox`. The platform's CSS sets the font of every `svg` (`--omp-font-body`).
 - **Pages.** `pages.home` replaces the whole home page. `pages.help` replaces the help page. Without them, the platform shows a generic home (the brand's title and description, and a sign-in button) and a generic help page.
 - **Project fields.** The project page draws the edit buttons of the project's fields itself: every `<span class="html-edit-button" id="html-edit-button-<field>">` in the page, the product's included. A click opens the platform's field editor (`EditHtml`), which also has the field's discussion.
-- **Template names** share one namespace with the platform's and with each other: each must start with the product's `prefix` (`product.json`). The client checks it at startup, with the templates registered while the product's `client.js` loads (`imports/platform/template_names.js`); `bin/use-product` checks the `<template name="...">` of the product's `.html` files. Give CSS classes the same prefix in lowercase (`tpl-...`, `omd-...`: not checked).
+- **Template names** share one namespace with the platform's and with each other: each must start with the product's `prefix` (`product.json`). The client checks it at startup, with the templates registered while the product's `client.js` loads (`imports/platform/template_names.js`); `bin/use-product` checks the `<template name="...">` of the product's `.html` files. Give CSS classes the same prefix in lowercase (`tpl-...`, `omd-...`: not checked). Tailwind and daisyUI classes are different: they start with `omp:` in every product ([UI-THEMES.md](UI-THEMES.md)).
 - **The current project** is `currentProject()` (the document, reactive) and `currentProjectId()`, from the platform API; undefined outside a project page. The platform no longer has the globals `thisProject` and `thisProjectID` (OpenMetaDesign still uses variables with those names, declared as its own in `ui/globals.js`).
+
+### The shell (`"layout": "shell"`)
+
+A product with `"layout": "shell"` in `product.json` gets another project page (`app/imports/platform/shell/`); every other page, and every other product, stays as it is.
+
+- **The views** are the Overview (the platform's: title, release, description, participants, the edits and comments per day (bars, and a line of text), then `projectPage.info` and `visualization` if there are any) and the tabs above, in a sidebar. A project opens on the product's first tab. The address says which view is open: `?view=notes` for the tab `view-notes`. The browser's title is view, project, product ("Notes · Community garden · OpenMetaTemplate"). Only the open view is in the page: a tab's template is created each time it is shown, and destroyed when another is.
+- **Widths**: from 1280px a sidebar with labels and a fixed panel; from 768px a rail of icons with short names and a drawer, with the page beside it still in use; below, a bottom bar and a bottom sheet, with the page dimmed. The sheet is a modal dialog: the page behind it is inert and the focus stays inside; the drawer is not. Escape closes both, and the focus goes back to what opened them. With a phone's or a tablet's on-screen keyboard open, the panel takes the height that is left, with the field and Save in sight.
+- **A view may be written with Bootstrap or daisyUI**: the main area is not inside `.omp-ui`; a view that uses daisyUI puts `omp-ui` on its own root.
+- **The style** is the platform's, in the `--omp-shell-*` variables at the top of `shell.css`: text `#0f172a`, secondary text `#475569`, borders of fields and buttons `#cbd5e1`, lines `#e2e8f0`, surfaces `#f8fafc` and `#f1f5f9`; weight 500 for titles, names and labels; text 13px, secondary text 12px and controls 30px high, or 14px, 14px and 44px on a phone and wherever there is touch (fields 16px). The shell gives them to daisyUI's and Bootstrap's own variables, so a view follows them with `omp:text-base-content`, `omp:bg-base-200`, `omp:border-base-300`, `omp:font-semibold`, `omp:btn`... or Bootstrap's classes, and needs no colours or sizes of its own. A button is white with a thin border, unless it is Save, an edit or discuss button, or `omp:btn-ghost`.
+- **The colours of editing and discussing** are the platform's, the same in every product: `--omp-color-edit` (`#ec7014`) and `--omp-color-discuss` (`#d03a50`), in `shell.css`; a product's `tokens.json` can't set them. Icons and text on both are white. On the edit colour the contrast is 3.05:1: enough for an icon (WCAG asks 3:1), below the 4.5:1 it asks for text of this size; white text there (Save and similar buttons, `--omp-color-on-edit`) is the author's decision (December 2026). On the discuss colour it is 4.77:1, enough for both. `<button class="omp-edit-button">` and `<button class="omp-discuss-button">`, with an icon and an `aria-label`, are the small filled buttons; the second opens the panel's Chat tab. `data-edit-field="<field>"` on a button edits that field: `title`, `release` and `description` in the Details tab, any other in the platform's field editor (a modal). The `.html-edit-button` spans are not drawn in the shell.
+- **Editing in the panel.** The project's title and version, and its description, are edited in the Details tab with `formSession` (below), so with the same live updates, conflicts and presence as in a modal. The form stays in the page while another tab or view is open, or the panel is closed: nothing typed is lost, and being in the Chat tab counts as being in the chat. Selecting something else with unsaved changes asks: Save, Discard or Stay. So do Cancel, a link out of the project, the browser's Back button and signing out; a reload, or closing the tab, gives the browser's own warning (Safari on the iPhone has none). Without changes nothing asks. A save closes the form. "Unsaved" is shown next to what is being edited and on the button that opens the panel.
+- **The product's items in the panel.** A kind of item (section 3) with a form is edited in the Details tab too, with the same rules and no code of the product's. The template's notes, in `client.js`:
+
+  ```js
+  itemForms: {
+      notes: {                                               // a kind of both.js's items
+          fields: [
+              { name: 'title', label: 'tpl_note_title' },    // a string field of the item; an i18n key
+              { name: 'text', label: 'tpl_note_text', long: true }   // long: several lines
+          ]
+      }
+  }
+  ```
+
+  In the product's templates, `<button data-edit-item="notes" data-item-id="{{note.id}}">` selects a note, and `<button data-add-item="notes">` opens the form of a new one, which is in the project only once it is saved (`addItem`; an empty one is not saved). `selectedItemId()` (reactive) is the id of the item selected, or null, to mark it. `{{> UnsavedMark kind="notes" id=note.id}}` shows "Unsaved" while that item's form has unsaved changes; without `id`, while a new item's form has (next to the button that adds one). The form has a Delete button, which asks for confirmation in a modal, and a button for the item's own chat. When someone else deletes the item, the form says so, keeps what the user typed, and its Save becomes "Save as new". The fields are text only; an editor that needs more is still a modal. A form for a kind or a field that doesn't exist, or without `"layout": "shell"`, stops the app at startup.
+- **The chat** is in the panel's Chat tab, not in the dock's column. It is in the page only while the tab can be seen (the tab open, and the drawer or the sheet too), so a message is marked as read only once the user has it in front of them, and not in a hidden tab of the browser. A dot in the discuss colour, with the text "New messages" for screen readers, is on the Chat tab and on the button that opens the panel, until the messages of the whole project's room and of the selected item's are read; it says nothing about the other rooms (they are in the Discussions view). The tab follows what is selected, with "Whole project" and "This item" (title and version share the title's room, `<projectId>-title`). What the user was typing stays when the tab or the panel closes. While a modal is open the chat is a column of the modal, as described below, and the presence markers follow the same rules.
+
+**The shared style variables** are in `:root`, at the top of `shell.css`. A product's CSS may read them (`color: var(--omp-shell-ink-2)`), where a class doesn't do; it never sets them.
+
+| Variable | What it is | Value |
+|---|---|---|
+| `--omp-color-edit`, `--omp-color-on-edit` | editing: the fill of edit buttons and Save, what is written on it; the edits in the chart | `#ec7014`, `#fff` |
+| `--omp-color-discuss`, `--omp-color-on-discuss` | discussing: the same, for discuss buttons, Send, the dot of new messages; the comments in the chart | `#d03a50`, dark or white by itself |
+| `--omp-shell-ink`, `--omp-shell-ink-2` | text, secondary text | `#0f172a`, `#475569` |
+| `--omp-shell-field` | the borders of fields and buttons | `#cbd5e1` |
+| `--omp-shell-lines`, `--omp-shell-line` | the colour of lines; a whole border (`1px solid`) | `#e2e8f0` |
+| `--omp-shell-surface`, `--omp-shell-surface-2` | the two grey surfaces | `#f8fafc`, `#f1f5f9` |
+| `--omp-shell-weight` | titles, names, labels, buttons | `500` |
+| `--omp-shell-text`, `--omp-shell-text-2` | the size of text and of secondary text (larger on a phone and with touch) | 13px, 12px |
+| `--omp-shell-size`, `--omp-shell-button` | a tenth of a control's height (larger on a phone and with touch); the side of the small edit and discuss buttons (with touch it stays, and what takes the touch around it is 44px) | 3px, 24px |
+| `--omp-shell-header`, `-tabs`, `-panel`, `-views`, `-bar`, `-sheet` | the layout: heights of the header, the panel's tabs, the bottom bar and the sheet, widths of the panel and the sidebar | the platform's only: don't read them either |
+
+**What a product must not change.** The shell is the same in every product, so that who knows one knows the others. A product writes its views, its forms' declaration, its texts and its theme (`tokens.json`); the rest is the platform's:
+
+- the variables above, and the colours of editing and discussing: `tokens.json` refuses them (an unknown token stops the app), a product's CSS must not set them, nor use the two colours for anything else;
+- the shell's templates (`Shell...`), elements and classes (`.omp-shell...`, `.omp-ui`, `.omp-edit-button`, `.omp-discuss-button`): a product may put the last three on its own elements, and has no CSS rule for any of them;
+- the header, the sidebar, rail and bottom bar, the panel and its three tabs, the widths at which they change, and the platform's own views (Overview, Discussions, JSON, Versions), whose ids (`view-overview`, `view-discussions`, `view-jsoncode`, `view-versions`) no tab of a product may have;
+- the forms of the Details tab: their buttons, the questions about unsaved text, conflicts, presence, Delete's confirmation. A product declares the fields; it adds nothing to the form and doesn't save it by itself;
+- the address (`?view=`) and the browser's title.
+
+A product uses only what is described here: the attributes `data-edit-item`, `data-add-item`, `data-item-id` and `data-edit-field`, the templates `UnsavedMark`, `selectedItemId()` and the variables. The other `data-` attributes and ids in the shell's templates may change without notice. Only the tokens, the template prefix and the declared forms are checked at startup; the rest is a rule, not a check. If a product needs something else from the shell, it is a change to the platform: ask for it there.
 
 ### Real-time helpers (0.4)
 
 Several people may have the same project, the same item, the same form open (REALTIME.md, sections 10 and 13). The platform gives the client side of it:
 
 - **Presence.** The project page records who has it open (`ProjectPresence`, readers only, gone when the page or the connection closes, or 30 s after the last heartbeat) and shows them under "Participants" ("Here now", each user in their colour). `setEditing(key, [{ itemId, field }])` says what one of the product's forms is editing (`[]` when it closes; `itemId` null for a field of the project); `editorsOf(itemId, field)` (reactive) are the users editing that field in another session (another window, the same user's too; never this one): with `formSession`, the field a session is in, or the one it left while it is in the chat dock, or for 10 s after it left it otherwise (since 12 December 2026, REALTIME.md 14.8; another field, closing the form or the page end it at once); `presenceMarkers(template, { itemId, root })` outlines the `[data-field]` elements others are editing, in their colour, with the label "X is editing this now"; `whoIsHere()`, `userColor(userId)`. A warning only: nothing is locked.
-- **Forms.** `formSession(template, { projectId, kind, itemId, read, root, changedBy, widgets, save })`, in `onRendered`: each `input`, `textarea` or `select` with `data-field="<field>"` (a dotted path for a nested field: `time.start`) is a field; `type="number"` (or `data-field-type="number"`) gives a number (empty: `null`); a `select` made into a select2 is followed (its changes, its focus; markers and notices go on its visible box). A field that is not an input is a widget: `widgets: { field: { element, get, set, subscribe } }`; for the platform's date pickers, `dateTimeWidget(picker, element)` (with `inlineDateTimePicker`; the value is a `Date`). `save(changes)` replaces the default save (e.g. a product method that also moves the item or geocodes first): it returns a promise of a result of the same kind (`{ status, applied, conflicts }`). It copies the values when the form opens (no `value=` in the template), never overwrites what the user is typing (focused, or changed and not saved), updates the other fields live, shows a change made meanwhile under the field with "Use theirs" / "Keep mine", saves the changed fields with their `from` (`updateItem` for a `kind`, `updateProjectFields` without), shows a conflict with both values, who saved, "Save mine instead" / "Take theirs", disables the `[data-form-save]` buttons when the item is deleted, and reports presence and markers by itself. `form.save()` returns a promise of the operation's result (`status: 'unchanged'` when nothing changed): close the modal on `ok`, keep it open otherwise.
+- **Forms.** `formSession(template, { projectId, kind, itemId, read, root, changedBy, widgets, save, deletedText })`, in `onRendered`: each `input`, `textarea` or `select` with `data-field="<field>"` (a dotted path for a nested field: `time.start`) is a field; `type="number"` (or `data-field-type="number"`) gives a number (empty: `null`); a `select` made into a select2 is followed (its changes, its focus; markers and notices go on its visible box). A field that is not an input is a widget: `widgets: { field: { element, get, set, subscribe } }`; for the platform's date pickers, `dateTimeWidget(picker, element)` (with `inlineDateTimePicker`; the value is a `Date`). `save(changes)` replaces the default save (e.g. a product method that also moves the item or geocodes first): it returns a promise of a result of the same kind (`{ status, applied, conflicts }`). It copies the values when the form opens (no `value=` in the template), never overwrites what the user is typing (focused, or changed and not saved), updates the other fields live, shows a change made meanwhile under the field with "Use theirs" / "Keep mine", saves the changed fields with their `from` (`updateItem` for a `kind`, `updateProjectFields` without), shows a conflict with both values, who saved, "Save mine instead" / "Take theirs", disables the `[data-form-save]` buttons and says so when the item is deleted (`deletedText`: other words for it), and reports presence and markers by itself. `form.save()` returns a promise of the operation's result (`status: 'unchanged'` when nothing changed): close the modal on `ok`, keep it open otherwise.
 - **Redraws.** `redrawFrom(template, { data, draw, keep, restore })` draws a D3 (or any code-drawn) view in the template's own autorun, so it stops with the page; only when `data()` changes (ask it for the fields the view draws: not the whole project, whose versions count, `lastUpdatedAt` and `users` change with every edit); `keep()` before each redraw and `restore(kept)` after it keep the user's zoom, pan and selection. `zoomKeeper(d3, { listen, target, zoom })` gives `keep` and `restore` for a d3-zoom (the platform has no D3: pass the product's). Never use `Tracker.autorun` in a template: it outlives the page (OpenMetaDesign's timeline redrew every project page visited before 0.4).
-- **The chat dock.** On a project page, the project's chat is in a column on the right (from Bootstrap's `lg` up; below it, a "Chat" button opens it as a drawer), also while a modal is open. Its tabs: "Whole project" (`<projectId>-project`) and "This item" (the room the open modal set in `discussionToShow`), with unread counts; it follows the open modal, but while the user types a message it offers the switch instead. Nothing to do for a product whose modals set `discussionToShow`; give the item kinds a `name` for the dock's title. With a modal open, the dock is a column of the modal (the `Modal` helper adds it to the modal's `.modal-dialog`), so the modal keeps its focus trap; below `lg` it goes under the modal's content.
+- **The chat dock.** On a project page (without the shell), the project's chat is in a column on the right (from Bootstrap's `lg` up; below it, a "Chat" button opens it as a drawer), also while a modal is open. Its tabs: "Whole project" (`<projectId>-project`) and "This item" (the room the open modal set in `discussionToShow`), with unread counts; it follows the open modal, but while the user types a message it offers the switch instead. Nothing to do for a product whose modals set `discussionToShow`; give the item kinds a `name` for the dock's title. With a modal open, the dock is a column of the modal (the `Modal` helper adds it to the modal's `.modal-dialog`), so the modal keeps its focus trap; below `lg` it goes under the modal's content.
 
 ## 5. Brand
 
@@ -275,31 +327,32 @@ The product imports platform code only from here. The **bold** names are the one
 
 | Side | Export | What |
 |---|---|---|
-| both | `platformVersion` | `'0.4'` |
+| both | `platformVersion` | `'0.5'` |
 | both | **`defineProduct`** | the declaration (section 2) |
 | both | **`Projects`**, `ProjectSchema`, **`Settings`**, `Discussions` | collections and the project schema |
-| both | **`i18n`** | universe:i18n: `i18n.__('key')`; in templates `{{_ "key"}}` |
+| both | `i18n` | universe:i18n: `i18n.__('key')`; in templates `{{_ "key"}}` |
 | both | `autoValueUsername` | for the product's own schemas' `createdBy` fields |
 | both | `ProjectVersions` | the version history (0.4; section 3) |
-| server | **`updateProjectFields`**, `addItem`, `updateItem`, `removeItem`, `moveItem`, `findItem(projectId, kind, itemId)` | item operations with the per-field check (0.4; section 3) |
+| server | `updateProjectFields`, `addItem`, `updateItem`, `removeItem`, `moveItem`, `findItem(projectId, kind, itemId)` | item operations with the per-field check (0.4; section 3) |
 | server | `recordVersion(userId, projectId, entry)`, `projectVersions(projectId)`, `COALESCE_MS` | the version history (0.4) |
-| server | **`editProject(userId, projectId, change, options)`** | see below |
+| server | `editProject(userId, projectId, change, options)` | see below |
 | server | `requireProjectEditor(userId, projectId)`, `requireProjectReader(userId, projectId)`, `requireLoggedIn(userId)`, `requireProjectOwnerOrAdmin(userId, projectId)`, `canEditProject(userId, projectId)`, `canReadProject(userId, projectId)` | the permission rules: the `require...` ones throw `Meteor.Error('not-authorized')` |
 | server | `publishProjectDocuments(sub, projectId => [cursors])` | a publication of what belongs to projects: only the projects the user can read, following changes of access (see "Reading" below) |
 | server | `updateProjectAsync`, `saveProjectChange` | the two halves of `editProject`, for special cases (below) |
 | server | `autoValueContext(userId)` | write options for the product's own collections' autoValues |
 | server | `publishProjectAutocomplete(sub, collection, selector, options, field, fields, projectField)` | an autocomplete search among the documents of the projects the user can read |
 | server | `autocompleteCursor` | an autocomplete search on any collection (not limited to readable projects: don't use it for project documents) |
-| client | **`currentProject()`**, **`currentProjectId()`** | the project of the current project page (reactive) |
-| client | **`Modal`** | `Modal.show(templateName, data)`, `Modal.hide(templateInstance)` |
+| client | **`currentProject()`**, `currentProjectId()` | the project of the current project page (reactive) |
+| client | **`selectedItemId()`** | the id of the product's item selected in the shell's Details tab, or null (reactive; section 4) |
+| client | `Modal` | `Modal.show(templateName, data)`, `Modal.hide(templateInstance)` |
 | client | `Tables`, `tabTooltips`, `inlineDateTimePicker`, `pickedDate`, `dateTimeWidget` | the platform's tables and form helpers (`dateTimeWidget`: a date picker as a field of `formSession`, 0.4) |
 | both | `ProjectPresence` | who has a project open and what they edit (0.4; section 4, "Real-time helpers") |
 | client | `formSession`, `editorsOf`, `whoIsHere`, `userColor`, `setEditing`, `presenceMarkers`, `redrawFrom`, `zoomKeeper` | the form rules, presence and redraws (0.4; section 4) |
 
-**`editProject`** checks that the user can edit the project (an admin, its owner or an invited user), makes the change, and saves the new version (numbered, with the diff against the project as it was), adds the user to `users[]` and counts the edit. The template's method is one call:
+**`editProject`** checks that the user can edit the project (an admin, its owner or an invited user), makes the change, and saves the new version (numbered, with the diff against the project as it was), adds the user to `users[]` and counts the edit. A method can be one call:
 
 ```js
-await editProject(this.userId, projectId, { $set: { notes: notes } });
+await editProject(this.userId, projectId, { $set: { summary: summary } });
 ```
 
 When the change is computed from the project, written in several steps, or writes the product's own collections too, pass a function. It runs after the check; `update(selector, modifier, updateOptions)` writes this project only (its `_id` is always added to the selector):
@@ -337,7 +390,7 @@ Use it, instead of `editProject`, for a change that is not an edit of the projec
 }
 ```
 
-Such a change shows in no version: the next edit's diff starts from the project as it is then, positions included. "Last updated at" on the project page does change. `saveProjectChange` is the other half (version, `users[]`, statistics), for a write that `editProject` can't express; every method of OpenMetaDesign and the template goes through `editProject`.
+Such a change shows in no version: the next edit's diff starts from the project as it is then, positions included. "Last updated at" on the project page does change. `saveProjectChange` is the other half (version, `users[]`, statistics), for a write that `editProject` can't express; every method of OpenMetaDesign goes through `editProject` or the item operations.
 
 With a modifier object, `options` may also have `selector` (e.g. `{ 'processes.id': processId }` for a positional `$`) and `updateOptions`. `editProject` returns what the function returns. OpenMetaDesign's twelve methods and the platform's `editProjectField` use it.
 
@@ -355,7 +408,15 @@ A product that uses npm packages of its own has its own `package.json` and `pack
 - After changing the product's `package.json`: `meteor npm install --package-lock-only` in the product, commit both files, then `meteor npm run install-product-deps` in `app/`.
 - A product without npm packages (OpenMetaTemplate) has no `package.json`. `npm audit` runs in each repo: the platform's no longer sees the products' packages.
 
-## 11. What changed from platform 0.3
+## 11. What changed from platform 0.4
+
+A product written for 0.4 needs one change: `"platform": "0.5"` in `product.json`. Without the shell, nothing else is different for it.
+
+New in 0.5, for a product that wants it: the shell (`"layout": "shell"`), and in it `projectPage.itemForms`, the `label` and `help` of a tab, `{{> UnsavedMark}}` and `selectedItemId()` (section 4); Tailwind and daisyUI classes with the prefix `omp:` ([UI-THEMES.md](UI-THEMES.md)). `Omp` is now reserved: no product may have it as its `prefix`.
+
+Nothing that worked in 0.4 stops working; the number changes because the other way round it does: 0.4 refuses `itemForms` as an unknown key, and ignores `layout`. The platform and its products move together: each accepts only the same number.
+
+## 12. What changed from platform 0.3
 
 A product written for 0.3 needs these changes (OpenMetaDesign's and OpenMetaTemplate's commits on their `realtime-core` branches show them):
 
@@ -366,7 +427,7 @@ A product written for 0.3 needs these changes (OpenMetaDesign's and OpenMetaTemp
 
 Added later within 0.4, without a version change because nothing existing breaks (branch `font-plex`, 2026-12-12): the `font.mono`, `font.h1-weight` and `font.heading-weight` tokens; the `BrandName` and `BrandTitle` templates (section 5); the default fonts (IBM Plex Sans, IBM Plex Mono, Dosis for the brand only, instead of Bootstrap's system fonts); `font.display` now applies to the brand only, and the generic home page's tagline is in `font.body`. A product without font tokens changes look (its text is in IBM Plex Sans); one with its own `font.body` keeps it. A product that gives `font.mono` needs a platform with this change.
 
-## 12. What changed from platform 0.2
+## 13. What changed from platform 0.2
 
 A product written for 0.2 needs these changes (OpenMetaDesign's and OpenMetaTemplate's commits "platform 0.3" show them):
 
@@ -377,7 +438,7 @@ A product written for 0.2 needs these changes (OpenMetaDesign's and OpenMetaTemp
 
 Added later within 0.3, without a version change because nothing existing changes (branch `brand-mark`): the brand's optional `mark` and its copy in `tokens.json` (section 5). A 0.3 product without a mark works and looks as before, including one that wrote its mark into `title` (as OpenMetaDesign did before it moved it to `mark`).
 
-## 13. What changed from platform 0.1
+## 14. What changed from platform 0.1
 
 A product written for 0.1 needs these changes (OpenMetaTemplate's commit "Product Template 0.2.0" shows all of them):
 
@@ -392,7 +453,7 @@ A product written for 0.1 needs these changes (OpenMetaTemplate's commit "Produc
 9. Static files: in `public/`, with `/product/` URLs.
 10. `updateSettings` takes an object (`{ TOS, privacy, ... }`), not three strings.
 
-## 14. What the second product taught us (platform 0.1)
+## 15. What the second product taught us (platform 0.1)
 
 Found by running the platform with the template product (the test scripts, then outside the repos, now in `tests/` and the template's `tests/app/`: `notes.js`, and `routes.js`, `security.js`, `permissions.js`, `chat-trace.js` with `BASE=http://localhost:3100`), and fixed on `platform-contract` or `platform-api`:
 

@@ -27,16 +27,26 @@ function mongodb() {
 // A new page in a new browser context (cookies and local storage of its own: one user per context)
 const newPage = async b => (await b.newContext()).newPage();
 
+// Waits until Meteor has started on the page and is connected to the server, however long the bundle takes to load
+// (up to `timeout` ms). Before anything that uses Meteor in the page: never a fixed time after goto().
+// It does not wait for the page's "load" event, nor do the helpers' goto() (DOM_READY): the icon font's stylesheet comes
+// from a CDN (natestrauser:font-awesome), and when that connection stalls "load" never comes, though the page works:
+// goto() then fails after 30 seconds.
+const DOM_READY = { waitUntil: 'domcontentloaded' };
+const ready = (p, timeout = 60000) => p.waitForFunction(() => {
+  const M = window.Meteor; return document.readyState !== 'loading' && !!M && !!M.status && M.status().connected && !!(window.Package || {})['accounts-password'];
+}, null, { timeout });
+
 // Signs up a new user through the sign-up form (its e-mail <name>@example.com, every other field "X"); returns the
 // logged-in page. makePage: how to open the page (default newPage).
 async function register(b, name, makePage = newPage) {
   const p = await makePage(b);
-  await p.goto(env.base + '/login'); await p.click('#at-signUp'); await p.waitForSelector('#at-field-password_again');
+  await p.goto(env.base + '/login', DOM_READY); await p.click('#at-signUp'); await p.waitForSelector('#at-field-password_again');
   for (const id of await p.$$eval('.at-form input:not([type=hidden])', e => e.map(x => x.id))) {
     const f = id.replace('at-field-', '');
     await p.fill('#' + id, f.startsWith('password') ? password : f === 'email' ? name + '@example.com' : f === 'username' ? name : 'X');
   }
-  await p.click('#at-btn'); await p.waitForURL('**/me'); await p.waitForTimeout(1000);
+  await p.click('#at-btn'); await p.waitForURL('**/me', DOM_READY); await p.waitForTimeout(1000);
   return p;
 }
 // Signs up a new user and returns its id (its browser context is closed)
@@ -47,20 +57,31 @@ async function registerId(b, name) {
 // Logs a user in through the login form; returns the page
 async function login(b, user, makePage = newPage) {
   const p = await makePage(b);
-  await p.goto(env.base + '/login'); await p.waitForSelector('#at-field-username_and_email');
+  await p.goto(env.base + '/login', DOM_READY); await p.waitForSelector('#at-field-username_and_email');
   await p.fill('#at-field-username_and_email', user); await p.fill('#at-field-password', password);
-  await p.click('#at-btn'); await p.waitForURL('**/me'); await p.waitForTimeout(1000); return p;
+  await p.click('#at-btn'); await p.waitForURL('**/me', DOM_READY); await p.waitForTimeout(1000); return p;
 }
 // A logged-out page, once Meteor has started
 async function anonymous(b) {
-  const p = await newPage(b); await p.goto(env.base + '/'); await p.waitForTimeout(2500); return p;
+  const p = await newPage(b); await p.goto(env.base + '/', DOM_READY); await ready(p); return p;
 }
-// Logs the admin in on a page with Meteor.loginWithPassword (faster than the form)
-const loginWithPassword = (p, user = adminUser) => p.evaluate(([u, pw]) => new Promise((r, j) =>
-  Meteor.loginWithPassword(u, pw, e => e ? j(e) : r())), [user, password]);
+// Logs the admin in on a page with Meteor.loginWithPassword (faster than the form), once Meteor has started
+async function loginWithPassword(p, user = adminUser) {
+  await ready(p);
+  await p.evaluate(([u, pw]) => new Promise((r, j) => Meteor.loginWithPassword(u, pw, e => e ? j(e) : r())), [user, password]);
+}
+// The same with a login token (localStorage's Meteor.loginToken of a page of that user)
+async function loginWithToken(p, token) {
+  await ready(p);
+  await p.evaluate(t => new Promise((r, j) => Meteor.loginWithToken(t, e => e ? j(e) : r())), token);
+}
 
 // Where scripts put their screenshots: SCREENSHOTS, or else tests/traces/screenshots/ (not in git); made if missing
 const screenshotsDir = path.resolve(process.env.SCREENSHOTS || path.join(env.testsDir, 'traces/screenshots'));
 fs.mkdirSync(screenshotsDir, { recursive: true });
 
-module.exports = { ...env, adminUser, password, mongodb, screenshotsDir, newPage, register, registerId, login, anonymous, loginWithPassword };
+// Whether the product in the slot uses the shell ("layout": "shell" in its product.json): another project page
+const manifest = path.join(env.productDir, 'product.json');
+const usesShell = fs.existsSync(manifest) && JSON.parse(fs.readFileSync(manifest, 'utf8')).layout === 'shell';
+
+module.exports = { ...env, DOM_READY, usesShell, adminUser, password, mongodb, screenshotsDir, newPage, register, registerId, login, anonymous, ready, loginWithPassword, loginWithToken };

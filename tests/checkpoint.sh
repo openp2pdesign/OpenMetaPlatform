@@ -15,9 +15,11 @@
 #   again after the change with another label.
 # Platform scripts: the vendored CSS files exist (APP), permissions.js,
 # visibility.js, settings.js, assets.js, realtime-items.js, presence.js,
-# chat-dock.js, redraw.js (checks); chat-trace.js, security.js,
-# security2.js, routes.js (traces). Then the product's own scripts, listed in
-# its tests/app/suite.json (see tests/README.md).
+# chat-dock.js, redraw.js (checks), and for a product with "layout": "shell"
+# the shell's: shell.js, shell-edit.js, shell-leave.js, shell-dialog.js,
+# shell-pages.js (checks); chat-trace.js, security.js, security2.js, routes.js
+# (traces). Then the product's own scripts, listed in its tests/app/suite.json
+# (see tests/README.md).
 # chat-trace.js needs two more users, CHAT_B (default chatuserb) and CHAT_C
 # (default chatuserc): signed up if they don't exist.
 # Prints one line per script, then "CHECKPOINT OK" or "CHECKPOINT FAILED" (and
@@ -27,7 +29,7 @@
 # the scripts that read it.
 set -uo pipefail
 
-usage() { sed -n '2,26p' "$0" | sed 's/^# \{0,1\}//'; exit 2; }
+usage() { sed -n '2,29p' "$0" | sed 's/^# \{0,1\}//'; exit 2; }
 label=""; ref="baseline"
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -61,7 +63,7 @@ check() { # name, output file
   if [ "$(tail -1 "$2")" = "ALL PASS" ]; then result "$1" ok; else result "$1" no "($(tail -1 "$2" | cut -c1-100))"; fi
 }
 # A trace: the same as the reference's (after a normalisation)
-trace() { # name, file name in the run's folder, normalisation (cat, norm or times)
+trace() { # name, file name in the run's folder, normalisation (cat, norm or chat_dates)
   if [ ! -s "$L/$2" ]; then result "$1" no "(no trace $2: see $L/$1.txt)"
   elif [ $compare = 0 ]; then result "$1 (recorded)" ok
   elif [ ! -f "$R/$2" ]; then result "$1 (recorded: the reference has no $2)" ok
@@ -70,7 +72,8 @@ trace() { # name, file name in the run's folder, normalisation (cat, norm or tim
 }
 # Ids, login tokens and times change from run to run
 norm() { sed -E 's/"(id|token|tokenExpires)\\":\\"[^\\]*\\"/\1/g; s/[A-Za-z0-9]{17}/<id>/g' "$1" | grep -v '"sub adminUsers": "ready'; }
-times() { sed -E 's/[0-9]{2}:[0-9]{2} [ap]m/<time>/g' "$1"; }
+# The chat's dates depend on the day of the run: replaced where they are right
+chat_dates() { node "$tests/omp/chat-dates.js" "$1"; }
 # timeout(1), if there is one (GNU coreutils; on macOS: brew install coreutils)
 if command -v timeout > /dev/null; then limit() { timeout "$@"; }; elif command -v gtimeout > /dev/null; then limit() { gtimeout "$@"; }; else limit() { shift; "$@"; }; fi
 run() { # timeout in seconds, script, arguments... (output in $L/<script name>.txt)
@@ -90,9 +93,18 @@ done
 for t in realtime-items presence chat-dock redraw; do
   run 600 "$tests/$t.js" "$L/$t.json"; check "$t" "$L/$t.txt"
 done
+# The shell, for a product that uses it (its chat and presence: chat-dock.js and
+# presence.js above run shell-chat-dock.js and shell-presence.js by themselves)
+if [ "$(node -p "require('$PRODUCT_DIR/product.json').layout || ''")" = shell ]; then
+  for t in shell shell-edit shell-leave shell-dialog shell-pages; do
+    run 600 "$tests/$t.js" "$L/$t.json"; check "$t" "$L/$t.txt"
+  done
+else
+  echo "--    $product does not use the shell: no shell scripts"
+fi
 chat_b="${CHAT_B:-chatuserb}"; chat_c="${CHAT_C:-chatuserc}"
 node "$tests/omp/ensure-users.js" "$chat_b" "$chat_c" > "$L/ensure-users.txt" 2>&1 || result "chat-trace users" no "(see $L/ensure-users.txt)"
-run 400 "$tests/chat-trace.js" "$chat_b" "$L/chat.json" "$chat_c"; trace chat-trace chat.json times
+run 400 "$tests/chat-trace.js" "$chat_b" "$L/chat.json" "$chat_c"; trace chat-trace chat.json chat_dates
 for t in security security2; do
   run 300 "$tests/$t.js"; trace "$t" "$t.txt" norm
 done

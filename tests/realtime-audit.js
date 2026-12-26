@@ -5,8 +5,8 @@
 // Usage: BASE=http://localhost:3300 node tests/realtime-audit.js [out.json]
 // Two logged-in browser contexts, A (the project's owner) and B (invited), both on the project page. The calls are
 // the ones the UI makes (Meteor.apply from each page), fired at the same moment with Promise.all for the races.
-// OpenMetaDesign (a new project has `processes`): every case; any other product (the template): the platform's
-// fields and the template's notes (tplEditNotes), the cases about arrays are skipped (the template has none).
+// OpenMetaDesign (a new project has `processes`): every case; any other product: the platform's fields (the
+// template's notes have their own script, its tests/app/notes.js).
 const { chromium } = require('playwright-core');
 const fs = require('fs');
 const helpers = require('./omp/helpers.js');
@@ -227,14 +227,6 @@ const flow = (title, a, b) => ({ title, description: 'fd', resource: 'r', type: 
       const d = (await project(pid)).description; if (d === 'desc A ' + i) aWins++; else if (d === 'desc B ' + i) bWins++;
     }
     note('2p description saved by both at once', { rounds: ROUNDS, aWins, bWins, lastTwoVersions: await lastDiffs(pid, 2) });
-    if (!omd) {
-      let na = 0, nb = 0;
-      for (let i = 0; i < ROUNDS; i++) {
-        await Promise.all([callIn(A, 'tplEditNotes', pid, 'notes A ' + i), callIn(B, 'tplEditNotes', pid, 'notes B ' + i)]);
-        const n = (await project(pid)).notes; if (n === 'notes A ' + i) na++; else if (n === 'notes B ' + i) nb++;
-      }
-      note('2t notes saved by both at once', { rounds: ROUNDS, aWins: na, bWins: nb });
-    }
   }
 
   // 6. A types in the description (the platform's field editor) while B saves it
@@ -249,16 +241,6 @@ const flow = (title, a, b) => ({ title, description: 'fd', resource: 'r', type: 
     const afterSameField = await A.inputValue('#new-field');
     await A.click('#confirm'); await A.waitForTimeout(1500);
     note('6 typing in the description while the other saves it', { afterBSavesTitle: afterOtherField, afterBSavesDescription: afterSameField, storedAfterASaves: (await project(pid)).description });
-    if (!omd) {
-      await A.click('.tpl-notes-edit'); await A.waitForTimeout(1200);
-      await A.fill('.tpl-notes-input', 'A is typing notes');
-      await callIn(B, 'editProjectField', pid, 'title', 'title again by B'); await A.waitForTimeout(1200);
-      const n1 = await A.inputValue('.tpl-notes-input');
-      await callIn(B, 'tplEditNotes', pid, 'notes saved by B'); await A.waitForTimeout(1200);
-      const n2 = await A.inputValue('.tpl-notes-input');
-      await A.click('.tpl-notes-save'); await A.waitForTimeout(1500);
-      note('6t typing in the notes while the other saves them', { afterBSavesTitle: n1, afterBSavesNotes: n2, storedAfterASaves: (await project(pid)).notes });
-    }
   }
 
   // 7. Rapid edits: how many versions, how big the document grows

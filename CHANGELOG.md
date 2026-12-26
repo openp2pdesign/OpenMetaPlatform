@@ -2,9 +2,28 @@
 
 The platform's changes that matter to products, newest first. The **contract version** is `platformVersion` in `app/imports/platform/api.js`; a product names the one it is written for in `product.json` (`"platform"`), and the platform refuses any other. A new minor version (0.2 → 0.3) breaks existing products; changes within a version add things and break nothing.
 
-How to move a product from one version to the next: the [product contract](docs/platform/PRODUCT-CONTRACT.md), sections 11 to 13.
+How to move a product from one version to the next: the [product contract](docs/platform/PRODUCT-CONTRACT.md), sections 11 to 14.
 
 0.4.0 is the platform's first release. The tags `v1.0` to `v1.6.1` in this repo's history are OpenMetaDesign's, from before the split.
+
+## Unreleased (contract 0.5)
+
+The contract is **0.5**: every product must say `"platform": "0.5"` in `product.json`, and nothing else changes for a product without the shell. A product that uses the shell doesn't work on 0.4, so the number tells the two apart (contract, section 11).
+
+- Tailwind and daisyUI classes have one prefix, `omp:`, in the platform and in every product, with the reset area `.omp-ui` (`docs/platform/UI-THEMES.md`). They are built into every product's CSS.
+- The **shell**, a new layout of the project page, for a product with `"layout": "shell"` in `product.json` (contract, section 4): the views in a sidebar, the product's view in the middle, a panel with Details, Chat and Pins; a rail and a drawer on a tablet, a bottom bar and a bottom sheet on a phone. A product without it changes in nothing, its CSS included. The chat is in the panel's Chat tab instead of the dock; with a modal open it is a column of the modal, as without the shell. The project's title and version, and its description, are edited in the Details tab, with the modals' rules (live updates, conflicts, "X is editing this now"); unsaved text stays while another tab is open, and selecting something else asks: Save, Discard or Stay. The Chat tab follows what is selected. A product's items can be edited there too (below). Deleting asks in a modal; inviting is still a modal; Pins is empty.
+- `projectPage.itemForms` (contract, section 4): the forms of a product's items in the shell's Details tab, declared, not written: create, edit, delete, the item's chat, and "Save as new" when someone else deletes what one is editing. `selectedItemId()` is the item selected. The template uses both: its notes are now a list (`tplNotes`), and the one text of its version 0.4.0 (`notes`) is not converted: it stays in the database, and the new version does not show it.
+- The shell never loses typed text without asking: a link, Back, signing out and Cancel ask (Save, Discard, Stay), a reload gives the browser's warning; "Unsaved" marks the item and the button that opens the panel, `{{> UnsavedMark}}` in a product's templates. `formSession` has an optional `changed` callback. `tests/shell-leave.js`.
+- The shell's sheet, on a phone, is a dialog: the focus stays inside, the page behind it is inert, Escape closes it and gives the focus back. With the on-screen keyboard open the field and Save stay in sight. A question about unsaved changes no longer shows two Save buttons. `tests/shell-dialog.js`.
+- Every product: `<html>` has `lang`, the user's language (`en` from the server, then `client/lib/i18n.js`).
+- The shell: the browser's title is view, project, product; the Overview's chart is bars per day, with a summary in words (the pages without the shell keep the line chart, as it was); the Details tab's help is the view's (`help`, an optional i18n key of a tab of `projectPage.tabs`); the tablet's rail has names under the icons; "Saved." and "Deleted." no longer cover the panel. `tests/shell-pages.js`.
+- The shell has a thinner style, in variables that daisyUI and Bootstrap follow (contract, section 4): weight 500, text 13px and controls 30px high with a mouse, slate greys, white buttons with a thin border, a thinner focus outline. Sizes on a phone and with touch stay.
+- The shell's chart has the edits in the edit colour and the comments in the discuss colour. Its pages have all their texts in Spanish (some were empty, as the chat's Send button); "discuss" is "Conversar", "discussions" "Conversaciones". On a phone a longer name in the bottom bar takes room from the shorter ones instead of being cut.
+- The contract lists the shell's style variables and what a product must not change (section 4); `docs/platform/PRODUCT-STYLE.md`, section 6, has the reasons.
+- `tests/checkpoint.sh` runs the shell's scripts for a product that uses it. The tests wait for Meteor, not a fixed time, nor the icon font's CDN; `chat-trace.js`'s dates are checked against the day of the run.
+- A tab of `projectPage.tabs` may have a `label`, an i18n key: its short name in the shell's sidebar.
+- `tests/shell.js` checks the shell, `tests/shell-chat-dock.js` its chat (`chat-dock.js` runs it by itself for a product with the shell), `tests/shell-presence.js` presence and the form rules (`presence.js` runs it in the same way), `tests/shell-edit.js` the rest of the editing; `chat-trace.js` works with both layouts.
+- A product can't have the prefix `Omp` in `product.json`: it is the platform's.
 
 ## 0.4.0 — 21 December 2026
 

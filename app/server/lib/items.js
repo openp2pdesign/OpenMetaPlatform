@@ -7,7 +7,7 @@
 //   await updateItem(userId, projectId, kind, itemId, { title: { from, to } })
 //   await removeItem(userId, projectId, kind, itemId, { with: [{ kind, itemId }] })
 //   await moveItem(userId, projectId, kind, itemId, { parentId, at, fields })
-//   await updateProjectFields(userId, projectId, { notes: { from, to } })
+//   await updateProjectFields(userId, projectId, { title: { from, to } })
 //
 // Each one: checks the user (an editor of the project, then the product's
 // canEditItem), writes only that item with one MongoDB update, runs the
@@ -589,7 +589,7 @@ export const moveItem = async function(userId, projectId, kind, itemId, options 
 // The project's own fields (title, description, release, license and the
 // product's editableProjectFields), with the same per-field check.
 // options.fields (server only, for a product's own method): the fields this
-// call may change instead, e.g. the template's notes (tplEditNotes).
+// call may change instead.
 export const updateProjectFields = async function(userId, projectId, changes, options = {}) {
     check(projectId, String);
     checkChanges(changes, options.fields || editableProjectFields());

@@ -232,6 +232,10 @@
   flex-wrap: wrap;
   gap: 0.5rem;
 }
+/* A question's three buttons in one row, in longer languages too (Guardar, Descartar, Quedarse) */
+.omp-shell-ask .omp\:btn {
+  --btn-p: 0.625rem;
+}
 /* The form's own buttons stay in sight while a long text scrolls */
 .omp-shell-form form > .omp-shell-actions {
   position: sticky;

@@ -66,7 +66,8 @@ Template.ShellActivity.onRendered(function() {
     const line = { lineStyle: { color: colour('--color-base-300') } };
     const chart = echarts.init(container);
     chart.setOption({
-        color: [colour('--bs-primary') || '#0d6efd', colour('--bs-success') || '#198754'],
+        // The edits in the edit buttons' colour, the comments in the discuss buttons'
+        color: [colour('--omp-color-edit'), colour('--omp-color-discuss')],
         textStyle: text,
         grid: { left: 5, right: 5, top: 30, bottom: 5, containLabel: true },
         legend: { top: 0, left: 0, textStyle: text },

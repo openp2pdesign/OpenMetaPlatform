@@ -16,7 +16,7 @@ const { wait, until, call, field, openForm } = T;
     const html = await (await fetch(T.base + '/')).text();
     check('lang: the server writes the default language', /<html[^>]* lang="en"/.test(html), html.match(/<html[^>]*>/)[0]);
     const p = await T.anonymous(b); check('lang: en at first', await lang(p) === 'en'); await setLanguage(p, 'es'); await wait(200);
-    check('lang: it follows the user\'s choice', await lang(p) === 'es'); await p.reload(); await wait(1500); check('lang: and it is kept after a reload', await lang(p) === 'es'); await p.context().close();
+    check('lang: it follows the user\'s choice', await lang(p) === 'es'); await p.reload(); await T.ready(p); await wait(300); check('lang: and it is kept after a reload', await lang(p) === 'es'); await p.context().close();
   };
   if (!T.usesShell) { await language(); await b.close(); process.exit(end(process.argv[2])); }
 
@@ -46,6 +46,8 @@ const { wait, until, call, field, openForm } = T;
     const read = () => A.evaluate(() => { const c = require('echarts/core').getInstanceByDom(document.querySelector('.omp-shell-activity')).getOption(); return { days: c.xAxis[0].data, series: c.series.map(s => [s.type, s.name, s.data.join()]) }; });
     const want = { days: ['03-03-2026', '04-03-2026', '05-03-2026', '06-03-2026'], series: [['bar', 'Edits', '3,0,0,4'], ['bar', 'Comments', '0,5,0,0']] };
     check('chart: a bar per day, the samples of a day added up, the empty days too', (await until(async () => JSON.stringify(await read()) === JSON.stringify(want), 8000)).after !== null, await read());
+    const colours = await A.evaluate(() => require('echarts/core').getInstanceByDom(document.querySelector('.omp-shell-activity')).getOption().color.slice(0, 2));
+    check('chart: the edits in the edit colour, the comments in the discuss colour', colours.join() === '#ec7014,#d03a50', colours);
     const text = () => A.textContent('.omp-shell-activity-text'); check('chart: the summary in words', await text() === 'Edits: 7. Comments: 5. From 03-03-2026 to 06-03-2026.', await text());
     check('chart: an image with a name', await A.$eval('.omp-shell-activity', e => e.getAttribute('role') + ':' + e.getAttribute('aria-label')) === 'img:Edits and comments per day');
     await db.collection('projectstats').updateOne({ projectId: pid }, { $set: { dataByTopic: [{ topic: 1, topicName: 'Edits', dates: [{ date: at(3, 9), value: 2 }] }, { topic: 2, topicName: 'Comments', dates: [] }] } });
@@ -57,7 +59,7 @@ const { wait, until, call, field, openForm } = T;
     const { A } = await one('spw' + w, w, h); const phone = w < 768, wide = w >= 1280; await A.screenshot({ path: path.join(T.screenshotsDir, `shell-pages-${w}-overview.png`) });
     if (!phone && !wide) {
       const token = await A.evaluate(() => localStorage.getItem('Meteor.loginToken'));
-      const touch = await (await b.newContext({ viewport: { width: w, height: h }, hasTouch: true, isMobile: true })).newPage(); await touch.goto(T.base + '/'); await wait(1000); await touch.evaluate(k => new Promise((r, j) => Meteor.loginWithToken(k, e => e ? j(e) : r())), token); await touch.goto(A.url()); await touch.waitForSelector('.omp-shell-view'); await wait(800);
+      const touch = await (await b.newContext({ viewport: { width: w, height: h }, hasTouch: true, isMobile: true })).newPage(); await touch.goto(T.base + '/'); await T.loginWithToken(touch, token); await touch.goto(A.url()); await touch.waitForSelector('.omp-shell-view'); await wait(800);
       for (const [name, p] of [['mouse', A], ['touch', touch]]) {
         const rail = await p.evaluate(() => ({ width: Math.round(document.querySelector('.omp-shell-views').getBoundingClientRect().width), items: [...document.querySelectorAll('.omp-shell-views .omp-shell-view')].map(e => { const r = e.getBoundingClientRect(), i = e.querySelector('.fa').getBoundingClientRect(), t = e.querySelector('span'), s = t.getBoundingClientRect(); return { name: t.textContent, cut: t.scrollWidth > t.clientWidth + 1, height: Math.round(r.height), below: s.top >= i.bottom - 1, off: Math.round(Math.abs((i.top + s.bottom) / 2 - (r.top + r.bottom) / 2)), side: Math.round(Math.abs((i.left + i.right) / 2 - (r.left + r.right) / 2)) }; }) }));
         check(`rail (${name}): 72px, the whole name under each icon, both in the middle`, rail.width === 72 && rail.items.every(i => i.name && !i.cut && i.below && i.off <= 2 && i.side <= 1 && i.height >= (name === 'mouse' ? 40 : 44)), rail);

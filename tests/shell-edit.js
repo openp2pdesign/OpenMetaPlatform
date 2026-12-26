@@ -90,7 +90,7 @@ const CHAT = '.omp-chat-panel', TAB = '[data-panel-tab=chat]', SAVE = '.omp-shel
     if (phone) {
       const token = await A.evaluate(() => localStorage.getItem('Meteor.loginToken')); await A.context().close();
       p = await (await b.newContext({ viewport: { width: w, height }, isMobile: true, hasTouch: true })).newPage(); p.on('pageerror', e => pageErrors.push(String(e).slice(0, 200)));
-      await p.goto(T.base + '/'); await wait(1000); await p.evaluate(k => new Promise((r, j) => Meteor.loginWithToken(k, e => e ? j(e) : r())), token); await T.openPage(p, pid);
+      await p.goto(T.base + '/'); await T.loginWithToken(p, token); await T.openPage(p, pid);
     } else await p.setViewportSize({ width: w, height });
     const F = field('title'), D = field('description'), close = w < 1280;
     await openForm(p, 'heading'); check(w + ': the edit button opens the form', await p.isVisible(F)); await p.fill(F, 'The library garden'); await shot(p, w + '-form');

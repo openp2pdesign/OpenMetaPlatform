@@ -13,7 +13,7 @@
 const fs = require('fs');
 const path = require('path');
 const { chromium } = require('playwright-core');
-const { base, mongoUrl, register, adminUser, mongodb, screenshotsDir, usesShell } = require('./omp/helpers.js');
+const { base, mongoUrl, register, adminUser, mongodb, screenshotsDir, usesShell, loginWithToken } = require('./omp/helpers.js');
 const out = process.argv[2];
 if (!usesShell) { console.log('This product does not use the shell: run chat-dock.js'); process.exit(1); }
 
@@ -112,7 +112,7 @@ const TAB = '[data-panel-tab=chat]';
   // ---------------- a tablet and a phone (one after the other: they share A's unread messages)
   for (const [width, height, phone] of [[1024, 768, false], [390, 844, true]]) {
     const c = await b.newContext({ viewport: { width, height }, hasTouch: phone, isMobile: phone }); const p = await c.newPage(); watch(p);
-    await p.goto(base + '/'); await wait(1000); await p.evaluate(k => new Promise((r, j) => Meteor.loginWithToken(k, e => e ? j(e) : r())), tokenA); await open(p);
+    await p.goto(base + '/'); await loginWithToken(p, tokenA); await open(p);
     const opener = phone ? '.omp-shell-panel-button' : '.omp-shell-panel-toggle', text = 'for ' + width;
     check(width + ': no dot at first', await dot(p, opener) === null);
     await say(text);

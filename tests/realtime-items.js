@@ -11,7 +11,7 @@
 // QUICK=1 skips the 61-second wait of the coalescing window.
 const { chromium } = require('playwright-core');
 const fs = require('fs');
-const { base, mongoUrl, register, registerId, adminUser, mongodb } = require('./omp/helpers.js');
+const { base, mongoUrl, register, registerId, adminUser, mongodb, ready } = require('./omp/helpers.js');
 const { MongoClient } = mongodb();
 const out = process.argv[2];
 const ROUNDS = Number(process.env.ROUNDS || 10);
@@ -57,7 +57,7 @@ const until = async (fn, ms = 8000, step = 200) => {
   for (const p of [A, B]) p.on('pageerror', e => pageErrors.push(String(e).slice(0, 200)));
   const pid = await callIn(A, 'createProject');
   await callIn(A, 'updateInvitedUsersToProject', pid, [nameB]);
-  for (const p of [A, B]) { await p.goto(base + '/projects/' + pid); await p.waitForTimeout(3000); }
+  for (const p of [A, B]) { await p.goto(base + '/projects/' + pid); await ready(p); await p.waitForTimeout(3000); }
   const omd = Array.isArray((await project(pid)).processes);
   report.product = omd ? 'OpenMetaDesign (items activities, flows)' : 'other (project fields only)';
   console.log('product: ' + report.product + ', project ' + pid + ', A ' + nameA + ', B ' + nameB);
@@ -95,7 +95,7 @@ const until = async (fn, ms = 8000, step = 200) => {
   // ---------------- permissions (every product)
   {
     const S = await (async () => { const { login } = require('./omp/helpers.js'); return login(b, nameS); })();
-    await S.goto(base + '/'); await S.waitForTimeout(1500);
+    await S.goto(base + '/'); await ready(S);
     const r = await callIn(S, 'updateProjectFields', pid, { title: { from: 'title by A', to: 'stranger' } });
     const results = { updateProjectFields: r && r.error };
     if (omd) {
@@ -106,7 +106,7 @@ const until = async (fn, ms = 8000, step = 200) => {
       results.moveItem = (await callIn(S, 'moveItem', pid, 'flows', 'none', {})).error;
       results.invalidKind = (await callIn(A, 'updateItem', pid, 'nokind', 'x', { title: { from: 'a', to: 'b' } })).error;
     }
-    const anon = await (await b.newContext()).newPage(); await anon.goto(base + '/'); await anon.waitForTimeout(2000);
+    const anon = await (await b.newContext()).newPage(); await anon.goto(base + '/'); await ready(anon);
     results.anonymous = (await callIn(anon, 'updateProjectFields', pid, { title: { from: 'title by A', to: 'anon' } })).error;
     const expected = Object.keys(results).every(k => results[k] === (k === 'invalidKind' ? 'invalid-kind' : 'not-authorized'));
     check('permissions: a user not invited and an anonymous user are refused, an unknown kind is invalid', expected && (await project(pid)).title === 'title by A', results);

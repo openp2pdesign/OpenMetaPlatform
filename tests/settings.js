@@ -71,7 +71,7 @@ const fieldsFrom = (p, anon, pub) => p.evaluate(([anon, pub]) => new Promise(asy
   const t = Date.now().toString(36);
   const user = await register(b, 'setuser' + t);
   const admin = await login(b, adminUser);
-  const anon = await page(b); await anon.goto(base + '/'); await anon.waitForTimeout(2500);
+  const anon = await page(b); await anon.goto(base + '/'); await helpers.ready(anon); await anon.waitForTimeout(1000);
   const name = product.name; report.product = name;
   const publicKeys = Object.keys(Object.assign({}, PLATFORM, P.public)).sort();
   const secretKeys = Object.keys(P.secret).sort();

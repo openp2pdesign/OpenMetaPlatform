@@ -27,6 +27,12 @@ function mongodb() {
 // A new page in a new browser context (cookies and local storage of its own: one user per context)
 const newPage = async b => (await b.newContext()).newPage();
 
+// Waits until Meteor has started on the page and is connected to the server, however long the bundle takes to load
+// (up to `timeout` ms). Before anything that uses Meteor in the page: never a fixed time after goto().
+const ready = (p, timeout = 60000) => p.waitForFunction(() => {
+  const M = window.Meteor; return document.readyState === 'complete' && !!M && !!M.status && M.status().connected && !!(window.Package || {})['accounts-password'];
+}, null, { timeout });
+
 // Signs up a new user through the sign-up form (its e-mail <name>@example.com, every other field "X"); returns the
 // logged-in page. makePage: how to open the page (default newPage).
 async function register(b, name, makePage = newPage) {
@@ -53,11 +59,18 @@ async function login(b, user, makePage = newPage) {
 }
 // A logged-out page, once Meteor has started
 async function anonymous(b) {
-  const p = await newPage(b); await p.goto(env.base + '/'); await p.waitForTimeout(2500); return p;
+  const p = await newPage(b); await p.goto(env.base + '/'); await ready(p); return p;
 }
-// Logs the admin in on a page with Meteor.loginWithPassword (faster than the form)
-const loginWithPassword = (p, user = adminUser) => p.evaluate(([u, pw]) => new Promise((r, j) =>
-  Meteor.loginWithPassword(u, pw, e => e ? j(e) : r())), [user, password]);
+// Logs the admin in on a page with Meteor.loginWithPassword (faster than the form), once Meteor has started
+async function loginWithPassword(p, user = adminUser) {
+  await ready(p);
+  await p.evaluate(([u, pw]) => new Promise((r, j) => Meteor.loginWithPassword(u, pw, e => e ? j(e) : r())), [user, password]);
+}
+// The same with a login token (localStorage's Meteor.loginToken of a page of that user)
+async function loginWithToken(p, token) {
+  await ready(p);
+  await p.evaluate(t => new Promise((r, j) => Meteor.loginWithToken(t, e => e ? j(e) : r())), token);
+}
 
 // Where scripts put their screenshots: SCREENSHOTS, or else tests/traces/screenshots/ (not in git); made if missing
 const screenshotsDir = path.resolve(process.env.SCREENSHOTS || path.join(env.testsDir, 'traces/screenshots'));
@@ -67,4 +80,4 @@ fs.mkdirSync(screenshotsDir, { recursive: true });
 const manifest = path.join(env.productDir, 'product.json');
 const usesShell = fs.existsSync(manifest) && JSON.parse(fs.readFileSync(manifest, 'utf8')).layout === 'shell';
 
-module.exports = { ...env, usesShell, adminUser, password, mongodb, screenshotsDir, newPage, register, registerId, login, anonymous, loginWithPassword };
+module.exports = { ...env, usesShell, adminUser, password, mongodb, screenshotsDir, newPage, register, registerId, login, anonymous, ready, loginWithPassword, loginWithToken };

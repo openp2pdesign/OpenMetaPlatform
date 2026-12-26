@@ -34,7 +34,7 @@ async function pair(b, prefix, pageErrors) {
   await Promise.all([A, B].map(p => openPage(p, pid)));
   return { A, B, nameA: names[0], nameB: names[1], pid };
 }
-const openPage = async (p, pid) => { await p.goto(H.base + '/projects/' + pid + '?view=overview'); await p.waitForSelector('[data-edit-field=title]', { timeout: 30000 }); await p.waitForTimeout(800); };
+const openPage = async (p, pid) => { await p.goto(H.base + '/projects/' + pid + '?view=overview', H.DOM_READY); await p.waitForSelector('[data-edit-field=title]', { timeout: 30000 }); await p.waitForTimeout(800); };
 // Selects "heading" (title and version) or "description" with its edit button
 const openForm = async (p, item) => { await p.click('[data-edit-field=' + ITEM[item] + ']'); await p.waitForSelector(field(ITEM[item])); await p.waitForTimeout(300); };
 const isOpen = async p => !!(await p.$('.omp-shell-form'));

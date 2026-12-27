@@ -81,7 +81,7 @@ Server hooks, all optional (`server/product.js` gives a default for each one the
 | `async discussionTarget(attachedTo, projectId)` → `{ description, icon }` or undefined | `updateDiscussion`, for a new discussion: what it is attached to, if that is one of the product's elements of this project (select by `_id` *and* `projectId`: another project's element would show its title to this project's editors) | undefined |
 | `async discussionAdded(projectId, elementId, discussionId, writeOptions)` | `updateDiscussion`, once, when the discussion is created (its first comment): records it in the product's element (select by `_id` *and* `projectId`) | nothing |
 
-The template uses only `discussionTarget` (the name of a note's chat). OpenMetaDesign uses all five.
+The template uses only `discussionTarget` (the name of a note's chat) of these. OpenMetaDesign uses all five.
 
 ### Item operations and the per-field check (0.4)
 

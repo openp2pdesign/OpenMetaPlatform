@@ -155,7 +155,7 @@ const same = (what, got, want) => check(what, JSON.stringify(got) === JSON.strin
     return id;
   };
   const versionIds = {};
-  const kindA = omd ? 'activities' : 'notes', path0 = omd ? 'flows' : 'tplNotes';
+  const path0 = omd ? 'flows' : 'tplNotes';
   // (dated in the past below, once they are all in)
   if (omd) {
     const place = { latitude: 41.123456, longitude: 2.654321, address: TEXT, geocodedData: { city: TEXT } };
@@ -188,7 +188,7 @@ const same = (what, got, want) => check(what, JSON.stringify(got) === JSON.strin
     check('versions of the last 60 seconds are left out', !early.actions.some(a => ['created', 'edited', 'moved', 'deleted'].includes(a.verb)));
     check('... and the messages and invitations are there', ['commented', 'invited', 'removed'].every(v => early.actions.some(a => a.verb === v)));
     const about = early.actions.find(a => a.verb === 'commented' && a.about && ![second, 'description', 'release'].includes(a.about.id));
-    same('... and a message about an item too new for the list still has its kind', about && about.about.kind, omd ? 'activity' : 'notes');
+    same('... and a message about an item too new for the list still has its kind', about && about.about.kind, omd ? 'activity' : 'note');
   }
   await sleep(62000);
 
@@ -237,7 +237,7 @@ const same = (what, got, want) => check(what, JSON.stringify(got) === JSON.strin
   for (const [text, ids] of mentionTexts) same('mentions: ' + text.split(t).join(''), (messageOf(text) || {}).mentions, ids);
   same('about: the whole project, a field, something unknown', ['I leave', 'about a field', 'about something unknown'].map(x => messageOf(x).about),
     [{ kind: 'project', id: second }, { kind: 'field', id: 'description' }, null]);
-  same('about: an item that was deleted', messageOf('about an item deleted').about, omd ? { kind: 'activity', id: items.doomed } : { kind: 'notes', id: items.a });
+  same('about: an item that was deleted', messageOf('about an item deleted').about, omd ? { kind: 'activity', id: items.doomed } : { kind: 'note', id: items.a });
   same('a deleted account stays in people, without a username', full.people.find(p => p.id === gone.id), { id: gone.id, username: null });
   {
     const release = await discussionOf(second + '-release');
@@ -255,14 +255,14 @@ const same = (what, got, want) => check(what, JSON.stringify(got) === JSON.strin
     same('... caused by the person\'s actions', [c[1].causedBy, c[3].causedBy], [c[0].id, c[2].id]);
     same('a move', of(items.b).map(brief), [['person', 'created', 'activity', null], ['person', 'moved', 'activity', null]]);
   } else {
-    same('a note, added and deleted', of(items.a).map(brief), [['person', 'created', 'notes', null], ['person', 'deleted', 'notes', null]]);
+    same('a note, added and deleted', of(items.a).map(brief), [['person', 'created', 'note', null], ['person', 'deleted', 'note', null]]);
   }
 
   // ================================================================ PREPARED versions
   {
     const json = keep(old, 'full', await exported(old, 'full'));
     const at = key => json.actions.filter(a => a.id.split(':')[0] === versionIds[key]).map(a => [...brief(a), a.object.id === old ? 'project' : a.object.id]);
-    const listKind = omd ? 'flow' : 'notes';
+    const listKind = omd ? 'flow' : 'note';
     if (omd) {
       const act = 'act00000000000001';
       same('PREPARED geocoding: the address is the person\'s, the place Google\'s', at('geocoded'), [

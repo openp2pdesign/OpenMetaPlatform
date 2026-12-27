@@ -400,7 +400,9 @@ const loadDeclarations = async function() {
         const { resolveActions } = await import(pathToFileURL(path.join(lib, 'product_actions.js')).href);
         try {
             resolveActions(definitions.server.actions, Object.fromEntries(Object.keys((both && both.items) || {}).map(kind => [kind, {}])));
-            ok('actions: ' + (definitions.server.actions.automatic || []).map(e => e.kind + ' ' + e.fields.join(', ') + ' by ' + e.by).join('; '));
+            const { kinds, automatic } = definitions.server.actions;
+            ok('actions: ' + (Object.keys(kinds || {}).map(k => k + ' as ' + kinds[k]).join(', ') || 'the kinds as they are') + '; ' +
+                ((automatic || []).map(e => e.kind + ' ' + e.fields.join(', ') + ' by ' + e.by).join('; ') || 'no automatic field'));
         } catch (error) {
             bad(error.message);
         }

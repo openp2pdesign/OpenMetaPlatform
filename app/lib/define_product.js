@@ -8,6 +8,7 @@
 // then check that each file declared only its own keys.
 import { tokenVariables } from './tokens.js';
 import { markProblem } from './brand_mark.js';
+import { checkActions } from './product_actions.js';
 
 const DEFINITION = Symbol('product definition');
 
@@ -234,6 +235,8 @@ export const PRODUCT_KEYS = {
     prepareItem: { side: 'server', check: checkFunction('prepareItem') },
     prepareChanges: { side: 'server', check: checkFunction('prepareChanges') },
     itemChanged: { side: 'server', check: checkFunction('itemChanged') },
+    // What the list of a project's actions must know (lib/product_actions.js), optional
+    actions: { side: 'server', check: checkActions },
     // client.js
     projectPage: { side: 'client', check: checkProjectPage },
     pages: { side: 'client', check: checkPages }

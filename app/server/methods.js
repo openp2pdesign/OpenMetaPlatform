@@ -14,6 +14,7 @@ import { autoValueContext, updateProjectAsync } from './lib/auto_value_context.j
 import { saveProjectChange, resampleStats } from './lib/save_project_change.js';
 import { editProject } from './lib/edit_project.js';
 import { removeProjectVersions } from './lib/versions.js';
+import { removeProjectChat } from './lib/project_chat.js';
 import { parseRoomId } from './lib/room_id.js';
 import { requireLoggedIn, requireAdmin, requireSelfOrAdmin, requireProjectEditor, requireProjectOwnerOrAdmin, projectMemberIds } from './lib/permissions.js';
 import { initialProject, editableProjectFields as productEditableFields, removeProjectData, discussionTarget, discussionAdded } from './product.js';
@@ -259,6 +260,8 @@ Meteor.methods({
                 "projectId": projectId
             });
             await removeProjectVersions(projectId);
+            // The chat's own copy of the messages, and its rooms
+            await removeProjectChat(projectId);
         } else {
             console.log("Cannot found project", projectId);
         }

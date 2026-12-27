@@ -11,6 +11,7 @@
 import { SimpleChat } from 'meteor/cesarve:simple-chat/config';
 import { Gravatar } from 'meteor/jparker:gravatar';
 import { canEditProject, canReadProject } from './lib/permissions.js';
+import { cleanDeletedProjectRoom } from './lib/project_chat.js';
 import { parseRoomId } from './lib/room_id.js';
 
 SimpleChat.configure({
@@ -40,5 +41,10 @@ SimpleChat.configure({
             size: 34,
             default: 'identicon'
         }) : undefined;
+    },
+    // A page that had the room open closes: nothing stays of a room whose
+    // project was deleted meanwhile
+    onLeft: function(roomId) {
+        return cleanDeletedProjectRoom(roomId);
     }
 });

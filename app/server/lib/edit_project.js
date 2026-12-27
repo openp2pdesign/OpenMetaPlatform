@@ -18,7 +18,8 @@
 // selector's _id is always projectId. options: afterVersion(update) and
 // beforeStats(update), run by saveProjectChange after the new version and
 // before the stats; with a modifier object, also selector and updateOptions.
-// Returns what the function returns.
+// Returns what the function returns. Throws not-found if there is no such
+// project (nothing is written).
 import { Projects } from '../../lib/collections/projects.js';
 import { requireProjectEditor } from './permissions.js';
 import { updateProjectAsync } from './auto_value_context.js';
@@ -29,6 +30,10 @@ export const editProject = async function(userId, projectId, change, options = {
     const project = await Projects.findOneAsync({
         '_id': projectId
     });
+    // (Only an admin gets here: for anyone else the check above refuses it)
+    if (!project) {
+        throw new Meteor.Error('not-found', 'There is no such project.');
+    }
     const update = function(selector, modifier, updateOptions) {
         return updateProjectAsync(userId, Object.assign({}, selector, {
             '_id': projectId

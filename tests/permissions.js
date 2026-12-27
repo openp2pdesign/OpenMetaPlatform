@@ -220,7 +220,9 @@ const activity = (proc, title) => ({
     const r2 = await callIn(B, 'editProjectField', 'noSuchProject' + t, 'title', 'x');
     report.extra['B edits unknown project'] = show(r2) + ' -> ' + expect('B', 'unknown project', verdict(r2), D);
     const r3 = await callIn(admin, 'editProjectField', 'noSuchProject' + t, 'title', 'x');
-    report.extra['admin edits unknown project'] = show(r3) + ' (no rule: recorded only)';
+    report.extra['admin edits unknown project'] = show(r3) + ' -> ' + expect('admin', 'unknown project', String(r3.error), 'not-found');
+    const saved = await Promise.all(['projectVersions', 'editstats'].map(c => db.collection(c).countDocuments({ projectId: 'noSuchProject' + t })));
+    report.extra['admin edits unknown project: nothing saved'] = expect('admin', 'versions and edits of an unknown project', saved.join(), '0,0');
 
     // Chat: SimpleChat.newMessage in the project's description room, as the chat sends it
     const room = f.pid + '-description';

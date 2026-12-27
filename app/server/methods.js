@@ -3,6 +3,7 @@
 /*****************************************************************************/
 
 import { Accounts } from 'meteor/accounts-base';
+import { EJSON } from 'meteor/ejson';
 import { Projects } from '../lib/collections/projects.js';
 import { Settings } from '../lib/collections/settings.js';
 import { Discussions } from '../lib/collections/discussions.js';
@@ -14,6 +15,8 @@ import { autoValueContext, updateProjectAsync } from './lib/auto_value_context.j
 import { saveProjectChange, resampleStats } from './lib/save_project_change.js';
 import { editProject } from './lib/edit_project.js';
 import { removeProjectVersions } from './lib/versions.js';
+import { removeProjectChat } from './lib/project_chat.js';
+import { recordInvitations, removeProjectInvitations } from './lib/project_invitations.js';
 import { parseRoomId } from './lib/room_id.js';
 import { requireLoggedIn, requireAdmin, requireSelfOrAdmin, requireProjectEditor, requireProjectOwnerOrAdmin, projectMemberIds } from './lib/permissions.js';
 import { initialProject, editableProjectFields as productEditableFields, removeProjectData, discussionTarget, discussionAdded } from './product.js';
@@ -258,7 +261,10 @@ Meteor.methods({
             await InvitedUsersToProjects.removeAsync({
                 "projectId": projectId
             });
+            await removeProjectInvitations(projectId);
             await removeProjectVersions(projectId);
+            // The chat's own copy of the messages, and its rooms
+            await removeProjectChat(projectId);
         } else {
             console.log("Cannot found project", projectId);
         }
@@ -418,17 +424,34 @@ Meteor.methods({
                 "userId": invitedUser._id
             });
         }
-        // Apply changes by updating the document
-        try {
-            await InvitedUsersToProjects.updateAsync({
-                'projectId': projectId
-            }, {
-                $set: {
-                    'users': usersObjects
-                }
-            });
-        } catch (error) {
-            throw new Meteor.Error("method_error", "Error", error.reason, "while updating invited users in project", projectId, ".");
+        // Apply changes by updating the document, only if the list is still
+        // the one just read (else read it again): two saves at the same
+        // moment each record their own difference
+        let saved = false;
+        for (let attempt = 0; attempt < 5 && !saved; attempt++) {
+            const invited = await InvitedUsersToProjects.findOneAsync({ 'projectId': projectId });
+            if (!invited || EJSON.equals(invited.users || [], usersObjects)) {
+                saved = true;
+                break;
+            }
+            try {
+                saved = !!await InvitedUsersToProjects.updateAsync({
+                    '_id': invited._id,
+                    'users': invited.users === undefined ? { $exists: false } : invited.users
+                }, {
+                    $set: {
+                        'users': usersObjects
+                    }
+                });
+            } catch (error) {
+                throw new Meteor.Error("method_error", "Error", error.reason, "while updating invited users in project", projectId, ".");
+            }
+            if (saved) {
+                await recordInvitations(projectId, this.userId, invited.users, usersObjects);
+            }
+        }
+        if (!saved) {
+            throw new Meteor.Error('busy', 'The invited users are being changed by others: try again.');
         }
         console.log("Invited users to project", projectId, "updated successfully.");
     },

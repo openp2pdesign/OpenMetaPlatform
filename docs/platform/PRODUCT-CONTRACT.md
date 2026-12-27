@@ -33,6 +33,7 @@ Each entry file ends with `export default defineProduct({ ... })` (from `/import
 | `tokens` | `both.js` | the product's `tokens.json` (section 5) | the platform's defaults: plain Bootstrap, with the platform's fonts |
 | `items` | `both.js` | the product's item arrays (section 3, "Item operations"), 0.4 | none: the item operations change only the project's own fields |
 | `canEditItem`, `prepareItem`, `prepareChanges`, `itemChanged` | `server.js` | the item operations' hooks (section 3), 0.4 | yes / unchanged / unchanged / nothing |
+| `actions` | `server.js` | for the list of a project's actions: the kinds' names and the automatic fields (section 3, "The list of actions"), 0.5 | the kinds as they are, no automatic field |
 | `initialProject`, `editableProjectFields`, `removeProjectData`, `discussionTarget`, `discussionAdded` | `server.js` | section 3 | section 3 |
 | `projectPage`, `pages` | `client.js` | section 4 | section 4 |
 
@@ -80,7 +81,7 @@ Server hooks, all optional (`server/product.js` gives a default for each one the
 | `async discussionTarget(attachedTo, projectId)` → `{ description, icon }` or undefined | `updateDiscussion`, for a new discussion: what it is attached to, if that is one of the product's elements of this project (select by `_id` *and* `projectId`: another project's element would show its title to this project's editors) | undefined |
 | `async discussionAdded(projectId, elementId, discussionId, writeOptions)` | `updateDiscussion`, once, when the discussion is created (its first comment): records it in the product's element (select by `_id` *and* `projectId`) | nothing |
 
-The template uses only `discussionTarget` (the name of a note's chat). OpenMetaDesign uses all five.
+The template uses only `discussionTarget` (the name of a note's chat) of these. OpenMetaDesign uses all five.
 
 ### Item operations and the per-field check (0.4)
 
@@ -132,6 +133,28 @@ The project write and the copy writes are separate writes (MongoDB transactions 
 **Versions.** One version per operation, built from the operation, never from a diff of the document: `{ op, kind, itemId, parentId, fields: { field: { from, to } }, item, from, to }` (a removal with `with` adds `cascade`: `[{ kind, itemId, parentId, item }]`, the dependents as they were removed), with `projectId`, `number`, `updatedAt`, `updatedAtBy`, `updatedAtByID` and `edits`. Repeated updates of **one field** of one item by **one user** within **60 seconds** (`COALESCE_MS`), with no other version in between, merge into the last version: its `to` and time change, its first `from` stays, `edits` counts the saves (the edit statistics still count each one). `editProject` changes keep their `{ diff }` versions. The versions are published by `projectVersions(projectId)`, to the project's readers only.
 
 **Forms** (REALTIME.md, rules for products): take a copy of the values when the form opens, never bind `value=` to reactive data, send `{ from: copy, to: input }` for the fields the user changed, and show a `conflict` with both values and a choice. The platform's `formSession` (section 4, "Real-time helpers") does all of it for a form whose inputs carry `data-field="<field>"`; the platform's field editor uses it. In the shell a product writes no form: it declares its fields (`projectPage.itemForms`, section 4), as the template does for its notes.
+
+### The list of actions (0.5)
+
+The platform can list a project's actions, who or what did what, on what, and when ([ACTIONS.md](ACTIONS.md)). It needs nothing from a product. With the optional key `actions`, in `server.js`, a product says two things about its items:
+
+```js
+actions: {
+    kinds: { activities: 'activity', contradictions: 'contradiction' },
+    automatic: [
+        { kind: 'contradictions', fields: ['level'], by: 'platform', on: ['add', 'update'] },
+        { kind: 'activities', fields: ['location.latitude', 'location.longitude'], by: 'google-geocoding', on: ['update'] }
+    ]
+}
+```
+
+- `kinds` (optional): what **one** item of a kind is called in the list (default: the kind, `activities`). Small letters, digits, `_` and `-`; not `project`, `person`, `system`, `discussion` or `field`.
+- `automatic` (optional): the fields of an item that the server fills in, not the person (a value your `prepareItem`, `prepareChanges` or `itemChanged` computes, or what a service answers). They don't appear under the person's name, but as an action of the system, caused by the person's.
+  - `fields`: fields of the item, or paths into one (`location.latitude`); a field includes everything inside it.
+  - `by`: who sets them: `platform`, or the name of a service.
+  - `on`: `add` (when the item is added), `update`, or both. List only what is really automatic then: OpenMetaDesign does not geocode a new activity.
+
+A version with only automatic fields counts as the person's edit. `defineProduct` checks the shape; the kinds and the fields are checked against `items` when the app starts, the kinds also by `bin/check-product`. Items deleted with `removeItem`'s `with`, and the content of a new project, need no declaration.
 
 ### Discussions on the product's elements
 
@@ -412,7 +435,7 @@ A product that uses npm packages of its own has its own `package.json` and `pack
 
 A product written for 0.4 needs one change: `"platform": "0.5"` in `product.json`. Without the shell, nothing else is different for it.
 
-New in 0.5, for a product that wants it: the shell (`"layout": "shell"`), and in it `projectPage.itemForms`, the `label` and `help` of a tab, `{{> UnsavedMark}}` and `selectedItemId()` (section 4); Tailwind and daisyUI classes with the prefix `omp:` ([UI-THEMES.md](UI-THEMES.md)). `Omp` is now reserved: no product may have it as its `prefix`.
+New in 0.5, for a product that wants it: the shell (`"layout": "shell"`), and in it `projectPage.itemForms`, the `label` and `help` of a tab, `{{> UnsavedMark}}` and `selectedItemId()` (section 4); the key `actions` (section 3, "The list of actions"); Tailwind and daisyUI classes with the prefix `omp:` ([UI-THEMES.md](UI-THEMES.md)). `Omp` is now reserved: no product may have it as its `prefix`.
 
 Nothing that worked in 0.4 stops working; the number changes because the other way round it does: 0.4 refuses `itemForms` as an unknown key, and ignores `layout`. The platform and its products move together: each accepts only the same number.
 

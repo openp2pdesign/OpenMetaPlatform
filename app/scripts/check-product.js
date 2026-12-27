@@ -394,6 +394,19 @@ const loadDeclarations = async function() {
     // Server hooks of the item operations
     const hooks = ['canEditItem', 'prepareItem', 'prepareChanges', 'itemChanged'].filter(k => definitions.server && definitions.server[k]);
     if (hooks.length && !(both && both.items)) warn('server.js declares ' + hooks.join(', ') + ' but both.js declares no items');
+    // The list of actions: its kinds against the items (the fields' names are
+    // checked against the schema when the app starts, server/product.js)
+    if (definitions.server && definitions.server.actions) {
+        const { resolveActions } = await import(pathToFileURL(path.join(lib, 'product_actions.js')).href);
+        try {
+            resolveActions(definitions.server.actions, Object.fromEntries(Object.keys((both && both.items) || {}).map(kind => [kind, {}])));
+            const { kinds, automatic } = definitions.server.actions;
+            ok('actions: ' + (Object.keys(kinds || {}).map(k => k + ' as ' + kinds[k]).join(', ') || 'the kinds as they are') + '; ' +
+                ((automatic || []).map(e => e.kind + ' ' + e.fields.join(', ') + ' by ' + e.by).join('; ') || 'no automatic field'));
+        } catch (error) {
+            bad(error.message);
+        }
+    }
     // Texts: tab titles and settings labels are i18n keys with an English text
     // (the client checks it at startup, client/product.js)
     const platformEn = {};

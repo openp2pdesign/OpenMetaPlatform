@@ -4,6 +4,8 @@
 // product that doesn't declare one gets the default here.
 import * as server from '/imports/product/server.js';
 import { productDefinition } from '../lib/define_product.js';
+import { productItems } from '../lib/product.js';
+import { resolveActions } from '../lib/product_actions.js';
 
 const product = productDefinition(server, 'server');
 
@@ -48,3 +50,7 @@ export const prepareChanges = product.prepareChanges || async function(kind, ite
 // { fields: { field: { from, to } } }: fields of the item it derived and
 // wrote itself (OMD: a contradiction's level), recorded in the same version
 export const itemChanged = product.itemChanged || async function(change) {};
+// What the product says about the list of a project's actions
+// (server/lib/actions.js): the kinds' names and the fields the server fills
+// in by itself. Checked here against its items, at startup
+export const productActions = resolveActions(product.actions, productItems);

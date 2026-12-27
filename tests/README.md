@@ -44,6 +44,7 @@ Checks end with `ALL PASS` (or the failures); traces record what they see and ar
 
 | Script | Kind | What it checks |
 |---|---|---|
+| `actions.js` | check | The list of a project's actions (`exportProjectActions`): with OMD, the story of `fixtures/actions-example.json` made again through the methods and compared with it, with and without codes; permissions, codes, mentions, automatic actions, old versions (prepared in the database); the invitation records; what `deleteProject` removes. Raw DDP, about 70 seconds. |
 | `permissions.js [out.json]` | check | Every project method as owner, invited user, user not invited, admin and anonymous: `not-authorized` where the rules say (`CLAUDE.md`, Permissions). Unknown usernames in invitations, unknown projects, ids of another project's documents, chat messages, anonymous account and admin methods. |
 | `visibility.js [out.json]` | check | Who reads a project, through every publication: owner, invited and admin get all of it, a stranger and anonymous nothing; users only the people who share a project; live changes (uninvited, invited, made admin and back); the chat's `canRead`. |
 | `settings.js [out.json]` | check | Who receives which settings field (`settings`, `adminSettings`), `updateSettings` (refused, rejected, saved, emptied), the Admin page form, the terms page. A secret field the database doesn't have is stored for the checks. Restores the settings at the end. |

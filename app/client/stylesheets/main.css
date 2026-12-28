@@ -95,6 +95,40 @@
     width: 100%;
 }
 
+/* The platform's plain buttons: "New project", those of the account forms
+   ("Update your password"), the chat's "Load more". .btn-default is a Bootstrap 3
+   class, which Bootstrap 5 doesn't have. White, with dark text; the border and
+   the icon have the product's own colour */
+.btn-default
+{
+    --bs-btn-color: var(--bs-body-color);
+    --bs-btn-bg: var(--bs-body-bg);
+    --bs-btn-border-color: var(--omp-color-accent);
+    --bs-btn-hover-color: var(--bs-body-color);
+    --bs-btn-hover-bg: var(--bs-tertiary-bg);
+    --bs-btn-hover-border-color: var(--omp-color-accent-hover);
+    --bs-btn-active-color: var(--bs-body-color);
+    --bs-btn-active-bg: var(--bs-secondary-bg);
+    --bs-btn-active-border-color: var(--omp-color-accent-hover);
+    --bs-btn-disabled-color: var(--bs-body-color);
+    --bs-btn-disabled-bg: var(--bs-body-bg);
+    --bs-btn-disabled-border-color: var(--omp-color-accent);
+}
+.btn-default > .fa
+{
+    color: var(--omp-color-accent);
+}
+
+/* An icon in a circle of the product's colour (Font Awesome's .fa-stack) */
+.icon-background
+{
+    color: var(--omp-color-accent) !important;
+}
+.fa-stack > .icon-background + i
+{
+    color: var(--omp-color-on-accent);
+}
+
 .btn-xs
 {
     padding: 1px 5px;

@@ -8,10 +8,6 @@
     color: var(--omp-color-on-accent);
 }
 
-.icon-background {
-    color: var(--omp-color-accent) !important;
-}
-
 .edit-html label {
      text-transform: capitalize;
 }

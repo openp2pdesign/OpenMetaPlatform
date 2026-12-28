@@ -191,7 +191,7 @@ const until = async (fn, ms, step = 250) => {
       { b: rb.status, typed, notice: await A.$eval('.edit-html .modal.show .omp-form-notice', e => e.textContent.trim()).catch(() => null) });
     await A.screenshot({ path: path.join(shots, 'form-remote.png') });
     // "Use theirs"
-    await A.click('.edit-html .modal.show .omp-form-use-theirs');
+    await A.click('.edit-html .modal.show .omp-form-use-theirs', { delay: 100 });
     check('form: "Use theirs" puts B\'s value in the field', await A.inputValue('.edit-html .modal.show #new-field') === 'B saved again', {});
   }
   {
@@ -211,7 +211,7 @@ const until = async (fn, ms, step = 250) => {
     check('form: a stale save is a conflict showing both values and who saved; nothing overwritten', !!r.after &&
       r.v.includes('B wins the race') && r.v.includes('A version') && r.v.includes(nameB) && stored === 'B wins the race', { notice: r.v, stored });
     await A.screenshot({ path: path.join(shots, 'form-conflict.png') });
-    await A.click('.edit-html .modal.show .omp-form-save-mine');
+    await A.click('.edit-html .modal.show .omp-form-save-mine', { delay: 100 });
     const r2 = await until(async () => (await db.collection('projects').findOne({ _id: pid })).description === 'A version', 5000);
     check('form: "Save mine instead" saves A\'s value over B\'s, knowingly', !!r2.after, { stored: (await db.collection('projects').findOne({ _id: pid })).description });
   }

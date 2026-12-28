@@ -39,7 +39,7 @@ const CHAT = '.omp-chat-panel', TAB = '[data-panel-tab=chat]', SAVE = '.omp-shel
     await A.click('[data-view=view-versions]'); await wait(500); await A.click('[data-view=view-overview]'); await wait(300);
     check('unsaved text survives Chat, Pins and another view', await A.isVisible(F) && await A.inputValue(F) === 'Half a tit');
     await A.click('[data-panel-tab=pins]'); await call(B, 'updateProjectFields', pid, { title: { from: 'Garden', to: 'Ours' }, release: { from: '0.1', to: '0.2' } }); await wait(800); await A.click('[data-panel-tab=details]'); await until(() => A.isVisible('.omp-form-keep-mine'));
-    check('while the tab was hidden B saved both: the version followed, the title has the choice, the text is there', await A.inputValue(F) === 'Half a tit' && await A.inputValue(field('release')) === '0.2' && await A.isVisible('.omp-form-keep-mine'), { title: await A.inputValue(F), release: await A.inputValue(field('release')), choice: await A.isVisible('.omp-form-keep-mine'), stored: await stored(pid, 'release') }); await A.click('.omp-form-keep-mine');
+    check('while the tab was hidden B saved both: the version followed, the title has the choice, the text is there', await A.inputValue(F) === 'Half a tit' && await A.inputValue(field('release')) === '0.2' && await A.isVisible('.omp-form-keep-mine'), { title: await A.inputValue(F), release: await A.inputValue(field('release')), choice: await A.isVisible('.omp-form-keep-mine'), stored: await stored(pid, 'release') }); await A.click('.omp-form-keep-mine', { delay: 100 });
     // The prompt
     await A.click('[data-edit-field=description]'); await until(() => asked(A));
     check('selecting the description with unsaved changes asks; the form is still there', await asked(A) && await title(A) === 'Title and version' && await A.inputValue(F) === 'Half a tit' && JSON.stringify(await A.$$eval('.omp-shell-ask button', e => e.map(x => x.textContent))) === '["Save","Discard","Stay"]', await A.textContent('.omp-shell-ask').then(t => t.replace(/\s+/g, ' ')));
@@ -56,7 +56,7 @@ const CHAT = '.omp-chat-panel', TAB = '[data-panel-tab=chat]', SAVE = '.omp-shel
     await A.click('[data-edit-field=title]'); await A.click('.omp-shell-ask-save'); await A.evaluate(() => Meteor.reconnect());
     const c = await until(() => A.$('.omp-form-save-mine'), 8000);
     check('Save in the question, and a conflict: it stays on the description, with the choice; nothing lost', !!c.after && !(await asked(A)) && await title(A) === 'Description' && await stored(pid, 'description') === 'B text' && (await A.textContent('.omp-form-mine')) === 'A text');
-    await A.click('.omp-form-take-theirs'); await A.click('.omp-shell-cancel');
+    await A.click('.omp-form-take-theirs', { delay: 100 }); await A.click('.omp-shell-cancel');
     await A.context().close(); await B.context().close();
   };
 
@@ -107,7 +107,7 @@ const CHAT = '.omp-chat-panel', TAB = '[data-panel-tab=chat]', SAVE = '.omp-shel
     await p.click('.omp-shell-ask-discard'); await p.waitForSelector(D); await p.fill(D, 'Beds, tools, and a rota for watering.');
     await p.evaluate(() => Meteor.disconnect()); await call(B, 'updateProjectFields', pid, { description: { from: 'A shared garden behind the library.', to: 'A garden for everybody.' } });
     await p.click(SAVE); await p.evaluate(() => Meteor.reconnect()); const c = await until(() => p.$('.omp-form-save-mine'), 8000); await wait(500);
-    check(w + ': a conflict, with the choice', !!c.after); await shot(p, w + '-conflict'); await p.click('.omp-form-save-mine'); await until(async () => /^Beds/.test(await stored(pid, 'description'))); await wait(500);
+    check(w + ': a conflict, with the choice', !!c.after); await shot(p, w + '-conflict'); await p.click('.omp-form-save-mine', { delay: 100 }); await until(async () => /^Beds/.test(await stored(pid, 'description'))); await wait(500);
     await p.fill(D, 'Beds and tools.'); await p.click(SAVE);
     check(w + ': Save stores it and closes the form' + (close ? ' and the panel' : ''), !!(await until(async () => await stored(pid, 'description') === 'Beds and tools.' && !(await T.isOpen(p)) && (!close || !(await p.isVisible('#omp-shell-panel'))))).after);
     await p.context().close(); await B.context().close();

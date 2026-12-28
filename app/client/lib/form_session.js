@@ -33,7 +33,9 @@
 //   it has the focus or its value differs from the value it started from;
 // - updates the fields NOT being edited live, when someone else saves them;
 // - when someone else saves a field being edited, shows their value under it
-//   with a choice ("Use theirs" / "Keep mine");
+//   with a choice ("Use theirs" / "Keep mine"); the notice is drawn again
+//   only when it changes, and a press on it counts only if it is still the
+//   notice that was there when the press began;
 // - saves only the changed fields, each with the value it started from
 //   (updateItem / updateProjectFields: the per-field check), and shows a
 //   conflict with both values and a choice ("Save mine instead" / "Take
@@ -52,6 +54,9 @@ import { EJSON } from 'meteor/ejson';
 import { i18n } from 'meteor/universe:i18n';
 import { setEditing, presenceMarkers, fieldAnchor } from './presence.js';
 import { PRESENCE_LINGER_MS } from '/lib/collections/project_presence.js';
+
+// How long after pointerup a click may still come (a finger's)
+const PRESS_END_MS = 350;
 
 const isEmpty = value => value === null || value === undefined || value === '';
 export const sameValue = function(a, b) {
@@ -116,6 +121,15 @@ export const formSession = function(instance, options) {
     // decides what is being edited), and the timer that ends it
     let lingering = null;
     let lingerTimer = null;
+    // The field whose notice has the focus (on one of its buttons)
+    let choosing = null;
+    // The mouse button or the finger that is down: the notice it went down on
+    // ({ state, notice }, or null), whether it is still down, and what waits
+    // for its end
+    let pressed = null;
+    const pressing = new ReactiveVar(false);
+    let waiting = false;
+    let pressTimer = null;
     let lastDoc = undefined;
     let seen = false;
 
@@ -132,6 +146,18 @@ export const formSession = function(instance, options) {
             fieldAnchor(state.element).insertAdjacentElement('afterend', state.noticeElement);
         }
         return state.noticeElement;
+    };
+    // Changes a field's notice (null: none). The same notice is not drawn
+    // again: a button replaced between mouse down and mouse up gets no click,
+    // and one that has the focus loses it
+    const setNotice = function(field, notice) {
+        const state = fields.get(field);
+        const old = state.notice;
+        if (old === notice || (old && notice && old.kind === notice.kind && old.by === notice.by &&
+            sameValue(old.theirs, notice.theirs) && sameValue(old.mine, notice.mine))) return;
+        state.notice = notice;
+        if (!notice && choosing === field) choosing = null;
+        renderNotice(field);
     };
     const renderNotice = function(field) {
         const state = fields.get(field);
@@ -164,8 +190,7 @@ export const formSession = function(instance, options) {
                 button(i18n.__('form_save_mine'), 'btn-warning omp-form-save-mine', function() {
                     state.start = notice.theirs;
                     state.set(notice.mine);
-                    state.notice = null;
-                    renderNotice(field);
+                    setNotice(field, null);
                     session.save();
                 }),
                 button(i18n.__('form_take_theirs'), 'btn-outline-secondary omp-form-take-theirs', function() {
@@ -185,8 +210,7 @@ export const formSession = function(instance, options) {
                 button(i18n.__('form_keep_mine'), 'btn-outline-secondary omp-form-keep-mine', function() {
                     // Saving will now replace their value, knowingly
                     state.start = notice.theirs;
-                    state.notice = null;
-                    renderNotice(field);
+                    setNotice(field, null);
                     report();
                 })
             );
@@ -198,13 +222,13 @@ export const formSession = function(instance, options) {
         const state = fields.get(field);
         state.start = value;
         state.set(value);
-        state.notice = null;
-        renderNotice(field);
+        setNotice(field, null);
         report();
     };
 
     const isDirty = state => !sameValue(state.get(), state.start);
-    const isBeingEdited = (field, state) => focused === field || isDirty(state);
+    // (On the buttons of its notice, the user is still choosing)
+    const isBeingEdited = (field, state) => focused === field || choosing === field || isDirty(state);
 
     // Presence: the one field the user is in (focused, or a widget clicked),
     // or the one they just left (lingering), if any. A field changed and not
@@ -225,25 +249,21 @@ export const formSession = function(instance, options) {
         fields.forEach(function(state, field) {
             const remote = getPath(doc, field);
             if (sameValue(remote, state.start)) {
-                if (state.notice && state.notice.kind === 'remote') {
-                    state.notice = null;
-                    renderNotice(field);
-                }
+                if (state.notice && state.notice.kind === 'remote') setNotice(field, null);
                 return;
             }
             if (sameValue(remote, state.get())) {
                 // They saved what the user has: nothing to choose
                 state.start = remote;
-                state.notice = null;
+                setNotice(field, null);
             } else if (!isBeingEdited(field, state)) {
                 // Not being edited: follow the others live
                 state.set(remote);
                 state.start = remote;
-                state.notice = null;
+                setNotice(field, null);
             } else if (!state.notice || !sameValue(state.notice.theirs, remote)) {
-                state.notice = { kind: 'remote', theirs: remote, by: changedBy() };
+                setNotice(field, { kind: 'remote', theirs: remote, by: changedBy() });
             }
-            renderNotice(field);
         });
         report();
     };
@@ -305,9 +325,31 @@ export const formSession = function(instance, options) {
         if (lingerTimer) Meteor.clearTimeout(lingerTimer);
         lingerTimer = null;
     };
+    // The field whose notice an element is in, if any
+    const noticeAt = function(element) {
+        return Array.from(fields.keys()).find(field => fields.get(field).notice && noticeOf(fields.get(field)).contains(element)) || null;
+    };
+    // A field left unchanged follows the others again, and its notice goes.
+    // Not under a button or a finger that is down: what is below the notice
+    // (Save, Cancel) would move away from it, and the click would be lost
+    const followAgain = function() {
+        if (pressing.get()) waiting = true;
+        else Meteor.defer(function() {
+            // (The click may have closed the form)
+            if (!instance.view.isDestroyed) refresh(lastDoc);
+        });
+    };
+    const pressEnded = function() {
+        if (pressTimer) Meteor.clearTimeout(pressTimer);
+        pressTimer = null;
+        pressing.set(false);
+        if (waiting) followAgain();
+        waiting = false;
+    };
     // where: 'field' (another form's field: nothing lingers), 'chat' (the
     // field left stays) or 'away' (it lingers PRESENCE_LINGER_MS)
-    const setFocused = function(field, where) {
+    // choice: the field whose notice has the focus now
+    const setFocused = function(field, where, choice = null) {
         if (field) {
             stopLinger();
             lingering = null;
@@ -326,11 +368,11 @@ export const formSession = function(instance, options) {
                 }, PRESENCE_LINGER_MS);
             }
         }
-        const changed = field !== focused;
+        const changed = field !== focused || choice !== choosing;
         focused = field;
+        choosing = choice;
         report();
-        // A field left unchanged follows the others again
-        if (changed) Meteor.defer(() => refresh(lastDoc));
+        if (changed) followAgain();
     };
     // Where an element outside the form is: the chat dock (or the tab that
     // opens it in the shell's panel), a field of
@@ -349,7 +391,7 @@ export const formSession = function(instance, options) {
             // The dropdown of the select2 the user is in (in the form or not:
             // a product may give it a dropdownParent)
         } else if (target && target.nodeType === 1 && root.contains(target)) {
-            setFocused(fieldOf(target), 'away');
+            setFocused(fieldOf(target), 'away', noticeAt(target));
         } else if (target && target.contains && target.contains(root)) {
             // An element around the form (the modal, after a click on
             // something that can't take the focus): onPointerDown decided
@@ -364,15 +406,44 @@ export const formSession = function(instance, options) {
     };
     const onPointerDown = function(event) {
         const target = event.target;
+        const field = noticeAt(target);
+        pressEnded();
+        pressed = field ? { state: fields.get(field), notice: fields.get(field).notice } : null;
+        pressing.set(event.button === 0);
         if (inOpenDropdown(target)) return;
         if (target && target.nodeType === 1 && root.contains(target)) {
-            setFocused(fieldOf(target), 'away');
+            setFocused(fieldOf(target), 'away', field);
         } else {
             setFocused(null, whereIs(target));
         }
     };
+    // The click comes after pointerup: at once with a mouse, a little later
+    // with a finger. No click (the pointer moved away): PRESS_END_MS
+    const onPointerUp = function() {
+        if (pressTimer) Meteor.clearTimeout(pressTimer);
+        pressTimer = Meteor.setTimeout(pressEnded, PRESS_END_MS);
+    };
+    // Before any other handler of the click. A click chooses only what the
+    // user saw when they pressed: if the notice changed or went meanwhile, or
+    // came under the finger, it does nothing (with a finger, the click goes to
+    // what is there at the end). detail is 0 for a click without a pointer:
+    // the keyboard's is on a button that has the focus, and a button drawn
+    // again does not have it
+    const onClick = function(event) {
+        if (!event.detail) return;
+        const field = noticeAt(event.target);
+        const changed = pressed && pressed.state.notice !== pressed.notice;
+        if (changed || (field && (!pressed || pressed.state !== fields.get(field)))) {
+            event.preventDefault();
+            event.stopImmediatePropagation();
+        }
+        pressed = null;
+        // After the click's own handlers
+        Meteor.defer(pressEnded);
+    };
     const onWindowBlur = function() {
         // Another tab or window, also from the chat dock
+        pressEnded();
         setFocused(null, 'away');
     };
     const onInput = function() {
@@ -380,6 +451,9 @@ export const formSession = function(instance, options) {
     };
     document.addEventListener('focusin', onFocusIn);
     document.addEventListener('pointerdown', onPointerDown, true);
+    document.addEventListener('pointerup', onPointerUp, true);
+    document.addEventListener('pointercancel', pressEnded, true);
+    document.addEventListener('click', onClick, true);
     window.addEventListener('blur', onWindowBlur);
     root.addEventListener('focusout', onFocusOut);
     root.addEventListener('input', onInput);
@@ -419,16 +493,21 @@ export const formSession = function(instance, options) {
         });
     });
 
-    // The others' markers on these fields
-    presenceMarkers(instance, { itemId: itemIdOf, root: () => root });
+    // The others' markers on these fields (a label that comes or goes moves
+    // what is below it: not under a button or a finger that is down)
+    presenceMarkers(instance, { itemId: itemIdOf, root: () => root, hold: () => pressing.get() });
 
     // The form closes (the modal, the page): nothing lingers, the timer goes
     instance.view.onViewDestroyed(function() {
         stopLinger();
         lingering = null;
+        if (pressTimer) Meteor.clearTimeout(pressTimer);
         setEditing(key, []);
         document.removeEventListener('focusin', onFocusIn);
         document.removeEventListener('pointerdown', onPointerDown, true);
+        document.removeEventListener('pointerup', onPointerUp, true);
+        document.removeEventListener('pointercancel', pressEnded, true);
+        document.removeEventListener('click', onClick, true);
         window.removeEventListener('blur', onWindowBlur);
         root.removeEventListener('focusout', onFocusOut);
         root.removeEventListener('input', onInput);
@@ -463,17 +542,14 @@ export const formSession = function(instance, options) {
                     const state = fields.get(field);
                     if (state) {
                         state.start = changes[field].to;
-                        state.notice = null;
-                        renderNotice(field);
+                        setNotice(field, null);
                     }
                 });
                 if (result.status === 'conflict') {
                     Object.keys(result.conflicts || {}).forEach(function(field) {
                         const conflict = result.conflicts[field];
-                        const state = fields.get(field);
-                        if (!state) return;
-                        state.notice = { kind: 'conflict', theirs: conflict.current, mine: changes[field].to, by: conflict.by };
-                        renderNotice(field);
+                        if (!fields.has(field)) return;
+                        setNotice(field, { kind: 'conflict', theirs: conflict.current, mine: changes[field].to, by: conflict.by });
                     });
                 } else if (result.status === 'not-found') {
                     deleted.set(true);

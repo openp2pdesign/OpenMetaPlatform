@@ -40,7 +40,7 @@ if (!T.usesShell) { console.log('This product does not use the shell'); process.
     // A conflict on that Save: it stays
     await T.openPage(A, pid); await openForm(A, 'description'); await A.fill(D, 'Mine'); await A.evaluate(() => Meteor.disconnect());
     await db.collection('projects').updateOne({ _id: pid }, { $set: { description: 'Theirs' } }); await A.click(BRAND); await ask(A); await A.click('.omp-shell-ask-save'); await A.evaluate(() => Meteor.reconnect());
-    check('Save meets a conflict: it stays, with the choice', (await until(() => A.$('.omp-form-save-mine'), 8000)).after !== null && at(A) === here && !(await asked(A))); await A.click('.omp-form-take-theirs'); await A.click('.omp-shell-cancel');
+    check('Save meets a conflict: it stays, with the choice', (await until(() => A.$('.omp-form-save-mine'), 8000)).after !== null && at(A) === here && !(await asked(A))); await A.click('.omp-form-take-theirs', { delay: 100 }); await A.click('.omp-shell-cancel');
     await openForm(A, 'heading'); await A.fill(F, 'Before signing out'); await A.click('.omp-shell-account summary'); await A.click('.omp-shell-signout'); await ask(A);
     check('signing out asks too, still signed in', await asked(A) && await A.evaluate(() => !!Meteor.userId())); await A.click('.omp-shell-ask-discard');
     check('Discard: signed out', (await until(() => A.evaluate(() => !Meteor.userId()), 8000)).after !== null); await A.context().close();

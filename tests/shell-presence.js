@@ -8,6 +8,7 @@
 //   cancels or saves, and when B's heartbeat stops or B leaves;
 // - a field A is not editing follows B live; what A types is never overwritten, with "Use theirs" / "Keep mine"; both
 //   type in the same field and both save: a conflict with both values, "Take theirs" / "Save mine instead".
+// (The buttons of the notice are pressed for 100 ms, as a person does: more in shell-notice.js.)
 // Screenshots: shell-presence-marker.png, shell-form-remote.png, shell-form-conflict.png.
 const path = require('path');
 const T = require('./omp/shell.js');
@@ -67,8 +68,8 @@ if (!T.usesShell) { console.log('This product does not use the shell: run presen
     check('B saves: B\'s form closes, and A\'s field (not being edited) follows live', !!(await until(async () => await A.inputValue(F) === 'Saved by B' && !(await T.isOpen(B)))).after);
     await A.fill(F, 'A is typing'); await save(B, 'Saved by B', 'B saved again'); await theirs('B saved again');
     check('what A types is never overwritten; B\'s value is under it, with B\'s name', await A.inputValue(F) === 'A is typing' && (await notice(A)).includes(nameB), await notice(A)); await shot(A, 'shell-form-remote');
-    await A.click('.omp-form-use-theirs'); check('"Use theirs" puts B\'s value in the field', await A.inputValue(F) === 'B saved again');
-    await A.fill(F, 'A keeps this'); await save(B, 'B saved again', 'B, third'); await theirs('B, third'); await A.click('.omp-form-keep-mine'); await A.click('.omp-shell-form [data-form-save]');
+    await A.click('.omp-form-use-theirs', { delay: 100 }); check('"Use theirs" puts B\'s value in the field', await A.inputValue(F) === 'B saved again');
+    await A.fill(F, 'A keeps this'); await save(B, 'B saved again', 'B, third'); await theirs('B, third'); await A.click('.omp-form-keep-mine', { delay: 100 }); await A.click('.omp-shell-form [data-form-save]');
     check('"Keep mine", then Save: A\'s value is stored, knowingly', !!(await until(async () => await stored(pid, 'description') === 'A keeps this')).after);
     // Both type in the same field; B's save reaches the server while A does not see it yet
     const both = async (mine, his) => {
@@ -79,9 +80,9 @@ if (!T.usesShell) { console.log('This product does not use the shell: run presen
     };
     let conflict = await both('A version', 'B wins the race'); let text = await notice(A);
     check('both edit the same field and save: a conflict with both values and who saved; nothing overwritten; the form stays', conflict && text.includes('B wins the race') && text.includes('A version') && text.includes(nameB) && await stored(pid, 'description') === 'B wins the race', text); await shot(A, 'shell-form-conflict');
-    await A.click('.omp-form-save-mine'); check('"Save mine instead" saves A\'s value', !!(await until(async () => await stored(pid, 'description') === 'A version')).after);
+    await A.click('.omp-form-save-mine', { delay: 100 }); check('"Save mine instead" saves A\'s value', !!(await until(async () => await stored(pid, 'description') === 'A version')).after);
     await A.click('.omp-shell-cancel');
-    conflict = await both('A again', 'B again'); if (conflict) await A.click('.omp-form-take-theirs');
+    conflict = await both('A again', 'B again'); if (conflict) await A.click('.omp-form-take-theirs', { delay: 100 });
     check('"Take theirs" puts B\'s value in the field; nothing is saved', conflict && await A.inputValue(F) === 'B again' && await stored(pid, 'description') === 'B again');
     // Two fields of one form: each on its own
     await A.click('.omp-shell-cancel'); await openForm(A, 'heading'); await A.fill(field('title'), 'Our garden'); await call(B, 'updateProjectFields', pid, { release: { from: '0.1', to: '0.2' } });

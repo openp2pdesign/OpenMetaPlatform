@@ -142,6 +142,8 @@ services:
     mem_limit: ${ANALYSIS_MEMORY:-768m}
     memswap_limit: ${ANALYSIS_MEMORY:-768m}
     pids_limit: 100
+    # Processors: long calculations leave the others to the app.
+    cpus: ${ANALYSIS_CPUS:-1}
     logging: *logging
 
 networks:

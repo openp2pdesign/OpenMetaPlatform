@@ -19,7 +19,7 @@ When the app runs without Docker, start only this service, from the root of the 
 docker build -t openmeta-analysis analysis
 docker run --rm -p 127.0.0.1:8000:8000 --read-only --cap-drop ALL \
     --security-opt no-new-privileges --memory 768m --memory-swap 768m \
-    --pids-limit 100 openmeta-analysis
+    --pids-limit 100 --cpus 1 openmeta-analysis
 ```
 
 It is then at `http://127.0.0.1:8000`, for this computer only. Try it with `curl http://127.0.0.1:8000/health`. The limits are those of `docker-compose.yml`. Docker Compose is not good for this: there the service is only on an internal network, and Docker opens no port from an internal network.

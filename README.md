@@ -85,7 +85,8 @@ A small service, in Python, that calculates the network of the people of a proje
 - **It receives codes, never names.** The app sends it the list of the actions of one project, with a code in place of each person.
 - **It stores nothing.** It has no database and no volume, so there is nothing to back up. Its log has only the address, the result and the time of each request.
 - **Nobody can reach it from outside**: it is only on the internal network of Docker, where the app finds it at `http://analysis:8000`. It can't reach the internet. It has no login, so never add a port or a proxy host for it.
-- **Memory:** about 40 MB when it does nothing, about 100 MB for a project with 500 people and 3,000 actions, and never more than 768 MB. If a calculation needs more, only that calculation stops, and the rest of the server is not touched. `ANALYSIS_MEMORY` in `.env` changes the limit: not less than `256m`, because with too little the service stops and starts again all the time. The image takes about 270 MB of disk.
+- **Memory:** about 40 MB when it does nothing, about 100 MB for a project with 500 people and 3,000 actions, and never more than 768 MB. If the calculations need more, they stop without an answer (two very large ones at the same time can both stop), and the rest of the server is not touched. `ANALYSIS_MEMORY` in `.env` changes the limit: not less than `256m`, because with too little the service stops and starts again all the time. The image takes about 270 MB of disk.
+- **Processor:** never more than 1, so that long calculations do not slow down the app. `ANALYSIS_CPUS` in `.env` changes it.
 - **The app works without it**, also when it is slow, stopped or broken.
 
 To see if it works:

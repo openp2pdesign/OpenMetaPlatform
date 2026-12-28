@@ -13,9 +13,10 @@
 // - whoIsHere(): reactive, the users who have the current project open
 //   (each once, the user too, with `me: true`).
 // - userColor(userId): each user's colour (the same everywhere).
-// - presenceMarkers(templateInstance, { itemId, root }): outlines the
+// - presenceMarkers(templateInstance, { itemId, root, hold }): outlines the
 //   [data-field] elements of the template (or of root()) that others are
-//   editing, in their colour, with a label "X is editing this now".
+//   editing, in their colour, with a label "X is editing this now". hold()
+//   (optional, reactive): while it is true the markers stay as they are.
 import { Meteor } from 'meteor/meteor';
 import { Tracker } from 'meteor/tracker';
 import { ReactiveVar } from 'meteor/reactive-var';
@@ -215,6 +216,7 @@ export const presenceMarkers = function(instance, options) {
     const itemIdOf = typeof options.itemId === 'function' ? options.itemId : () => options.itemId;
     const rootOf = options.root || (() => instance.firstNode && instance.firstNode.parentNode);
     instance.autorun(function() {
+        if (options.hold && options.hold()) return;
         const itemId = itemIdOf();
         const root = rootOf();
         if (!root) return;

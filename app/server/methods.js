@@ -17,6 +17,7 @@ import { editProject } from './lib/edit_project.js';
 import { removeProjectVersions } from './lib/versions.js';
 import { removeProjectChat } from './lib/project_chat.js';
 import { recordInvitations, removeProjectInvitations } from './lib/project_invitations.js';
+import { removeNetworkResults } from './lib/network_results.js';
 import { parseRoomId } from './lib/room_id.js';
 import { requireLoggedIn, requireAdmin, requireSelfOrAdmin, requireProjectEditor, requireProjectOwnerOrAdmin, projectMemberIds } from './lib/permissions.js';
 import { initialProject, editableProjectFields as productEditableFields, removeProjectData, discussionTarget, discussionAdded } from './product.js';
@@ -262,6 +263,8 @@ Meteor.methods({
                 "projectId": projectId
             });
             await removeProjectInvitations(projectId);
+            // The networks calculated for it
+            await removeNetworkResults(projectId);
             await removeProjectVersions(projectId);
             // The chat's own copy of the messages, and its rooms
             await removeProjectChat(projectId);

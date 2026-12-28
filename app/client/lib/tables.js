@@ -42,7 +42,7 @@ Tables.Users = {
     autoWidth: false
 };
 
-// Table of projects
+// Table of projects (the Admin page)
 Tables.Projects = {
     collection: Projects,
     pub: "projects",
@@ -68,38 +68,6 @@ Tables.Projects = {
     }, {
         title: '<i class="fa fa-tasks" aria-hidden="true"></i> Actions',
         tmpl: Template.EditProject
-    }],
-    responsive: true,
-    autoWidth: false
-};
-
-
-// Table of invited projects
-Tables.InvitedProjects = {
-    collection: Projects,
-    pub: "projects",
-    columns: [{
-        data: "_id",
-        title: '<i class="fa fa-file" aria-hidden="true"></i> ID'
-    }, {
-        data: "title",
-        title: '<i class="fa fa-book" aria-hidden="true"></i> Title'
-    }, {
-        data: "createdBy",
-        title: '<i class="fa fa-user" aria-hidden="true"></i> Created by'
-    }, {
-        data: "createdAt",
-        title: '<i class="fa fa-clock-o" aria-hidden="true"></i> Created at',
-        render: function(val, type, doc) {
-            if (val instanceof Date) {
-                return moment(val).calendar() + " -- " + val;
-            } else {
-                return "Never";
-            }
-        }
-    }, {
-        title: '<i class="fa fa-tasks" aria-hidden="true"></i> Actions',
-        tmpl: Template.JoinProject
     }],
     responsive: true,
     autoWidth: false

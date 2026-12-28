@@ -1,0 +1,42 @@
+<!-- The header's parts, the same on every page of the new look: page_layout.html and the project page
+     (../shell/layout.html) put them together. -->
+
+<!-- The product's logo, and "Projects": to the list of projects (to the home page without an account) -->
+<template name="OmpHeaderHome">
+    <nav aria-label="{{_ 'look_projects'}}">
+    {{#linkTo route=home class="omp-header-home omp-shell-brand"}}
+        {{#if brand.logo}}
+        <img src="{{brand.logo.small}}" alt="{{brand.displayName}}">
+        {{else}}
+        {{> BrandName}}
+        {{/if}}
+        {{#if projects}}<span class="omp-header-projects {{#if here}}omp-header-here{{/if}}">{{_ "look_projects"}}</span>{{/if}}
+    {{/linkTo}}
+    </nav>
+</template>
+
+<!-- The user: their initial, and what is theirs. user (optional): of the people here (client/lib/presence.js) -->
+<template name="OmpAccountMenu">
+    <details class="omp-menu omp-shell-account">
+        <summary aria-label="{{_ 'shell_menu'}}" title="{{_ 'shell_menu'}}">
+            {{#if currentUser}}
+            <span class="omp-user {{#if user}}omp-presence-user{{/if}}" style="background-color: {{color}}" title={{title}} data-user-id="{{currentUser._id}}"><span aria-hidden="true">{{initial}}</span></span>
+            {{else}}
+            {{> OmpIcon "ti ti-user"}}
+            {{/if}}
+        </summary>
+        <ul>
+            {{#if currentUser}}
+            <li>{{#linkTo route="projectsList"}}{{> OmpIcon "ti ti-folder"}} {{_ "look_projects"}}{{/linkTo}}</li>
+            <li>{{#linkTo route="me"}}{{> OmpIcon "ti ti-user"}} {{_ "my_profile"}}{{/linkTo}}</li>
+            {{#if isInRole 'admin'}}
+            <li>{{#linkTo route="admin"}}{{> OmpIcon "ti ti-settings"}} {{_ "admin"}}{{/linkTo}}</li>
+            {{/if}}
+            {{/if}}
+            <li>{{#linkTo route="AppHelp"}}{{> OmpIcon "ti ti-help-circle"}} {{_ "help"}}{{/linkTo}}</li>
+            {{#if currentUser}}
+            <li><button type="button" class="omp-shell-signout">{{> OmpIcon "ti ti-logout"}} {{_ "sign_out"}}</button></li>
+            {{/if}}
+        </ul>
+    </details>
+</template>

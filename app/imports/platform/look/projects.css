@@ -1,0 +1,146 @@
+/* The page of the projects (client/templates/projects/list). Every value is in look.css. */
+.omp-projects-top,
+.omp-projects-tools {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+}
+.omp-projects-top {
+  min-height: 1.875rem;
+}
+.omp-projects-top h1 {
+  flex: 1;
+}
+.omp-projects-tools {
+  margin: 1.125rem 0 0.625rem;
+}
+.omp-projects-search {
+  width: 15rem;
+}
+.omp-projects {
+  border: 1px solid var(--omp-look-list);
+  border-radius: var(--omp-look-radius-box);
+  background: var(--color-base-100);
+}
+.omp-project {
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+  min-height: 4rem;
+  padding: 0.6875rem 0.625rem 0.6875rem 0.875rem;
+}
+.omp-project:first-child {
+  border-radius: var(--omp-look-radius-box) var(--omp-look-radius-box) 0 0;
+}
+.omp-project:last-child {
+  border-radius: 0 0 var(--omp-look-radius-box) var(--omp-look-radius-box);
+}
+.omp-project:only-child {
+  border-radius: var(--omp-look-radius-box);
+}
+.omp-project:hover {
+  background: var(--omp-shell-surface);
+}
+.omp-project + .omp-project {
+  border-top: 1px solid var(--omp-look-rows);
+}
+.omp-project-name {
+  flex: 1;
+  min-width: 0;
+}
+.omp-project-name > a {
+  color: var(--omp-shell-ink);
+  font-size: var(--omp-look-text-item);
+  font-weight: var(--omp-shell-weight);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.omp-project-name > a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.omp-project-name > p {
+  overflow: hidden;
+  color: var(--omp-shell-ink-2);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.omp-project-counts {
+  display: flex;
+  gap: 0.625rem;
+  font-size: var(--omp-shell-text-2);
+}
+.omp-project-counts > span {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-width: 2.625rem;
+}
+.omp-project-counts .omp-icon {
+  color: var(--omp-group-ink);
+}
+.omp-project-people {
+  display: flex;
+  width: 6.75rem;
+}
+.omp-project-people > .omp-user {
+  box-sizing: content-box;
+  width: var(--omp-look-user-small);
+  height: var(--omp-look-user-small);
+  margin-right: -0.3125rem;
+  border: 2px solid var(--color-base-100);
+  font-size: 0.6875rem;
+}
+.omp-project-people > .omp-project-more {
+  background: var(--omp-look-on);
+  color: var(--omp-shell-ink);
+}
+.omp-project-when {
+  width: 7.625rem;
+  font-size: var(--omp-shell-text-2);
+}
+.omp-project-when > * {
+  display: block;
+  overflow-wrap: anywhere;
+}
+.omp-project-when > span {
+  color: var(--omp-shell-ink-2);
+}
+.omp-projects-none {
+  padding: 1.125rem 0.875rem;
+  color: var(--omp-shell-ink-2);
+}
+
+@media (max-width: 767.98px) {
+  .omp-projects-tools {
+    flex-wrap: wrap;
+    margin-top: 1.125rem;
+  }
+  .omp-projects-search {
+    width: 100%;
+  }
+  .omp-project {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.5rem 0.875rem;
+    padding: 0.75rem;
+  }
+  .omp-project-name > p {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    white-space: normal;
+  }
+  .omp-project-menu {
+    grid-area: 1 / 2;
+    justify-self: end;
+  }
+  .omp-project-people {
+    justify-content: flex-end;
+    width: auto;
+    padding-right: 0.3125rem;
+  }
+  .omp-project-when {
+    display: none;
+  }
+}

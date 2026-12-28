@@ -11,6 +11,8 @@ Router.configure({
 Router.route('projects/list', {
     name: 'projectsList',
     controller: 'ListController',
+    // The new look (client/templates/layouts/page_layout)
+    layoutTemplate: 'PageLayout',
     where: 'client'
 });
 

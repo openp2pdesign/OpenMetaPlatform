@@ -1,27 +1,58 @@
+<!-- The user's projects and those they are invited to, in one list (list.js) -->
 <template name="ProjectsList">
-  <div class="project-list">
-      <div class="row">
-          <div class="col-xl-12">
-              <h1>{{_ "my_projects"}}</h1>
-              {{> dataTable table=Tables.Projects class="table table-striped table-bordered table-sm" selector=myProjectsSelector }}
-          </div>
-      </div>
-      <div class="row">
-          <div class="col-xl-12">
-              {{#linkTo route="projectsViz"}}
-                  <button class="btn btn-default" id="create-project-button">
-                      <i class="fa fa-plus" aria-hidden="true"></i>
-                      <i class="fa fa-cube" aria-hidden="true"></i>
-                      {{_ "new_project"}}
-                  </button>
-              {{/linkTo}}
-          </div>
-      </div>
-      <div class="row">
-          <div class="col-xl-12">
-              <h1>{{_ "my_invited_projects"}}</h1>
-              {{> dataTable table=Tables.InvitedProjects class="table table-striped table-bordered table-sm" selector=myInvitationsToProjectsSelector }}
-          </div>
-      </div>
-  </div>
+    <div class="omp-page-column">
+        <div class="omp-projects-top">
+            <h1>{{_ "my_projects"}}</h1>
+            <button type="button" class="omp:btn omp:btn-primary" id="create-project-button">{{> OmpIcon "ti ti-plus"}} {{_ "new_project"}}</button>
+        </div>
+        <div class="omp-projects-tools">
+            <input type="search" class="omp:input omp-projects-search" aria-label="{{_ 'projects_search'}}" placeholder="{{_ 'projects_search'}}" autocomplete="off">
+            <div class="omp-choices" role="group" aria-label="{{_ 'projects_show'}}">
+                {{#each filter in filters}}
+                <button type="button" data-filter="{{filter.id}}" aria-pressed="{{pressed filter.id}}">{{_ filter.label}}</button>
+                {{/each}}
+            </div>
+        </div>
+        <ul class="omp-projects" aria-label="{{_ 'my_projects'}}" aria-busy="{{busy}}">
+            {{#each project in projects}}
+            {{> ProjectRow project=project}}
+            {{else}}
+            <li class="omp-projects-none" role="status">{{_ none}}</li>
+            {{/each}}
+        </ul>
+    </div>
+</template>
+
+<template name="ProjectRow">
+    <li class="omp-project" data-project-id="{{project._id}}">
+        <div class="omp-project-name">
+            {{#linkTo route="projectsViz" data=project}}{{project.title}}{{/linkTo}}
+            <p>{{project.description}}</p>
+        </div>
+        <div class="omp-project-counts">
+            {{#each count in counts}}
+            <span class="{{count.class}}" title="{{count.text}}">{{> OmpIcon count.icon}}<span aria-hidden="true">{{count.number}}</span><span class="omp:sr-only">{{count.text}}</span></span>
+            {{/each}}
+        </div>
+        <ul class="omp-project-people" aria-label="{{_ 'projects_people'}}">
+            {{#each user in people}}
+            <li class="omp-user" style="background-color: {{user.color}}" title="@{{user.username}}"><span aria-hidden="true">{{user.initial}}</span><span class="omp:sr-only">@{{user.username}}</span></li>
+            {{/each}}
+            {{#if morePeople}}<li class="omp-user omp-project-more" title="{{morePeople.names}}"><span aria-hidden="true">+{{morePeople.number}}</span><span class="omp:sr-only">{{morePeople.names}}</span></li>{{/if}}
+        </ul>
+        <div class="omp-project-when">
+            <time datetime="{{iso}}" title="{{exact}}">{{day}}</time>
+            <span>{{by}}</span>
+        </div>
+        <details class="omp-menu omp-project-menu">
+            <summary class="omp:btn omp:btn-ghost omp:btn-square" aria-label="{{menuLabel}}" title="{{menuLabel}}">{{> OmpIcon "ti ti-dots"}}</summary>
+            <ul>
+                <li>{{#linkTo route="projectsViz" data=project}}{{> OmpIcon "ti ti-arrow-right"}} {{_ "projects_open"}}{{/linkTo}}</li>
+                {{#if canManage}}
+                <li><button type="button" class="invite-project">{{> OmpIcon "ti ti-user-plus"}} {{_ "projects_invite"}}</button></li>
+                <li><button type="button" class="delete-project">{{> OmpIcon "ti ti-trash"}} {{_ "delete"}}</button></li>
+                {{/if}}
+            </ul>
+        </details>
+    </li>
 </template>

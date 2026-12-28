@@ -1,0 +1,18 @@
+<!-- The layout of the new look's pages (MasterLayout: the pages that are not rebuilt yet; imports/platform/shell/: the
+     project page) -->
+<template name="PageLayout">
+    <div class="omp-look omp-page omp-ui">
+        <header class="omp-header">
+            {{> OmpHeaderHome}}
+            <span class="omp-header-title"></span>
+            <nav class="omp-header-links" aria-label="{{_ 'look_site'}}">
+                {{#linkTo route="AppHelp" class="omp:btn omp:btn-ghost"}}{{_ "help"}}{{/linkTo}}
+                {{#if isInRole 'admin'}}{{#linkTo route="admin" class="omp:btn omp:btn-ghost"}}{{_ "admin"}}{{/linkTo}}{{/if}}
+            </nav>
+            {{> OmpAccountMenu}}
+        </header>
+        <main tabindex="-1">
+            {{> yield}}
+        </main>
+    </div>
+</template>

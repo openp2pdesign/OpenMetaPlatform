@@ -10,12 +10,27 @@
             <p>{{_ help}}</p>
             {{else}}
             <p class="omp:font-semibold">{{_ "shell_details_help"}}</p>
-            <p><span class="omp-edit-button" aria-hidden="true"><i class="fa fa-pencil"></i></span> <span>{{_ "edit"}}: {{_ "shell_details_help_edit"}}</span></p>
-            <p><span class="omp-discuss-button" aria-hidden="true"><i class="fa fa-comments"></i></span> <span>{{_ "discuss"}}: {{_ "shell_details_help_discuss"}}</span></p>
+            <p><span class="omp-edit-button" aria-hidden="true">{{> OmpIcon "ti ti-pencil"}}</span> <span>{{_ "edit"}}: {{_ "shell_details_help_edit"}}</span></p>
+            <p><span class="omp-discuss-button" aria-hidden="true">{{> OmpIcon "ti ti-message"}}</span> <span>{{_ "discuss"}}: {{_ "shell_details_help_discuss"}}</span></p>
             {{/if}}
         </div>
+        {{> ShellItems}}
         {{/each}}
     </div>
+</template>
+
+<!-- While nothing is selected: the project's items that have a form here, to select one from any view -->
+<template name="ShellItems">
+    {{#if any}}
+    <div class="omp-shell-items">
+        <div class="omp-shell-items-search"><input type="search" class="omp:input omp:w-full" aria-label="{{_ 'shell_items_search'}}" placeholder="{{_ 'shell_items_search'}}" autocomplete="off"></div>
+        {{#each item in items}}
+        <button type="button" class="omp-shell-item" data-edit-item="{{item.kind}}" data-item-id="{{item.id}}"><strong>{{item.title}}</strong>{{#if item.text}}<span class="omp-shell-item-text">{{item.text}}</span>{{/if}}<span class="omp-shell-muted">{{item.kindName}}</span></button>
+        {{else}}
+        <p class="omp-shell-muted omp:p-4" role="status">{{_ "shell_items_none"}}</p>
+        {{/each}}
+    </div>
+    {{/if}}
 </template>
 
 <!-- The inputs have no value= here: formSession fills them and follows the others' changes (client/lib/form_session.js) -->
@@ -24,7 +39,7 @@
         <div class="omp:flex omp:items-center omp:gap-2">
             <h2 class="omp:flex-1 omp:min-w-0 omp:break-words omp:text-base omp:font-semibold" id="omp-shell-form-title" tabindex="-1">{{title}}</h2>
             {{#unless unsavedItem}}
-            <button type="button" class="omp-discuss-button" data-discuss="item" aria-label="{{discussLabel}}" title="{{discussLabel}}"><i class="fa fa-comments" aria-hidden="true"></i></button>
+            <button type="button" class="omp-discuss-button" data-discuss="item" aria-label="{{discussLabel}}" title="{{discussLabel}}">{{> OmpIcon "ti ti-message"}}</button>
             {{/unless}}
         </div>
         {{#if asking}}
@@ -57,7 +72,7 @@
                 {{/if}}
                 <button type="button" class="omp:btn omp-shell-cancel">{{_ "cancel"}}</button>
                 {{#if canDelete}}
-                <button type="button" class="omp:btn omp:btn-ghost omp-shell-delete"><i class="fa fa-trash" aria-hidden="true"></i> {{_ "delete"}}</button>
+                <button type="button" class="omp:btn omp:btn-ghost omp-shell-delete">{{> OmpIcon "ti ti-trash"}} {{_ "delete"}}</button>
                 {{/if}}
             </div>
         </form>
@@ -69,9 +84,10 @@
     {{#if on}}<span class="omp-shell-unsaved">{{_ "shell_unsaved_mark"}}</span>{{/if}}
 </template>
 
-<!-- Before an item is deleted: a modal (client/lib/modal.js), outside the shell's area, so with Bootstrap's classes -->
+<!-- Before an item is deleted: a modal (client/lib/modal.js), outside the shell's area, so with Bootstrap's classes;
+     omp-window gives it the look (../look/parts.css) -->
 <template name="ShellConfirmDelete">
-    <div class="modal fade omp-shell-confirm" tabindex="-1" role="alertdialog" aria-labelledby="omp-shell-confirm-title" aria-describedby="omp-shell-confirm-text">
+    <div class="modal fade omp-window omp-shell-confirm" tabindex="-1" role="alertdialog" aria-labelledby="omp-shell-confirm-title" aria-describedby="omp-shell-confirm-text">
         <div class="modal-dialog">
             <div class="modal-content">
                 <div class="modal-header">

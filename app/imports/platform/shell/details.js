@@ -16,7 +16,7 @@ import PNotify from 'pnotify';
 import { Projects } from '/lib/collections/projects.js';
 import { productItems } from '/lib/product.js';
 import { projectPage } from '/client/product.js';
-import { currentProjectId, setSelectedItemId } from '/client/lib/current_project.js';
+import { currentProject, currentProjectId, setSelectedItemId } from '/client/lib/current_project.js';
 import { formSession } from '/client/lib/form_session.js';
 import { setPageItems, findItem, roomTitle } from '/client/lib/chat_dock.js';
 import { openPanel, closePanel, isWide, activeView } from './state.js';
@@ -160,7 +160,7 @@ const notify = function(type, text) {
     notice = new PNotify({
         type: type,
         text: text,
-        icon: 'fa fa-cubes',
+        icon: false,
         addclass: 'pnotify omp-shell-notice',
         stack: false,
         buttons: { closer: true, sticker: false }
@@ -204,6 +204,32 @@ Template.ShellDetails.helpers({
     // As a list: another item is another form
     selection: () => selected.get() ? [selected.get()] : [],
     help: () => activeView().help
+});
+
+// The items of the kinds that have a form: { kind, id, title, text, kindName }
+const listItems = function(project) {
+    return Object.keys(projectPage.itemForms).flatMap(function(kind) {
+        const { chain, id, name } = productItems[kind];
+        const lists = chain.length === 1 ? [project[chain[0]]] : (project[chain[0]] || []).map(parent => parent[chain[1]]);
+        const [first, second] = projectPage.itemForms[kind].fields.map(field => field.name);
+        const kindName = i18n.__(name) || name;
+        return lists.flatMap(list => list || []).map(item => ({
+            kind: kind, id: item[id], title: item[first] || kindName, text: second && item[second], kindName: kindName
+        }));
+    });
+};
+Template.ShellItems.onCreated(function() {
+    this.search = new ReactiveVar('');
+});
+Template.ShellItems.helpers({
+    any: () => listItems(currentProject() || {}).length > 0,
+    items: function() {
+        const words = Template.instance().search.get().trim().toLowerCase();
+        return listItems(currentProject() || {}).filter(item => !words || [item.title, item.text, item.kindName].join(' ').toLowerCase().includes(words));
+    }
+});
+Template.ShellItems.events({
+    'input input': (event, instance) => instance.search.set(event.currentTarget.value)
 });
 
 Template.ShellForm.helpers({

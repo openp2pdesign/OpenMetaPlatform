@@ -1,62 +1,78 @@
-<!-- The project page in the shell: the views (a sidebar, a rail or the bottom bar), the view shown, the panel (a
-     column, a drawer or a bottom sheet: shell.css) -->
+<!-- The project page in the shell: the sections with the views (a sidebar, a rail or the bottom bar), the view shown,
+     the panel (a column, a drawer or a bottom sheet: shell.css). A section is a group of the sidebar
+     (lib/view_groups.js) or "Open source", the platform's own views -->
 <template name="ShellProject">
     {{#if project}}
-    <div class="omp-shell-page">
+    <div class="omp-shell-page {{#if panelFolded}}omp-shell-folded{{/if}}">
         <nav class="omp-shell-views omp-ui" inert={{behind}} aria-label="{{_ 'shell_views'}}">
-            <ul class="omp:menu omp:w-full omp:gap-0.5">
-                {{#each view in views}}
-                <li>{{> ShellViewLink view=view}}</li>
-                {{/each}}
-            </ul>
-        </nav>
-        <main class="omp-shell-main" tabindex="-1" inert={{behind}}>
-            {{#with project}}
-            <section class="viz" id="{{viewId}}">
-                {{> Template.dynamic template=viewTemplate}}
+            {{#each section in sections}}
+            <section class="omp-shell-section {{section.class}} {{#if isActive section}}omp-shell-section-active{{/if}} {{#if isFolded section}}omp-shell-section-folded{{/if}}">
+                <button type="button" class="omp-shell-section-head" data-section="{{section.id}}" aria-expanded="{{expanded section}}">
+                    {{> OmpIcon section.icon}}
+                    <span class="omp-shell-section-text"><span class="omp-shell-section-name">{{_ section.name}}</span>{{#if section.text}}<span class="omp-shell-section-about">{{_ section.text}}</span>{{/if}}</span>
+                    <span class="omp-shell-section-fold">{{> OmpIcon "ti ti-chevron-down"}}</span>
+                </button>
+                <ul>
+                    {{#each view in section.views}}
+                    <li>{{> ShellViewLink view=view}}</li>
+                    {{/each}}
+                </ul>
             </section>
-            {{/with}}
-        </main>
+            {{/each}}
+        </nav>
+        <div class="omp-shell-center {{openSection.class}} {{#if grid}}omp-shell-grid{{/if}}" inert={{behind}}>
+            <div class="omp-shell-title omp-ui">
+                <p class="omp-shell-crumbs"><span class="omp-shell-crumb-icon">{{> OmpIcon openSection.icon}}</span><span>{{_ openSection.name}}</span>{{> OmpIcon "ti ti-chevron-right"}}<span class="omp-shell-crumb-icon">{{> OmpIcon openView.icon}}</span><strong>{{_ openView.label}}</strong></p>
+            </div>
+            <nav class="omp-shell-tabbar omp-tabs omp-ui" aria-label="{{_ openSection.name}}">
+                {{#each view in openSection.views}}
+                {{> ShellViewLink view=view}}
+                {{/each}}
+            </nav>
+            <main class="omp-shell-main" tabindex="-1">
+                {{#with project}}
+                <section class="viz" id="{{viewId}}">
+                    {{> Template.dynamic template=viewTemplate}}
+                </section>
+                {{/with}}
+            </main>
+        </div>
+        <nav class="omp-shell-rail omp-ui" inert={{behind}} aria-label="{{_ 'shell_panel'}}">
+            {{#each tab in panelTabs}}
+            <button type="button" class="omp-shell-panel-toggle" data-open-panel="{{tab.id}}" aria-label="{{tabLabel tab}}" title="{{tabLabel tab}}" aria-expanded="{{panelExpanded}}" aria-controls="omp-shell-panel">
+                {{> OmpIcon tab.icon}}
+                {{#if isChat tab.id}}{{> ShellDot}}{{/if}}
+                {{#if unsavedIn tab.id}}<span class="omp-shell-unsaved">{{_ "shell_unsaved_mark"}}</span>{{/if}}
+            </button>
+            {{/each}}
+        </nav>
         <div class="omp-shell-backdrop {{#if panelOpen}}omp-shell-open{{/if}}"></div>
         <aside class="omp-shell-panel {{#if panelOpen}}omp-shell-open{{/if}}" id="omp-shell-panel" tabindex="-1" role={{dialog}} aria-modal={{behind}} aria-label="{{_ 'shell_panel'}}">
             <div class="omp-shell-tabs omp-ui">
-                <div class="omp:tabs omp:tabs-border omp:flex-1 omp:flex-nowrap" role="tablist">
+                <div class="omp-tabs" role="tablist">
                     {{#each tab in panelTabs}}
-                    <button type="button" role="tab" class="omp:tab omp:gap-1.5 omp:flex-1 omp:px-2 {{#if isTab tab.id}}omp:tab-active{{/if}}" data-panel-tab="{{tab.id}}" aria-selected="{{#if isTab tab.id}}true{{else}}false{{/if}}">
-                        <i class="{{tab.icon}}" aria-hidden="true"></i> {{_ tab.label}}
+                    <button type="button" role="tab" data-panel-tab="{{tab.id}}" aria-selected="{{#if isTab tab.id}}true{{else}}false{{/if}}">
+                        {{_ tab.label}}
                         {{#if isChat tab.id}}{{> ShellDot}}{{/if}}
                         {{#if hiddenUnsaved tab.id}}<span class="omp-shell-unsaved-dot" title="{{_ 'shell_unsaved_mark'}}"><span class="omp:sr-only">{{_ "shell_unsaved_mark"}}</span></span>{{/if}}
                     </button>
                     {{/each}}
                 </div>
-                <button type="button" class="omp:btn omp:btn-ghost omp:btn-square omp-shell-close" aria-label="{{_ 'shell_panel_close'}}"><i class="fa fa-times" aria-hidden="true"></i></button>
+                <button type="button" class="omp:btn omp:btn-ghost omp:btn-square omp-shell-close" aria-label="{{_ 'shell_panel_close'}}" title="{{_ 'shell_panel_close'}}">{{#if column}}{{> OmpIcon "ti ti-layout-sidebar-right"}}{{else}}{{> OmpIcon "ti ti-x"}}{{/if}}</button>
             </div>
             <div class="omp-shell-panel-body" role="tabpanel">
                 {{#if chatShown}}{{> ChatDock host="panel"}}{{/if}}
                 <div class="{{#unless isTab 'details'}}omp-shell-hidden{{/unless}}">{{> ShellDetails}}</div>
-                {{#if isTab 'pins'}}{{> ShellPins}}{{/if}}
             </div>
         </aside>
-        <nav class="omp-shell-bar omp-ui" inert={{behind}} aria-label="{{_ 'shell_views'}}">
-            {{#each view in barViews}}
-            {{> ShellViewLink view=view}}
+        <nav class="omp-shell-bar omp-ui" inert={{behind}} aria-label="{{_ 'shell_sections'}}">
+            {{#each section in sections}}
+            <button type="button" class="{{section.class}} {{#if isActive section}}omp-shell-section-active{{/if}}" data-section="{{section.id}}" aria-current={{currentSection section}}>{{> OmpIcon section.icon}}<span>{{_ section.name}}</span></button>
             {{/each}}
-            {{#if moreViews}}
-            <button type="button" class="omp-shell-more {{#if moreActive}}omp-shell-active{{/if}}" aria-expanded="{{moreExpanded}}" aria-controls="omp-shell-more-views">
-                <i class="fa fa-ellipsis-h" aria-hidden="true"></i><span>{{_ "shell_more"}}</span>
-            </button>
-            {{/if}}
             <button type="button" class="omp-shell-panel-button {{#if unsaved}}omp-shell-panel-unsaved{{/if}}" aria-label="{{panelLabel}}" aria-controls="omp-shell-panel" aria-expanded="{{#if panelOpen}}true{{else}}false{{/if}}">
-                <i class="fa fa-columns" aria-hidden="true"></i><span>{{#if unsaved}}{{_ "shell_unsaved_mark"}}{{else}}{{_ "shell_panel"}}{{/if}}</span>
+                {{> OmpIcon "ti ti-info-circle"}}<span>{{#if unsaved}}{{_ "shell_unsaved_mark"}}{{else}}{{_ "shell_panel"}}{{/if}}</span>
                 {{> ShellDot}}
             </button>
-            {{#if moreOpen}}
-            <ul class="omp:menu omp:bg-base-100 omp:border omp:border-base-300 omp:rounded-box omp:shadow-md omp-shell-more-views" id="omp-shell-more-views">
-                {{#each view in moreViews}}
-                <li>{{> ShellViewLink view=view}}</li>
-                {{/each}}
-            </ul>
-            {{/if}}
         </nav>
     </div>
     {{else}}
@@ -66,12 +82,6 @@
 
 <template name="ShellViewLink">
     <a href="?view={{view.slug}}" class="omp-shell-view {{#if active}}omp-shell-active{{/if}}" data-view="{{view.id}}" title="{{_ view.title}}" aria-current={{current}}>
-        <i class="{{view.icon}}" aria-hidden="true"></i>{{#if view.short}}<span class="omp-shell-label-long">{{_ view.label}}</span><span class="omp-shell-label-short">{{_ view.short}}</span>{{else}}<span>{{_ view.label}}</span>{{/if}}
+        {{> OmpIcon view.icon}}{{#if view.short}}<span class="omp-shell-view-name omp-shell-label-long">{{_ view.label}}</span><span class="omp-shell-view-name omp-shell-label-short">{{_ view.short}}</span>{{else}}<span class="omp-shell-view-name">{{_ view.label}}</span>{{/if}}
     </a>
-</template>
-
-<template name="ShellPins">
-    <div class="omp-shell-help omp-ui">
-        <p>{{_ "shell_pins_empty"}}</p>
-    </div>
 </template>

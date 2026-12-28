@@ -1,89 +1,7 @@
-/* The shell (this folder's templates): layout at three widths, colours and sizes. In the UI CSS of the products with
-   "layout": "shell" only (scripts/build-ui-css.js); components come from daisyUI (omp:... classes).
+/* The shell (this folder's templates): the project page at three widths. In the UI CSS of the products with
+   "layout": "shell" only (scripts/build-ui-css.js). Every value (colours, sizes, corners, shadows) is in
+   ../look/look.css; buttons, fields, tabs, menus and the header in ../look/parts.css.
    Widths, also in state.js: a phone below 768px, a tablet to 1279px, a desktop from 1280px. */
-
-:root {
-  /* Edit and discuss: the platform's colours, the same in every product (lib/tokens.js refuses them in a product's
-     tokens.json) */
-  --omp-color-edit: #ec7014;
-  /* On it, icons and text are white: 3.05:1, below WCAG's 4.5:1 for text (the author's decision) */
-  --omp-color-on-edit: #fff;
-  /* The one colour to change for "discuss" */
-  --omp-color-discuss: #d03a50;
-  /* The text on it, dark or white, follows by itself: a colour lighter than 0.6 (OKLCH) takes dark text. Here white:
-     4.77:1 */
-  --omp-color-on-discuss: oklch(from var(--omp-color-discuss) clamp(0.25, (0.6 - l) * 1000, 1) 0 0);
-
-  --omp-shell-header: 3rem;
-  --omp-shell-tabs: 2.5rem;
-  --omp-shell-panel: 340px;
-  --omp-shell-views: 200px;
-  --omp-shell-bar: 3.5rem;
-  --omp-shell-sheet: 75dvh;
-  /* The style: text, secondary text, the borders of fields and buttons, lines, two surfaces, one weight for titles,
-     names and labels. Sizes: text, secondary text, the height of the controls (ten times --omp-shell-size) */
-  --omp-shell-ink: #0f172a;
-  --omp-shell-ink-2: #475569;
-  --omp-shell-field: #cbd5e1;
-  --omp-shell-lines: #e2e8f0;
-  --omp-shell-surface: #f8fafc;
-  --omp-shell-surface-2: #f1f5f9;
-  --omp-shell-weight: 500;
-  --omp-shell-text: 0.8125rem;
-  --omp-shell-text-2: 0.75rem;
-  --omp-shell-size: 0.1875rem;
-  --omp-shell-line: 1px solid var(--omp-shell-lines);
-  --omp-shell-button: 1.5rem;
-}
-
-/* daisyUI, Tailwind's utilities and Bootstrap (a view may use any of them) take the style from here */
-.omp-shell {
-  --color-base-content: var(--omp-shell-ink);
-  --color-base-200: var(--omp-shell-surface);
-  --color-base-300: var(--omp-shell-lines);
-  --bs-body-color: var(--omp-shell-ink);
-  --bs-secondary-color: var(--omp-shell-ink-2);
-  --bs-border-color: var(--omp-shell-lines);
-  --omp-font-weight-semibold: var(--omp-shell-weight);
-  --omp-font-weight-bold: var(--omp-shell-weight);
-  font-size: var(--omp-shell-text);
-}
-.omp-ui {
-  --size-field: var(--omp-shell-size);
-  --radius-box: 0.375rem;
-  --font-size-min: var(--omp-shell-text);
-  font-size: var(--omp-shell-text);
-  line-height: 1.4;
-}
-.omp-shell :is(h1, h2, h3, h4, h5, h6) {
-  font-weight: var(--omp-shell-weight);
-}
-/* daisyUI's own sizes and weights */
-.omp-shell .omp\:btn {
-  --fontsize: var(--omp-shell-text);
-  font-weight: var(--omp-shell-weight);
-}
-.omp-shell .omp\:menu,
-.omp-shell .omp\:tab,
-.omp-shell .omp\:badge {
-  font-size: var(--omp-shell-text);
-}
-/* A button that is neither the main one nor only an icon: white, a thin border */
-.omp-shell .omp\:btn:not(.omp\:btn-ghost, .omp-shell-save) {
-  border-color: var(--omp-shell-field);
-  background: var(--color-base-100);
-}
-.omp-shell .omp\:btn:not(.omp\:btn-ghost, .omp-shell-save):hover {
-  background: var(--omp-shell-surface-2);
-}
-.omp-shell .omp\:badge-outline {
-  border-color: var(--omp-shell-field);
-}
-.omp-shell .omp\:input,
-.omp-shell .omp\:textarea {
-  --input-color: var(--omp-shell-field);
-  box-shadow: none;
-}
 
 .omp-shell {
   display: grid;
@@ -92,27 +10,6 @@
   overflow: hidden;
   background: var(--color-base-100);
   color: var(--color-base-content);
-}
-.omp-shell-header {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0 0.75rem;
-  border-bottom: var(--omp-shell-line);
-}
-.omp-shell-brand img {
-  height: 1.75rem;
-  width: auto;
-}
-.omp-shell-user {
-  display: grid;
-  place-items: center;
-  width: 1.5rem;
-  height: 1.5rem;
-  border-radius: 50%;
-  color: #fff;
-  font-size: 0.75rem;
-  font-weight: var(--omp-shell-weight);
 }
 .omp-shell-body {
   min-height: 0;
@@ -124,13 +21,82 @@
   grid-template-rows: minmax(0, 1fr);
   grid-template-columns: var(--omp-shell-views) minmax(0, 1fr) var(--omp-shell-panel);
 }
+/* The open view, on the page of its group (look.css): its title, and below it the view, over the group's grid */
+.omp-shell-center {
+  display: flex;
+  position: relative;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  background: linear-gradient(var(--omp-group-page-top), var(--omp-group-page) 190px);
+}
+.omp-shell-title {
+  display: flex;
+  z-index: 1;
+  flex: none;
+  align-items: center;
+  height: var(--omp-look-title);
+  padding: 0 1.25rem;
+}
+.omp-shell-crumbs {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-width: 0;
+  color: var(--omp-shell-ink-2);
+  font-size: 0.9375rem;
+  white-space: nowrap;
+}
+.omp-shell-crumbs > .omp-shell-crumb-icon {
+  display: flex;
+  color: var(--omp-group-ink);
+}
+.omp-shell-crumbs > strong {
+  overflow: hidden;
+  color: var(--omp-shell-ink);
+  font-size: var(--omp-look-text-title);
+  font-weight: var(--omp-shell-weight);
+  text-overflow: ellipsis;
+}
+/* The views of the open group, on a phone */
+.omp-shell-tabbar {
+  display: none;
+}
 .omp-shell-main {
+  flex: 1;
+  min-height: 0;
   overflow: auto;
-  padding: 1rem;
+  padding: 0.75rem 1.25rem 1.25rem;
   outline: none;
 }
+/* The grid stays while the view scrolls over it, and fades at the edges */
+.omp-shell-grid::before {
+  content: "";
+  position: absolute;
+  inset: var(--omp-look-title) 0 0;
+  background-image: var(--omp-group-grid);
+  background-size: var(--omp-group-grid-size);
+  pointer-events: none;
+  mask-image: linear-gradient(transparent, #000 170px, #000 calc(100% - 150px), transparent),
+    linear-gradient(90deg, transparent, #000 130px, #000 calc(100% - 130px), transparent);
+  mask-composite: intersect;
+}
+.omp-shell-grid > .omp-shell-main {
+  position: relative;
+}
+/* A box in a view is white: a card on the page */
+.omp-shell-main .omp\:border.omp\:rounded-box,
+.omp-shell-box {
+  background: var(--color-base-100);
+}
+.omp-shell-box {
+  max-width: 50rem;
+  padding: 0.75rem 0.875rem;
+  border: 1px solid var(--omp-look-list);
+  border-radius: var(--omp-look-radius-box);
+}
 .omp-shell-heading {
-  font-size: 1rem;
+  font-size: 0.875rem;
 }
 .omp-shell-chart {
   max-width: 60rem;
@@ -150,22 +116,104 @@
   font-size: var(--omp-shell-text-2);
 }
 
-/* The views: a sidebar, a rail, the bottom bar */
+/* The views: a sidebar of groups like sheets of paper, each over the next one; the last section stays at the bottom */
 .omp-shell-views {
+  display: flex;
+  z-index: 2;
+  flex-direction: column;
   overflow-y: auto;
-  border-right: var(--omp-shell-line);
+  border-right: 1px solid var(--omp-look-sidebar-line);
+  background: var(--omp-look-sidebar);
+}
+.omp-shell-section {
+  position: relative;
+  flex: none;
+  margin-bottom: -0.375rem;
+  padding: 0.875rem 0.625rem 1rem;
+  border-radius: var(--omp-look-radius-box);
+  background: var(--omp-group-paper);
+  box-shadow: var(--omp-look-shadow-group);
+}
+.omp-shell-section:first-child {
+  z-index: 3;
+  padding-top: 0.75rem;
+  border-radius: 0 0 var(--omp-look-radius-box) var(--omp-look-radius-box);
+}
+.omp-shell-section:nth-child(2) {
+  z-index: 2;
+}
+.omp-shell-section:last-child {
+  z-index: 0;
+  margin: auto 0 0;
+  padding-block: 0.375rem;
+  border-top: 1px solid var(--omp-shell-field);
+  border-radius: 0;
+  box-shadow: none;
+}
+.omp-shell-section-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.625rem;
+  width: 100%;
+  padding: 0.125rem 0.5rem 0.5rem;
+  border-radius: var(--omp-look-radius);
+  text-align: left;
+  cursor: pointer;
+}
+.omp-shell-section-head > .omp-icon {
+  width: 1.125rem;
+  height: 1.125rem;
+  margin-top: 0.125rem;
+  color: var(--omp-group-ink);
+}
+.omp-shell-section-text {
+  flex: 1;
+  color: var(--omp-shell-ink-2);
+  font-size: var(--omp-shell-text-2);
+}
+.omp-shell-section-name {
+  display: block;
+  color: var(--omp-group-ink);
+  font-size: var(--omp-look-text-item);
+  font-weight: var(--omp-shell-weight);
+  line-height: 1.3125rem;
+}
+.omp-shell-section:last-child .omp-shell-section-name {
+  color: var(--omp-shell-ink);
+  font-size: var(--omp-shell-text);
+}
+.omp-shell-section:last-child > .omp-shell-section-head {
+  padding-block: 0.375rem;
+}
+.omp-shell-section-fold {
+  color: var(--omp-look-icon);
+}
+.omp-shell-section-folded .omp-shell-section-fold {
+  transform: rotate(-90deg);
+}
+.omp-shell-section-folded > ul {
+  display: none;
 }
 .omp-shell-view {
   color: var(--color-base-content);
   text-decoration: none;
 }
-.omp-shell-view .fa {
-  width: 1.25rem;
-  text-align: center;
+.omp-shell-view :is(.omp-icon, .omp-font-icon) {
+  color: var(--omp-group-ink);
 }
-.omp-shell-views .omp-shell-active,
-.omp-shell-more-views .omp-shell-active {
-  background: var(--omp-shell-surface-2);
+.omp-shell-views .omp-shell-view {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  min-height: 1.6875rem;
+  padding: 0.25rem 0.5rem 0.25rem 2.25rem;
+  border-radius: var(--omp-look-radius);
+}
+.omp-shell-views .omp-shell-view:hover {
+  background: rgb(151 157 187 / 0.16);
+}
+.omp-shell-views .omp-shell-active {
+  background: var(--omp-group-on);
   font-weight: var(--omp-shell-weight);
 }
 .omp-shell-bar,
@@ -185,18 +233,130 @@
 }
 .omp-shell-tabs {
   display: flex;
-  align-items: center;
+  align-items: stretch;
   flex: none;
   height: var(--omp-shell-tabs);
+  padding: 0 0.5rem 0 1rem;
   border-bottom: var(--omp-shell-line);
+}
+.omp-shell-tabs > .omp-tabs {
+  flex: 1;
+  margin-bottom: -1px;
+}
+.omp-shell-close {
+  align-self: center;
 }
 .omp-shell-panel-body {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  padding: 1rem;
+  padding: 0.75rem 1rem;
   /* A field comes in sight with its label, and above the buttons */
   scroll-padding: 2rem 0 4rem;
+}
+/* Closed, on a desktop and on a tablet: a narrow bar with an icon for each tab */
+.omp-shell-rail {
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+  padding-top: 0.5rem;
+  border-left: var(--omp-shell-line);
+  background: var(--color-base-100);
+}
+.omp-shell-people {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+.omp-shell-header-arrow {
+  margin-inline: -0.3125rem;
+  color: var(--omp-look-icon);
+}
+/* (the second is a phone's, in the header) */
+.omp-shell-panel-toggle,
+.omp-shell-chat-button {
+  display: grid;
+  position: relative;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: var(--omp-look-radius);
+  color: var(--omp-shell-ink-2);
+  cursor: pointer;
+}
+.omp-shell-chat-button {
+  display: none;
+}
+.omp-shell-panel-toggle:hover {
+  background: var(--omp-shell-surface-2);
+}
+.omp-shell-panel-toggle > .omp-icon,
+.omp-shell-chat-button > .omp-icon {
+  width: 1.125rem;
+  height: 1.125rem;
+}
+.omp-shell-panel-toggle > .omp-shell-dot,
+.omp-shell-chat-button > .omp-shell-dot {
+  position: absolute;
+  top: 0.6875rem;
+  right: 0.6875rem;
+}
+.omp-shell-panel-toggle:has(> .omp-shell-unsaved) {
+  height: auto;
+  min-height: 2.75rem;
+  padding-block: 0.375rem;
+}
+.omp-shell-rail .omp-shell-unsaved {
+  padding: 0;
+  border: 0;
+  color: var(--omp-shell-ink);
+  font-size: 0.625rem;
+  box-shadow: 0 2px 0 var(--omp-color-edit);
+}
+@media (min-width: 1280px) {
+  .omp-shell-folded .omp-shell-panel {
+    display: none;
+  }
+  .omp-shell-folded {
+    grid-template-columns: var(--omp-shell-views) minmax(0, 1fr) var(--omp-look-rail);
+  }
+  .omp-shell-folded .omp-shell-rail {
+    display: flex;
+  }
+}
+/* What can be selected, while nothing is (details.js) */
+.omp-shell-items {
+  margin: 0.75rem -1rem 0;
+}
+.omp-shell-items-search {
+  padding: 0 1rem 0.75rem;
+  border-bottom: 1px solid var(--omp-look-rows);
+}
+.omp-shell-item {
+  display: block;
+  width: 100%;
+  padding: 0.5625rem 1rem;
+  border-bottom: 1px solid var(--omp-look-rows);
+  text-align: left;
+  cursor: pointer;
+}
+.omp-shell-item:hover {
+  background: var(--omp-shell-surface);
+}
+.omp-shell-item > * {
+  display: block;
+  overflow-wrap: anywhere;
+}
+.omp-shell-item > strong {
+  font-weight: var(--omp-shell-weight);
+}
+.omp-shell-item > .omp-shell-item-text {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  font-size: var(--omp-shell-text-2);
 }
 .omp-shell-help {
   display: grid;
@@ -257,7 +417,7 @@
   padding: 0.625rem !important;
   border: var(--omp-shell-line);
   border-left: 4px solid var(--omp-color-edit);
-  border-radius: 0.375rem;
+  border-radius: var(--omp-look-radius-box);
   background: var(--color-base-200);
   color: var(--color-base-content);
 }
@@ -278,7 +438,7 @@
   min-height: calc(10 * var(--omp-shell-size));
   padding: 0.25rem 0.625rem;
   border: 1px solid var(--omp-shell-field);
-  border-radius: 0.25rem;
+  border-radius: var(--omp-look-radius);
   background: var(--color-base-100);
   color: inherit;
   cursor: pointer;
@@ -286,7 +446,7 @@
 .omp-shell-form .omp-presence-label {
   margin-top: 0.125rem;
   padding: 0.125rem 0.375rem;
-  border-radius: 0.25rem;
+  border-radius: var(--omp-look-radius);
   color: #fff;
   font-size: 0.75rem;
 }
@@ -296,7 +456,7 @@
   flex: none;
   padding: 0 0.375rem;
   border: 1px solid var(--omp-color-edit);
-  border-radius: 0.25rem;
+  border-radius: var(--omp-look-radius);
   background: var(--color-base-100);
   color: var(--color-base-content);
   font-size: 0.75rem;
@@ -310,10 +470,6 @@
   border-radius: 50%;
   background: var(--omp-color-edit);
 }
-/* daisyUI's tabs that are not open are at 50%: too pale to read */
-.omp-shell-tabs .omp\:tab:not(.omp\:tab-active) {
-  color: var(--omp-shell-ink-2);
-}
 /* "Saved.", "Deleted.": at the bottom of the page's main area; the panel stays in sight */
 .ui-pnotify.omp-shell-notice {
   top: auto;
@@ -322,9 +478,7 @@
   left: calc(var(--omp-shell-views) + 1rem);
   margin: 0 !important;
 }
-.omp-shell-backdrop,
-.omp-shell-close,
-.omp-shell-panel-toggle {
+.omp-shell-backdrop {
   display: none;
 }
 
@@ -394,7 +548,7 @@
   min-height: calc(10 * var(--omp-shell-size));
   padding: 0.25rem 0.625rem;
   border-color: var(--omp-shell-field);
-  border-radius: 0.25rem;
+  border-radius: var(--omp-look-radius);
   font-size: var(--omp-shell-text);
 }
 .omp-chat-panel .discussion-input .btn {
@@ -417,7 +571,7 @@
   height: var(--omp-shell-button);
   padding: 0;
   border: 0;
-  border-radius: 0.25rem;
+  border-radius: var(--omp-look-radius);
   font-size: 0.8125rem;
   line-height: 1;
   vertical-align: middle;
@@ -438,14 +592,6 @@ button.omp-edit-button:hover,
 button.omp-discuss-button:hover {
   filter: brightness(0.93);
 }
-.omp-shell :focus-visible {
-  outline: 1.5px solid var(--color-base-content);
-  outline-offset: 1px;
-}
-/* On the border itself */
-.omp-shell :is(input, textarea):focus-visible {
-  outline-offset: -1px;
-}
 /* New messages: on the Chat tab, and at the corner of the icon that opens the panel */
 .omp-shell-dot {
   flex: none;
@@ -454,22 +600,13 @@ button.omp-discuss-button:hover {
   border-radius: 50%;
   background: var(--omp-color-discuss);
 }
-.omp-shell-panel-icon {
-  position: relative;
-}
-.omp-shell-panel-icon .omp-shell-dot {
-  position: absolute;
-  top: -0.25rem;
-  left: calc(50% + 0.375rem);
-}
-
 /* Tablet and phone: the panel over the page, opened by a button */
 @media (max-width: 1279.98px) {
-  :root {
-    --omp-shell-views: 4.5rem;
-  }
   .omp-shell-page {
-    grid-template-columns: var(--omp-shell-views) minmax(0, 1fr);
+    grid-template-columns: var(--omp-shell-views) minmax(0, 1fr) var(--omp-look-rail);
+  }
+  .omp-shell-rail {
+    display: flex;
   }
   .omp-shell-panel {
     position: fixed;
@@ -479,33 +616,65 @@ button.omp-discuss-button:hover {
     width: var(--omp-shell-panel);
     z-index: 1035;
     visibility: hidden;
-    box-shadow: 0 0 1rem rgb(0 0 0 / 0.2);
+    border-left: 0;
+    box-shadow: var(--omp-look-shadow-drawer);
   }
   .omp-shell-panel.omp-shell-open {
     visibility: visible;
   }
-  .omp-shell-close,
-  .omp-shell-panel-toggle {
-    display: inline-flex;
+  /* The rail: icons with their names below; the views of the open group only, a touch on another group opens it */
+  .omp-shell-section,
+  .omp-shell-section:first-child {
+    margin-bottom: -0.25rem;
+    padding: 0.375rem 0.3125rem 0.625rem;
   }
-  /* The rail: icons with their short names below */
-  .omp-shell-views .omp\:menu {
-    padding: 0.25rem;
+  .omp-shell-section:last-child {
+    margin-bottom: 0;
   }
+  .omp-shell-section:not(.omp-shell-section-active) > ul {
+    display: none;
+  }
+  .omp-shell-section-active > ul {
+    display: block;
+  }
+  .omp-shell-section-head,
+  .omp-shell-section:last-child > .omp-shell-section-head,
   .omp-shell-views .omp-shell-view {
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
     gap: 0.25rem;
-    /* Also while the icon font is not there */
-    min-height: 3rem;
-    padding: 0.375rem 0;
+    min-height: 3.25rem;
+    padding: 0.5rem 0.125rem;
     font-size: 0.6875rem;
-    line-height: 1.2;
+    line-height: 0.8125rem;
+    text-align: center;
   }
-  .omp-shell-views .omp-shell-view .fa {
-    font-size: 1rem;
+  .omp-shell-section-head > .omp-icon {
+    width: 1.375rem;
+    height: 1.375rem;
+    margin: 0;
+  }
+  .omp-shell-section-text {
+    flex: none;
+    max-width: 100%;
+  }
+  .omp-shell-section-text .omp-shell-section-name,
+  .omp-shell-section:last-child .omp-shell-section-name {
+    color: var(--omp-shell-ink);
+    font-size: 0.6875rem;
+    line-height: 0.8125rem;
+  }
+  .omp-shell-section-about,
+  .omp-shell-section-fold {
+    display: none;
+  }
+  .omp-shell-views .omp-shell-view :is(.omp-icon, .omp-font-icon) {
+    width: 1.25rem;
+    height: 1.25rem;
+    font-size: 1.125rem;
+    line-height: 1.25rem;
   }
   .omp-shell-views .omp-shell-label-long {
     display: none;
@@ -513,11 +682,10 @@ button.omp-discuss-button:hover {
   .omp-shell-views .omp-shell-label-short {
     display: inline;
   }
-  .omp-shell-views .omp-shell-view span {
+  .omp-shell-view-name {
     max-width: 100%;
     overflow: hidden;
     text-overflow: ellipsis;
-    white-space: nowrap;
   }
 }
 
@@ -536,16 +704,6 @@ button.omp-discuss-button:hover {
 
 /* Touch: 44px */
 @media (max-width: 767.98px), (pointer: coarse) {
-  :root {
-    --omp-shell-tabs: 2.75rem;
-    --omp-shell-text: 0.875rem;
-    --omp-shell-text-2: 0.875rem;
-    --omp-shell-size: 0.275rem;
-  }
-  .omp-ui {
-    /* iOS zooms into a field with smaller text */
-    --font-size-min: 1rem;
-  }
   /* The coloured buttons stay small: only what takes the touch is 44px */
   button.omp-edit-button,
   button.omp-discuss-button {
@@ -558,12 +716,6 @@ button.omp-discuss-button:hover {
     position: absolute;
     inset: -0.625rem;
   }
-  .omp-shell-brand {
-    display: grid;
-    place-items: center;
-    min-width: 2.75rem;
-    min-height: 2.75rem;
-  }
   .omp-chat-panel .discussion-input .btn,
   .omp-chat-panel .btn,
   .omp-shell-form .alert .btn,
@@ -575,9 +727,11 @@ button.omp-discuss-button:hover {
   .omp-chat-panel .discussion-input .form-control {
     font-size: 1rem;
   }
-  /* The menus only: a list in a view has its own sizes */
-  .omp-shell .omp\:menu li > a,
-  .omp-shell .omp\:menu li > button {
+  .omp-shell-close {
+    width: 2.75rem;
+    height: 2.75rem;
+  }
+  .omp-shell-section-head {
     min-height: 2.75rem;
   }
 }
@@ -597,43 +751,65 @@ button.omp-discuss-button:hover {
     grid-template-rows: minmax(0, 1fr) auto;
   }
   .omp-shell-views,
-  .omp-shell-panel-toggle {
+  .omp-shell-rail {
     display: none;
+  }
+  .omp-shell-chat-button {
+    display: grid;
+  }
+  .omp-shell-title {
+    height: 3.25rem;
+    padding: 0 0.75rem;
+  }
+  .omp-shell-tabbar {
+    display: flex;
+    z-index: 1;
+    flex: none;
+    height: 3rem;
+    padding: 0 0.875rem;
+    overflow-x: auto;
+    border-bottom: 1px solid var(--omp-group-line);
+    scrollbar-width: none;
+  }
+  .omp-shell-grid::before {
+    top: 6.25rem;
+  }
+  .omp-shell-main {
+    padding: 0.75rem;
   }
   .omp-shell-bar {
     display: flex;
-    position: relative;
-    border-top: var(--omp-shell-line);
-    padding-bottom: env(safe-area-inset-bottom);
+    height: calc(var(--omp-shell-bar) + env(safe-area-inset-bottom));
+    border-top: 1px solid var(--omp-look-sidebar-line);
+    background: var(--color-base-100);
   }
-  .omp-shell-bar > a,
   .omp-shell-bar > button {
     position: relative;
     display: flex;
-    /* A longer name takes room from the shorter ones (Conversaciones, at 320px) */
-    flex: 1 1 auto;
+    flex: 1 1 0;
     min-width: 2.75rem;
-    height: var(--omp-shell-bar);
     flex-direction: column;
     align-items: center;
-    justify-content: center;
     gap: 0.25rem;
+    padding: 0.5rem 1px env(safe-area-inset-bottom);
+    background: var(--omp-group-paper, transparent);
     font-size: 0.6875rem;
+    line-height: 0.8125rem;
+    cursor: pointer;
   }
-  .omp-shell-bar > a .fa,
-  .omp-shell-bar > button .fa {
-    font-size: 1.125rem;
+  .omp-shell-bar > button > .omp-icon {
+    width: 1.375rem;
+    height: 1.375rem;
+    color: var(--omp-group-ink, var(--omp-shell-ink-2));
   }
-  .omp-shell-bar > a > span,
-  .omp-shell-bar > button > span:not(.omp-shell-dot) {
+  .omp-shell-bar > button > span:not(.omp-shell-dot, .omp-icon) {
     max-width: 100%;
     overflow: hidden;
     text-overflow: ellipsis;
-    white-space: nowrap;
   }
-  .omp-shell-bar > .omp-shell-active {
+  .omp-shell-bar > .omp-shell-section-active {
+    background: var(--omp-group-on);
     font-weight: var(--omp-shell-weight);
-    box-shadow: inset 0 2px 0 var(--color-base-content);
   }
   .omp-shell-bar > .omp-shell-panel-unsaved {
     font-weight: var(--omp-shell-weight);
@@ -644,13 +820,6 @@ button.omp-discuss-button:hover {
     top: 0.5rem;
     left: calc(50% + 0.5rem);
   }
-  .omp-shell-more-views {
-    position: absolute;
-    right: 0.5rem;
-    bottom: calc(100% + 0.5rem);
-    width: 13rem;
-    z-index: 1030;
-  }
   .omp-shell-panel {
     top: auto;
     left: 0;
@@ -658,7 +827,8 @@ button.omp-discuss-button:hover {
     height: var(--omp-shell-sheet);
     border-left: 0;
     border-top: var(--omp-shell-line);
-    border-radius: 0.375rem 0.375rem 0 0;
+    border-radius: var(--omp-look-radius-sheet) var(--omp-look-radius-sheet) 0 0;
+    box-shadow: var(--omp-look-shadow-sheet);
   }
   /* Only here: on a tablet the page beside the drawer stays visible and clickable */
   .omp-shell-backdrop.omp-shell-open {
@@ -666,6 +836,6 @@ button.omp-discuss-button:hover {
     position: fixed;
     inset: 0;
     z-index: 1034;
-    background: rgb(0 0 0 / 0.3);
+    background: var(--omp-look-scrim);
   }
 }

@@ -1,7 +1,6 @@
 // The project page in the shell. What it shares with the page without it is
 // in client/templates/projects/viz/project_page.js.
 import { Template } from 'meteor/templating';
-import { ReactiveVar } from 'meteor/reactive-var';
 import { Tracker } from 'meteor/tracker';
 import { projectPage } from '/client/product.js';
 import { openProjectPage } from '/client/templates/projects/viz/project_page.js';
@@ -9,22 +8,22 @@ import { currentProject, currentProjectId, setCurrentProject } from '/client/lib
 import { dockState } from '/client/lib/chat_dock.js';
 import { itemOfField, productItem, newItem, select, clearSelection, unsavedChanges, asking, stay } from './details.js';
 import { panelLabel } from './layout.js';
-import { views, activeView, showView, openFirstView, TABS, panelTab, panelOpen, sheetOpen, panelOpener, openPanel, closePanel, chatShown, isWide } from './state.js';
-
-// The bottom bar has five places: the first views, "More" for the others (if
-// they don't all fit), and the panel
-const BAR = 4;
-const barViews = views.length <= BAR ? views : views.slice(0, BAR - 1);
-const moreViews = views.slice(barViews.length);
+import { sections, activeView, activeSection, onGrid, showView, showSection, isFolded, foldSection, openFirstView, TABS, panelTab, panelOpen, panelFolded, foldPanel, sheetOpen, panelOpener, openPanel, closePanel, chatShown, isWide } from './state.js';
+import { newMessages } from './chat.js';
+import { i18n } from 'meteor/universe:i18n';
 
 // The panel closed by hand (what is typed stays; a question about it doesn't)
 const dismiss = function() {
     stay();
+    if (isWide()) {
+        foldPanel();
+        // What was pressed is gone: to what opens the panel again
+        Tracker.afterFlush(() => document.querySelector('.omp-shell-rail [data-open-panel="' + panelTab() + '"]').focus());
+    }
     closePanel();
 };
 
 Template.ShellProject.onCreated(function() {
-    this.moreOpen = new ReactiveVar(false);
     openProjectPage(this);
     // Another project: its first view, the panel closed, nothing selected
     this.autorun(function() {
@@ -39,16 +38,27 @@ Template.ShellProject.onCreated(function() {
 
 Template.ShellProject.helpers({
     project: () => currentProject(),
-    views: () => views,
+    sections: () => sections,
+    // (not "section" and "view": a helper hides an each's variable of the same name)
+    openSection: () => activeSection(),
+    isActive: section => activeSection().id === section.id,
+    currentSection: section => activeSection().id === section.id ? 'true' : null,
+    isFolded: section => isFolded(section.id),
+    // In the rail a section is open while its view is
+    expanded: section => String(isWide() ? !isFolded(section.id) : activeSection().id === section.id),
+    grid: () => onGrid(),
+    openView: () => activeView(),
     viewId: () => activeView().id,
     viewTemplate: () => activeView().template,
-    barViews: () => barViews,
-    moreViews: () => moreViews,
-    moreActive: () => moreViews.includes(activeView()),
-    moreOpen: () => Template.instance().moreOpen.get(),
-    moreExpanded: () => String(Template.instance().moreOpen.get()),
     panelTabs: () => TABS,
     panelOpen: () => panelOpen(),
+    panelFolded: () => panelFolded(),
+    column: () => isWide(),
+    panelExpanded: () => String(panelOpen()),
+    // The name of a tab's button in the narrow bar, with what its marks say
+    tabLabel: tab => [i18n.__(tab.label)].concat(tab.id === 'details' && unsavedChanges() ? i18n.__('shell_unsaved_mark') : [],
+        tab.id === 'chat' && newMessages() ? i18n.__('shell_new_messages') : []).join(': '),
+    unsavedIn: id => id === 'details' && unsavedChanges(),
     // On a phone the panel is a dialog, and what is behind it inert (null: no
     // attribute)
     dialog: () => sheetOpen() ? 'dialog' : null,
@@ -77,11 +87,23 @@ Template.ShellProject.events({
         if (event.ctrlKey || event.metaKey || event.shiftKey) return;
         event.preventDefault();
         showView(event.currentTarget.getAttribute('data-view'));
-        instance.moreOpen.set(false);
         instance.find('.omp-shell-main').scrollTop = 0;
     },
-    'click .omp-shell-more': function(event, instance) {
-        instance.moreOpen.set(!instance.moreOpen.get());
+    // A section's name: it folds in the sidebar, it opens in the rail and in
+    // the bottom bar
+    'click [data-section]': function(event, instance) {
+        const id = event.currentTarget.getAttribute('data-section');
+        if (isWide()) {
+            foldSection(id);
+            return;
+        }
+        showSection(id);
+        instance.find('.omp-shell-main').scrollTop = 0;
+    },
+    'click [data-open-panel]': function(event) {
+        const id = event.currentTarget.getAttribute('data-open-panel');
+        openPanel(id);
+        if (isWide()) Tracker.afterFlush(() => document.querySelector('[data-panel-tab="' + id + '"]').focus());
     },
     'click [data-panel-tab]': function(event) {
         openPanel(event.currentTarget.getAttribute('data-panel-tab'));
@@ -127,15 +149,13 @@ Template.ShellProject.onRendered(function() {
             else if (!isOpen) instance.find('.omp-shell-main').focus({ preventScroll: true });
         });
     });
-    // Escape closes it, unless a modal is open; first a question in it, as
-    // Stay. The "More" menu closes with Escape or a click elsewhere. In the
-    // sheet, Tab goes round: it doesn't leave the dialog
+    // Escape closes it, unless a modal or a menu is open; first a question in
+    // it, as Stay. In the sheet, Tab goes round: it doesn't leave the dialog
     const onKey = function(event) {
-        if (event.isComposing || document.querySelector('.modal.show')) return;
+        if (event.isComposing || document.querySelector('.modal.show, .omp-menu[open]')) return;
         if (event.key === 'Tab' && sheetOpen()) keepFocus(event);
         if (event.key !== 'Escape') return;
-        if (instance.moreOpen.get()) instance.moreOpen.set(false);
-        else if (asking()) {
+        if (asking()) {
             const button = instance.find('.omp-shell-ask-stay');
             if (button) button.click(); else stay();
         } else closePanel();
@@ -150,14 +170,10 @@ Template.ShellProject.onRendered(function() {
         event.preventDefault();
         (event.shiftKey ? stops[stops.length - 1] : stops[0]).focus();
     };
-    const onClick = function(event) {
-        if (!event.target.closest('.omp-shell-more')) instance.moreOpen.set(false);
-    };
-    document.addEventListener('keydown', onKey);
-    document.addEventListener('click', onClick);
+    // (before the menus' own listener: it closes them)
+    document.addEventListener('keydown', onKey, true);
     instance.view.onViewDestroyed(function() {
-        document.removeEventListener('keydown', onKey);
-        document.removeEventListener('click', onClick);
+        document.removeEventListener('keydown', onKey, true);
     });
 });
 

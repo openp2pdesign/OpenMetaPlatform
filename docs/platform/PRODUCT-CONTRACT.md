@@ -300,7 +300,7 @@ Without tokens (OpenMetaTemplate), the platform looks like plain Bootstrap 5 (it
 
 | Token | `$type` | Default | Used for |
 |---|---|---|---|
-| `color.accent`, `color.accent-hover` | color | Bootstrap primary, `#0b5ed7` | the project page's field buttons and tab icons, the field editor's icons |
+| `color.accent`, `color.accent-hover` | color | Bootstrap primary, `#0b5ed7` | the project page's field buttons and tab icons, the field editor's icons; `accent`, 10% darker, the background of the platform's plain buttons ("New project", "Update your password", the chat's "Load more"), whose text is always white: check that white has at least 3:1 on it |
 | `color.on-accent` | color | `#fff` | icons and text on the accent |
 | `color.navbar-link`, `-hover`, `-active` | color | Bootstrap's navbar greys | the navbar's links |
 | `color.form-button`, `-border`, `-hover` | color | Bootstrap primary, `#0b5ed7` | the buttons of the account forms (login, sign-up...) |

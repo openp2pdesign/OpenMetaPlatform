@@ -72,6 +72,7 @@
   "form_deleted": "Otra persona eliminó esto: no se puede guardar.",
   "form_empty_value": "(vacío)",
   "chat_whole_project": "Todo el proyecto",
+  "chat_load_more": "Cargar más",
   "chat_this_item": "Este elemento",
   "chat_field": "Campo: __name__",
   "chat_offer": "¿Cambiar el chat a",

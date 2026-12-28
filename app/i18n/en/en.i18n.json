@@ -77,6 +77,7 @@
   "form_deleted": "Someone else deleted this: it can't be saved.",
   "form_empty_value": "(empty)",
   "chat_whole_project": "Whole project",
+  "chat_load_more": "Load more",
   "chat_this_item": "This item",
   "chat_field": "Field: __name__",
   "chat_offer": "Switch the chat to",

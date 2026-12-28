@@ -180,7 +180,7 @@ Modal.show('DiscussModal');    // a modal with the chat; or {{> Discuss}} inside
 export default defineProduct({
     projectPage: {
         tabs: [{ id: 'view-notes', title: 'tpl_notes_tab_title', icon: 'fa fa-sticky-note', template: 'TplNotesTab', order: 10 }],
-        visualization: null,   // template name: the big area above the tabs (OMD: OmdVizVisualization)
+        visualization: null,   // template name: the big area above the tabs (in the shell: at the end of the Overview)
         info: null,            // template name: the column next to the description (OMD: OmdProjectCommunity)
         events: {},            // an event map added to the project page (ProjectsViz)
         subscriptions: [],     // publications the project page subscribes to
@@ -191,7 +191,7 @@ export default defineProduct({
 ```
 
 Everything is optional (`client/product.js` fills in the defaults); `projectPage` and each tab are checked for unknown keys too.
-- **Tabs.** Shown with the platform's own tabs, Discussions (30), JSON (60) and Versions (70), sorted by `order`. `title` is an **i18n key** (the tab's tooltip): the platform's are `tab_discussions`, `tab_json`, `tab_versions`. Optional `label`, another i18n key: the view's short name in the shell (default: the `title`); keep it to about ten letters, as it is also under the icon in the tablet's rail, 72px wide (the platform's Discussions has a shorter word there in Spanish, "Conversar": a tab of a product has no such second label). Optional `help`, another i18n key: what the shell's Details tab says in that view while nothing is selected (default: what the edit and discuss buttons do).
+- **Tabs.** Shown with the platform's own tabs, Discussions (30), JSON (60) and Versions (70), sorted by `order`. `title` is an **i18n key** (the tab's tooltip): the platform's are `tab_discussions`, `tab_json`, `tab_versions`. Optional `label`, another i18n key: the view's short name in the shell (default: the `title`); keep it to about ten letters, as it is also under the icon in the tablet's rail, 72px wide. For a longer word, the optional `short`, another i18n key: the name under that icon only, while the sidebar and the phone keep the `label` (OpenMetaDesign: "Contradictions", and "Contrad." under the icon). Optional `help`, another i18n key: what the shell's Details tab says in that view while nothing is selected (default: what the edit and discuss buttons do).
 - **The visualization** (`projectPage.visualization`) is drawn in a full-width row (`col-12`, inside the page's Bootstrap `.container`), between the edits chart and the tabs. **The platform fixes no height**: the row is as tall as the template's content. A drawing that sizes itself from its container (`clientHeight`) gets 0 unless the product's CSS gives the container a height (OpenMetaDesign: `height: 1200px`), or the SVG a `viewBox`. The platform's CSS sets the font of every `svg` (`--omp-font-body`).
 - **Pages.** `pages.home` replaces the whole home page. `pages.help` replaces the help page. Without them, the platform shows a generic home (the brand's title and description, and a sign-in button) and a generic help page.
 - **Project fields.** The project page draws the edit buttons of the project's fields itself: every `<span class="html-edit-button" id="html-edit-button-<field>">` in the page, the product's included. A click opens the platform's field editor (`EditHtml`), which also has the field's discussion.
@@ -435,7 +435,7 @@ A product that uses npm packages of its own has its own `package.json` and `pack
 
 A product written for 0.4 needs one change: `"platform": "0.5"` in `product.json`. Without the shell, nothing else is different for it.
 
-New in 0.5, for a product that wants it: the shell (`"layout": "shell"`), and in it `projectPage.itemForms`, the `label` and `help` of a tab, `{{> UnsavedMark}}` and `selectedItemId()` (section 4); the key `actions` (section 3, "The list of actions"); Tailwind and daisyUI classes with the prefix `omp:` ([UI-THEMES.md](UI-THEMES.md)). `Omp` is now reserved: no product may have it as its `prefix`.
+New in 0.5, for a product that wants it: the shell (`"layout": "shell"`), and in it `projectPage.itemForms`, the `label`, `short` and `help` of a tab, `{{> UnsavedMark}}` and `selectedItemId()` (section 4); the key `actions` (section 3, "The list of actions"); Tailwind and daisyUI classes with the prefix `omp:` ([UI-THEMES.md](UI-THEMES.md)). `Omp` is now reserved: no product may have it as its `prefix`.
 
 Nothing that worked in 0.4 stops working; the number changes because the other way round it does: 0.4 refuses `itemForms` as an unknown key, and ignores `layout`. The platform and its products move together: each accepts only the same number.
 

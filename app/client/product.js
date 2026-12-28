@@ -8,6 +8,7 @@ import { i18n } from 'meteor/universe:i18n';
 import { templateNames, templatesBeforeProduct } from '/imports/platform/template_names.js';
 import * as client from '/imports/product/client.js';
 import { productDefinition } from '../lib/define_product.js';
+import { overviewView, platformTabs, viewsProblem } from '../lib/project_views.js';
 import { product as productInfo, settingsFields, productItems, layout } from '../lib/product.js';
 
 const definition = productDefinition(client, 'client');
@@ -24,6 +25,16 @@ const unprefixed = productTemplates.filter(function(name) {
 });
 if (unprefixed.length) {
     throw new Error('The product ' + productInfo.name + ' has templates without its prefix ' + productInfo.prefix + ' (product.json): ' + unprefixed.join(', '));
+}
+
+// Its views are in the project page with the platform's: each has its own id
+// and its own address (?view=...)
+const sameViews = viewsProblem([
+    { from: 'the platform', views: [overviewView].concat(platformTabs) },
+    { from: 'the product ' + productInfo.name, views: (product && product.tabs) || [] }
+]);
+if (sameViews) {
+    throw new Error('The views of the project page (projectPage.tabs): ' + sameViews + '.');
 }
 
 // The forms of its items: only the shell shows them, each for a declared kind
@@ -71,7 +82,8 @@ if (missing.length) {
 
 export const projectPage = Object.assign({
     // Tabs shown with the platform's: { id, title (an i18n key), icon,
-    // template, order, label, short and help (optional, i18n keys: the shell's) }
+    // template, order, label, short and help (optional, i18n keys: the
+    // shell's), slug (optional: its name in the address) }
     tabs: [],
     // Template names: the main visualization, and a column next to the
     // description (null: none)

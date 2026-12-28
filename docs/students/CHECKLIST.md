@@ -12,7 +12,7 @@ The same list, as tick boxes, is `CHECKLIST.md` in your product's repo (from Ope
 
 ## 2. Tests
 
-- `bin/check-product` ends with `check-product: passed`. It checks `product.json`, the prefix of every template, the three `defineProduct` declarations with the platform's own startup checks, the brand, the mark, `tokens.json`, the logos, the i18n keys of tabs and settings, imports of the platform only through its API, no `.env`; then it runs your `tests/**/*.test.js`.
+- `bin/check-product` ends with `check-product: passed`. It checks `product.json`, the prefix of every template, the three `defineProduct` declarations with the platform's own startup checks, the brand, the mark, `tokens.json`, the logos, the i18n keys of tabs and settings, the prefix of every text key, that every CSS rule is under your own class, that no two views have the same address, imports of the platform only through its API, no `.env`; then it runs your `tests/**/*.test.js`.
 - Your pure logic has tests (`tests/*.test.js`, [PORTING-GUIDE.md](PORTING-GUIDE.md#reusing-pure-logic)).
 - With the app running and your product in the slot, the platform's `tests/checkpoint.sh <label>` ends with `CHECKPOINT OK`: the platform's permission, visibility, chat, settings and assets checks on your product, then your own scripts (`tests/app/`, listed in `tests/app/suite.json`, with your settings fields; see [tests/README.md](../../tests/README.md)).
 - The app starts (`meteor run`) with no error in the terminal or in the browser console, and every view and edit action works: click through it with two accounts.

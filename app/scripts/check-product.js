@@ -134,6 +134,36 @@ for (const file of files.filter(f => /\.(js|mjs)$/.test(f) && !rel(f).startsWith
 }
 if (platformImports.length) bad('imports platform code other than /imports/platform/api.js: ' + platformImports.join('; '));
 else ok('imports the platform only through /imports/platform/api.js');
+// Its styles: each rule under its own class (.omd, .omd-...), in its files and
+// in its public/. A stylesheet that must reach outside is in product.json's
+// globalStyles, with the reason (contract section 4)
+const ownName = String(prefix).toLowerCase();
+const { outside } = require('./product-css.js');
+const allowed = info.globalStyles === undefined ? [] : info.globalStyles;
+if (!Array.isArray(allowed) || allowed.some(e => !e || typeof e.file !== 'string' || typeof e.reason !== 'string' || !e.reason.trim())) {
+    bad('product.json: globalStyles must be a list of { "file", "reason" }');
+} else {
+    const publicDir = path.join(slot, 'public');
+    const styles = files.concat(fs.existsSync(publicDir) ? productFiles(publicDir) : []).filter(f => f.endsWith('.css'));
+    let wrong = 0;
+    for (const file of styles) {
+        const rules = outside(fs.readFileSync(file, 'utf8'), ownName);
+        const entry = allowed.find(e => path.join(slot, e.file) === file);
+        if (entry && rules.length) note(rel(file) + ' reaches outside .' + ownName + ', as product.json\'s globalStyles says: ' + entry.reason);
+        else if (entry) { wrong++; bad('product.json: globalStyles has ' + entry.file + ', whose rules are all under .' + ownName + ': take it out of the list'); }
+        else if (rules.length) { wrong++; bad(rel(file) + ' has rules outside .' + ownName + ' (each selector starts with .' + ownName + ' or .' + ownName + '-...): ' + rules.slice(0, 5).join(' | ') + (rules.length > 5 ? ' | and ' + (rules.length - 5) + ' more' : '')); }
+    }
+    for (const entry of allowed) {
+        if (!styles.includes(path.join(slot, entry.file))) { wrong++; bad('product.json: globalStyles has ' + entry.file + ': there is no such stylesheet'); }
+    }
+    if (!wrong) ok(plural(styles.length, 'stylesheet') + ', every rule under .' + ownName + (allowed.length ? ' but those of globalStyles' : ''));
+    // What it imports from npm (a map's, a notice's styles) is not its own code
+    const fromNpm = new Set();
+    for (const file of files.filter(f => /\.(js|mjs)$/.test(f) && !rel(f).startsWith('tests' + path.sep))) {
+        for (const match of fs.readFileSync(file, 'utf8').matchAll(/import\s*['"]([^'"./][^'"]*\.css)['"]/g)) fromNpm.add(match[1]);
+    }
+    if (fromNpm.size) note('stylesheets of npm packages, not checked: ' + [...fromNpm].sort().join(', '));
+}
 // Files that hold secrets
 const secretFiles = files.filter(f => /^\.env(\..*)?$/.test(path.basename(f)) && !/\.example$/.test(f));
 if (secretFiles.length) bad('secret files in the product: ' + secretFiles.map(rel).join(', ') + ' (never commit .env)');
@@ -407,6 +437,19 @@ const loadDeclarations = async function() {
             bad(error.message);
         }
     }
+    // Its texts' keys, in every language file: they share one list with the
+    // platform's and with the other products'
+    const languages = files.filter(f => f.endsWith('.i18n.json')).map(function(file) {
+        try {
+            return { file, keys: Object.keys(flatten(JSON.parse(fs.readFileSync(file, 'utf8')), '', {})) };
+        } catch (error) {
+            bad(rel(file) + ' is not valid JSON: ' + error.message);
+            return { file, keys: [] };
+        }
+    });
+    const keysWithoutPrefix = languages.map(l => ({ file: l.file, keys: l.keys.filter(k => k !== '_locale' && !k.startsWith(ownName + '_')) })).filter(l => l.keys.length);
+    keysWithoutPrefix.forEach(l => bad(rel(l.file) + ' has text keys that don\'t start with ' + ownName + '_: ' + l.keys.slice(0, 5).join(', ') + (l.keys.length > 5 ? ' and ' + (l.keys.length - 5) + ' more' : '')));
+    if (!keysWithoutPrefix.length) ok(plural(languages.length, 'language file') + ', every text key starting with ' + ownName + '_');
     // Texts: tab titles and settings labels are i18n keys with an English text
     // (the client checks it at startup, client/product.js)
     const platformEn = {};
@@ -415,6 +458,15 @@ const loadDeclarations = async function() {
     }
     const english = Object.assign({}, platformEn, translations.en || {});
     const page = (definitions.client && definitions.client.projectPage) || {};
+    // Its views, with the platform's: an id and an address each (the client
+    // checks it at startup, client/product.js)
+    const { overviewView, platformTabs, viewAddress, viewsProblem } = await import(pathToFileURL(path.join(lib, 'project_views.js')).href);
+    const sameViews = viewsProblem([
+        { from: 'the platform', views: [overviewView].concat(platformTabs) },
+        { from: 'the product', views: page.tabs || [] }
+    ]);
+    if (sameViews) bad('projectPage.tabs: ' + sameViews);
+    else ok('views: ' + ((page.tabs || []).map(t => '?view=' + viewAddress(t)).join(', ') || 'none of its own'));
     // The forms of its items (projectPage.itemForms): client/product.js also
     // checks their fields, when the app starts
     const forms = page.itemForms || {};

@@ -2,7 +2,7 @@
 
 The platform's checks of what only a running app shows: methods and their permissions, publications and who reads what, the chat, settings, the product's public files, every route. They drive a browser (Playwright, with your installed Chrome) and raw DDP connections, and read the app's MongoDB.
 
-Without the app, `bin/check-product` checks the product in the slot (the contract, and the product's unit tests `tests/**/*.test.js`). This folder is the other half.
+Without the app, `bin/check-product` checks the product in the slot (the contract, and the product's unit tests `tests/**/*.test.js`). The platform's own unit tests, no app either: `node --test tests/product-rules.test.js` (the rules for a product's stylesheets and for the views' names). This folder is the other half.
 
 This folder is not part of the app: its `package.json` and `package-lock.json` are its own (`playwright-core`, a dev dependency), nothing here is in `app/package.json`, and the Docker build (context `app/`) never sees it.
 

@@ -95,6 +95,52 @@
     width: 100%;
 }
 
+/* The platform's plain buttons: "New project", "Update your password" and the
+   chat's "Load more". .btn-default is a Bootstrap 3 class, which Bootstrap 5
+   doesn't have; a product's own .btn-default is not touched (the chat's is the
+   platform's also inside a product's modal). White on the product's accent, made
+   darker so that white can be read on any product's: at least 3:1 with an accent
+   as light as OpenMetaDesign's (#f57f2a: 2.6:1 as it is, 3.2:1 here). Darker
+   again when pointed at, and when pressed */
+:is(.project-list, .modal .at-form, .simple-chat) .btn.btn-default
+{
+    --omp-button-black: 10%;
+    border-color: transparent;
+    background-color: color-mix(in srgb, var(--omp-color-accent), #000 var(--omp-button-black));
+    color: #fff;
+}
+:is(.project-list, .modal .at-form, .simple-chat) .btn.btn-default:hover
+{
+    --omp-button-black: 20%;
+}
+:is(.project-list, .modal .at-form, .simple-chat) .btn.btn-default:active
+{
+    --omp-button-black: 30%;
+}
+/* With the keyboard: a dark ring, with a white one between it and the button */
+:is(.project-list, .modal .at-form, .simple-chat) .btn.btn-default:focus-visible
+{
+    outline: 3px solid var(--bs-body-color);
+    outline-offset: 2px;
+    box-shadow: 0 0 0 2px var(--bs-body-bg);
+}
+/* The chat cuts what is outside its messages: the same rings, inside the button */
+.simple-chat .btn.btn-default.btn-block:focus-visible
+{
+    outline-offset: -3px;
+    box-shadow: inset 0 0 0 5px var(--bs-body-bg);
+}
+
+/* An icon in a circle of the product's colour (Font Awesome's .fa-stack) */
+.icon-background
+{
+    color: var(--omp-color-accent) !important;
+}
+.fa-stack > .icon-background + i
+{
+    color: var(--omp-color-on-accent);
+}
+
 .btn-xs
 {
     padding: 1px 5px;

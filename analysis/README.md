@@ -2,18 +2,29 @@
 
 A small Python service that the app's server can ask for the network of the people of a project, and its measures. It receives the actions of one project ([openmeta-actions](../docs/platform/ACTIONS.md), with codes in place of people). It stores nothing, and its log has only the path, the status and the time of each request.
 
-- The edges come from [platform_analysis](https://github.com/openp2pdesign/platform_analysis), version 0.40, commit `42143b9`.
+- The edges come from [platform_analysis](https://github.com/openp2pdesign/platform_analysis), version 0.40, from [PyPI](https://pypi.org/project/platform_analysis/0.40/).
 - The measures come from [igraph](https://igraph.org) and [NetworkX](https://networkx.org).
 
 The service has no rules for edges and no algorithms of its own. Licence: AGPL-3.0, as the platform.
 
 ## Start it
 
+On a server, Docker Compose starts it with the app: see the [README of the platform](../README.md#the-analysis-service).
+
+### Start it for `meteor run`
+
+When the app runs without Docker, start only this service, from the root of the repo. Ctrl-C stops it:
+
 ```
 docker build -t openmeta-analysis analysis
 docker run --rm -p 127.0.0.1:8000:8000 --read-only --cap-drop ALL \
-    --security-opt no-new-privileges --memory 768m openmeta-analysis
+    --security-opt no-new-privileges --memory 768m --memory-swap 768m \
+    --pids-limit 100 --cpus 1 openmeta-analysis
 ```
+
+It is then at `http://127.0.0.1:8000`, for this computer only. Try it with `curl http://127.0.0.1:8000/health`. The limits are those of `docker-compose.yml`. Docker Compose is not good for this: there the service is only on an internal network, and Docker opens no port from an internal network.
+
+### What it needs
 
 It has no login: only the app's server should reach it, never the internet. It downloads nothing when it starts, and it writes no files: it needs no volume and no `/tmp`.
 
@@ -21,8 +32,8 @@ It has no login: only the app's server should reach it, never the internet. It d
 |---|---|---|
 | `ANALYSIS_MAX_REQUEST_MB` | 10 | size of a request |
 | `ANALYSIS_MAX_PERIODS` | 400 | periods in a request |
-| `ANALYSIS_MAX_SECONDS` | 60 | time for a request, also the time it waits |
-| `ANALYSIS_MAX_CALCULATIONS` | 2 | calculations at the same time; the others wait |
+| `ANALYSIS_MAX_SECONDS` | 60 | time for a request, with the time it waits for its turn. After it, the answer is 503 |
+| `ANALYSIS_MAX_CALCULATIONS` | 1 | calculations at the same time. The others wait their turn |
 
 ## Requests
 
@@ -51,13 +62,15 @@ Without `measures`, all of them. Only what is asked is calculated, and `people` 
                                              "closeness": 1, "eigenvector": 0.707, "community": 1 } } }],
       "highest": { "degree": 2, "in_degree": 1, "out_degree": 1, "betweenness": 0, "pagerank": 0.5, "closeness": 1, "eigenvector": 0.707 } },
     "changes": { "periods": [], "highest": {} } },
-  "made_with": { "platform_analysis": "0.40 (42143b9)", "igraph": "1.0.0", "networkx": "3.7" } }
+  "made_with": { "platform_analysis": "0.40", "igraph": "1.0.0", "networkx": "3.7" },
+  "cite": "10.5281/zenodo.598290" }
 ```
 
 - `nodes`: everybody in the actions, who acts, is mentioned, is invited or removed.
 - `edges`: those of the chosen networks, for every date, without those to oneself. For changes, `source` is who acted.
 - `parts`: the number of separate parts, among the people who have edges.
 - `highest`: the highest value over all the periods. Not for `community`.
+- `cite`: the DOI of platform_analysis, for all its versions, to cite it in a publication.
 
 **`POST /v1/similar`** says how similar the others are to a person, in one network and one period (`period` can be left out):
 
@@ -66,7 +79,7 @@ Without `measures`, all of them. Only what is asked is calculated, and `people` 
 ```
 ```json
 { "version": "1", "network": "changes", "person": "P7f31c0", "from": "2026-03-01", "to": "2026-03-31",
-  "people": { "Pb20e94": 0.333 }, "made_with": {} }
+  "people": { "Pb20e94": 0.333 }, "made_with": {}, "cite": "10.5281/zenodo.598290" }
 ```
 
 `people` has the others who have edges. It is empty if this person has none.
@@ -103,7 +116,7 @@ Discussions (`replied to`, `mentioned`) are directed. Changes (`changed`, `delet
 | `analysis_service/reading.py` | the only place that reads the actions, with `load_openmeta_actions` of platform_analysis |
 | `analysis_service/network.py` | nodes, edges, measures |
 
-`requirements.txt` has the exact version of every package. To change the version of platform_analysis, change its commit there and in `LIBRARY` in `network.py` (a test compares them).
+`requirements.txt` has the exact version of every package. To change the version of platform_analysis, change it there: `made_with` says the version that is installed.
 
 ## Tests
 

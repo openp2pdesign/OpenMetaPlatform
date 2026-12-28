@@ -11,6 +11,7 @@ import json
 import math
 import random
 import re
+from importlib import metadata
 
 import igraph
 import networkx as nx
@@ -19,8 +20,8 @@ from platform_analysis import actions
 from . import reading
 
 VERSION = "1"
-# The version and the commit in requirements.txt (a test compares them)
-LIBRARY = "0.40 (42143b9)"
+# The DOI of platform_analysis, for all its versions
+CITE = "10.5281/zenodo.598290"
 SEED = 1
 
 # The networks, and if they have a direction. They are never measured together
@@ -364,8 +365,8 @@ class Period:
 # The answers
 
 def made_with():
-    return {"platform_analysis": LIBRARY, "igraph": igraph.__version__,
-            "networkx": nx.__version__}
+    return {"platform_analysis": metadata.version("platform_analysis"),
+            "igraph": igraph.__version__, "networkx": nx.__version__}
 
 
 def measure(people, edges, network, periods, measures, resolution):
@@ -409,6 +410,7 @@ def answer_network(body, most_periods):
             people, edges, network, periods, measures, resolution)
         for network in networks}
     answer["made_with"] = made_with()
+    answer["cite"] = CITE
     return answer
 
 
@@ -430,4 +432,4 @@ def answer_similar(body, most_periods):
         "from": days[0], "to": days[1],
         "people": Period(cut(list_edges(data, [network]), network, moments),
                          network).similar(name),
-        "made_with": made_with()}
+        "made_with": made_with(), "cite": CITE}

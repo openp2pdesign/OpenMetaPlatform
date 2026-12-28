@@ -1,8 +1,5 @@
 """The example of the platform, with numbers calculated outside this repo."""
 
-import json
-import re
-from importlib import metadata
 from pathlib import Path
 
 import pytest
@@ -158,10 +155,4 @@ def test_versions(ask, example):
              ).read_text().splitlines()
     assert "igraph==" + made_with["igraph"] in lines
     assert "networkx==" + made_with["networkx"] in lines
-    # What is installed, not only what is asked for
-    url = json.loads(metadata.distribution("platform_analysis").read_text(
-        "direct_url.json"))["url"]
-    assert url in lines
-    assert made_with["platform_analysis"] == "%s (%s)" % (
-        metadata.version("platform_analysis"),
-        re.search(r"/(\w+)\.zip$", url)[1])
+    assert "platform_analysis==" + made_with["platform_analysis"] in lines

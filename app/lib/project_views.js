@@ -8,7 +8,7 @@
 export const overviewView = {
     id: 'view-overview',
     title: 'shell_overview',
-    icon: 'fa fa-list-alt',
+    icon: 'ti ti-layout-dashboard',
     template: 'ShellOverview'
 };
 
@@ -23,7 +23,7 @@ export const platformTabs = [{
     // In the shell's tablet rail only, 72px wide (Spanish needs a shorter word)
     short: 'shell_view_discussions_short',
     help: 'shell_help_discussions',
-    icon: 'fa fa-comments',
+    icon: 'ti ti-message',
     template: 'Discussions',
     order: 30
 }, {
@@ -31,7 +31,7 @@ export const platformTabs = [{
     title: 'tab_json',
     label: 'shell_view_json',
     help: 'shell_help_json',
-    icon: 'fa fa-database',
+    icon: 'ti ti-database',
     template: 'VizJson',
     order: 60
 }, {
@@ -39,7 +39,7 @@ export const platformTabs = [{
     title: 'tab_versions',
     label: 'shell_view_versions',
     help: 'shell_help_versions',
-    icon: 'fa fa-history',
+    icon: 'ti ti-history',
     template: 'VizVersions',
     order: 70
 }];

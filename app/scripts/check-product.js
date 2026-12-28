@@ -265,6 +265,8 @@ apiNames.delete('defineProduct');
 apiNames.delete('platformVersion');
 
 const STUB = 'check-product-stub:';
+// The platform's icons: names and drawings, no imports
+const icons = path.join(app, 'imports', 'platform', 'icons');
 let run = 0;
 const inside = (file, dir) => file === dir || file.startsWith(dir + path.sep);
 nodeModule.registerHooks({
@@ -326,7 +328,7 @@ nodeModule.registerHooks({
         if (file.endsWith('.json')) {
             return { format: 'module', source: 'export default ' + fs.readFileSync(file, 'utf8') + ';', shortCircuit: true };
         }
-        if (/\.(js|mjs)$/.test(file) && (inside(file, slot) || inside(file, lib))) {
+        if (/\.(js|mjs)$/.test(file) && (inside(file, slot) || inside(file, lib) || inside(file, icons))) {
             let source = fs.readFileSync(file, 'utf8');
             // Meteor lets ES modules call require(): give them a stand-in one
             if (/\brequire\s*\(/.test(source)) source = 'var require = (n) => globalThis.__checkProductStub("require:" + n);\n' + source;
@@ -467,6 +469,10 @@ const loadDeclarations = async function() {
     ]);
     if (sameViews) bad('projectPage.tabs: ' + sameViews);
     else ok('views: ' + ((page.tabs || []).map(t => '?view=' + viewAddress(t)).join(', ') || 'none of its own'));
+    // An icon may be one of the platform's Tabler icons, if it is there
+    const { iconProblem } = await import(pathToFileURL(path.join(icons, 'tabler.js')).href);
+    const wrongIcons = (page.tabs || []).map(tab => iconProblem(tab.icon) && tab.id + ': ' + iconProblem(tab.icon)).filter(Boolean);
+    if (wrongIcons.length) bad('projectPage.tabs, icon: ' + wrongIcons.join('; '));
     // The forms of its items (projectPage.itemForms): client/product.js also
     // checks their fields, when the app starts
     const forms = page.itemForms || {};

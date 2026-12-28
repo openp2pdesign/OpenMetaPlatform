@@ -9,6 +9,7 @@ import { templateNames, templatesBeforeProduct } from '/imports/platform/templat
 import * as client from '/imports/product/client.js';
 import { productDefinition } from '../lib/define_product.js';
 import { overviewView, platformTabs, viewsProblem } from '../lib/project_views.js';
+import { iconProblem } from '/imports/platform/icons/tabler.js';
 import { product as productInfo, settingsFields, productItems, layout } from '../lib/product.js';
 
 const definition = productDefinition(client, 'client');
@@ -36,6 +37,12 @@ const sameViews = viewsProblem([
 if (sameViews) {
     throw new Error('The views of the project page (projectPage.tabs): ' + sameViews + '.');
 }
+
+// A view's icon may be one of the platform's Tabler icons, if it is there
+((product && product.tabs) || []).forEach(function(tab) {
+    const problem = iconProblem(tab.icon);
+    if (problem) throw new Error('The view ' + tab.id + ' of the product ' + productInfo.name + ': ' + problem + '.');
+});
 
 // The forms of its items: only the shell shows them, each for a declared kind
 // and its fields

@@ -2,6 +2,7 @@
 // is open where it is a drawer or a sheet).
 import { ReactiveVar } from 'meteor/reactive-var';
 import { projectPage } from '/client/product.js';
+import { overviewView, viewAddress } from '/lib/project_views.js';
 import { projectTabs } from '/client/templates/projects/viz/project_page.js';
 
 // The same widths as in shell.css
@@ -18,18 +19,11 @@ export const isWide = () => wide.get();
 const phone = media('(max-width: 767.98px)');
 
 // ---------------- the views
-// help: an i18n key, what the Details tab says in that view while nothing is
-// selected (without it: what the edit and discuss buttons do)
-export const views = [{
-    id: 'view-overview',
-    title: 'shell_overview',
-    icon: 'fa fa-list-alt',
-    template: 'ShellOverview'
-}].concat(projectTabs).map(tab => Object.assign({ label: tab.title }, tab, { slug: tab.id.replace(/^view-/, '') }));
+export const views = [overviewView].concat(projectTabs).map(tab => Object.assign({ label: tab.title }, tab, { slug: viewAddress(tab) }));
 
 // A project opens on the product's first view (without any, the overview)
 const firstOfProduct = projectTabs.find(tab => projectPage.tabs.includes(tab));
-const firstView = firstOfProduct ? firstOfProduct.id : 'view-overview';
+const firstView = firstOfProduct ? firstOfProduct.id : overviewView.id;
 const active = new ReactiveVar(firstView);
 export const activeView = () => views.find(view => view.id === active.get());
 

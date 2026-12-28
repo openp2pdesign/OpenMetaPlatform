@@ -114,6 +114,8 @@ const TAB_KEYS = ['id', 'title', 'icon', 'template', 'order'];
 // i18n keys, for the shell: label, the view's name in the sidebar (default: the title); short, a shorter one under its
 // icon in the tablet's rail, 72px wide (default: the label); help, what the Details tab says in that view
 const TAB_OPTIONAL = ['label', 'short', 'help'];
+// slug: the view's name in the address, ?view=<slug> (default: the id without `view-`, lib/project_views.js)
+const TAB_SLUG = /^[a-z0-9][a-z0-9-]*$/;
 const checkProjectPage = function(page) {
     if (!isObject(page)) fail('projectPage', 'must be an object');
     checkKeys('projectPage', page, ['tabs', 'visualization', 'info', 'events', 'subscriptions', 'itemForms']);
@@ -122,7 +124,7 @@ const checkProjectPage = function(page) {
         page.tabs.forEach(function(tab, index) {
             const where = 'projectPage.tabs[' + index + ']';
             if (!isObject(tab)) fail(where, 'must be an object');
-            checkKeys(where, tab, TAB_KEYS.concat(TAB_OPTIONAL), TAB_KEYS);
+            checkKeys(where, tab, TAB_KEYS.concat(TAB_OPTIONAL, 'slug'), TAB_KEYS);
             TAB_OPTIONAL.forEach(function(key) {
                 if (tab[key] !== undefined && !isString(tab[key])) fail(where, key + ' must be a string (an i18n key)');
             });
@@ -130,6 +132,7 @@ const checkProjectPage = function(page) {
                 if (!isString(tab[key])) fail(where, key + ' must be a string' + (key === 'title' ? ' (an i18n key)' : ''));
             });
             if (typeof tab.order !== 'number') fail(where, 'order must be a number');
+            if (tab.slug !== undefined && (!isString(tab.slug) || !TAB_SLUG.test(tab.slug))) fail(where, 'slug must be lowercase letters, digits and -');
         });
     }
     ['visualization', 'info'].forEach(function(key) {

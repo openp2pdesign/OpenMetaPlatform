@@ -1,0 +1,4 @@
+# Only for the comparison of PageRank with networkx, which needs scipy there.
+# Never in the image. Without them, that test is skipped
+numpy==2.5.5
+scipy==1.18.1

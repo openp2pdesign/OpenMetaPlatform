@@ -58,8 +58,8 @@ def ask():
 
 @pytest.fixture
 def similar():
-    def similar(actions, person, **request):
+    def similar(actions, name, person, **request):
         return network.answer_similar(
-            json.dumps({"actions": actions, "person": person, **request}
-                       ).encode(), 400)["people"]
+            json.dumps({"actions": actions, "network": name,
+                        "person": person, **request}).encode(), 400)["people"]
     return similar

@@ -12,9 +12,7 @@ import pytest
 
 from analysis_service import network
 
-BOTH = ["discussions", "changes"]
-CASES = [(seed, networks) for seed in range(40)
-         for networks in (BOTH, ["discussions"], ["changes"])]
+CASES = [(seed, name) for seed in range(60) for name in network.NETWORKS]
 
 
 def invent(seed):
@@ -48,64 +46,68 @@ def invent(seed):
             "actions": actions}
 
 
-def separate(answer):
-    """The network of an answer, directed and not, made only from its edges."""
-    directed, both = nx.DiGraph(), nx.Graph()
-    for edge in answer["edges"]:
-        pair = edge["source"], edge["target"]
-        directed.add_edge(*pair)
-        both.add_edge(*pair)
-        if not edge["directed"]:
-            directed.add_edge(*pair[::-1])
-    return directed, both
+def separate(answer, name):
+    """
+    One network, made only from the edges of the answer: as it is, and without
+    direction. They are the same for changes.
+    """
+    pairs = [(edge["source"], edge["target"]) for edge in answer["edges"]
+             if edge["network"] == name]
+    both = nx.Graph(pairs)
+    return (nx.DiGraph(pairs) if name == "discussions" else both), both
 
 
-def column(answer, measure, period=0):
-    return {name: values[measure] for name, values in
-            answer["periods"][period]["people"].items()
+def column(answer, name, measure):
+    period, = answer["measures"][name]["periods"]
+    return {person: values[measure]
+            for person, values in period["people"].items()
             if values["degree"] > 0}
 
 
-@pytest.mark.parametrize("seed, networks", CASES)
-def test_measures(ask, similar, seed, networks):
+@pytest.mark.parametrize("seed, name", CASES)
+def test_measures(ask, similar, seed, name):
     data = invent(seed)
-    answer = ask(data, networks=networks)
-    directed, both = separate(answer)
-    found = answer["periods"][0]
+    answer = ask(data)
+    ids = [edge["id"] for edge in answer["edges"]]
+    assert len(ids) == len(set(ids))
+    graph, both = separate(answer, name)
+    found, = answer["measures"][name]["periods"]
     assert found["parts"] == nx.number_connected_components(both)
-    assert column(answer, "degree") == dict(both.degree())
+    assert column(answer, name, "degree") == dict(both.degree())
+    if name == "discussions":
+        assert column(answer, name, "in_degree") == dict(graph.in_degree())
+        assert column(answer, name, "out_degree") == dict(graph.out_degree())
     if not both:
         return
 
-    assert column(answer, "betweenness") == pytest.approx(
-        nx.betweenness_centrality(directed))
+    assert column(answer, name, "betweenness") == pytest.approx(
+        nx.betweenness_centrality(graph))
     # The distances one by one, not closeness_centrality again
-    others = len(both) - 1
     expected = {}
-    for name in both:
-        distances = [length for source in both if source != name
-                     for length in [nx.shortest_path_length(
-                         directed, source, name)
-                         if nx.has_path(directed, source, name) else None]
-                     if length]
-        expected[name] = (len(distances) / sum(distances) * len(distances)
-                          / others if distances else 0)
-    assert column(answer, "closeness") == pytest.approx(expected)
+    for person in both:
+        distances = [
+            nx.shortest_path_length(graph, other, person) for other in both
+            if other != person and nx.has_path(graph, other, person)]
+        reached = len(distances)
+        expected[person] = (reached / sum(distances) * reached
+                            / (len(both) - 1) if distances else 0)
+    assert column(answer, name, "closeness") == pytest.approx(expected)
     # PageRank: its definition, step by step
-    assert column(answer, "pagerank") == pytest.approx(
-        pagerank(directed), abs=1e-9)
+    assert column(answer, name, "pagerank") == pytest.approx(
+        pagerank(graph.to_directed()), abs=1e-9)
 
     # What an eigenvector is: the neighbours give the same values, multiplied
-    values = column(answer, "eigenvector")
-    around = {name: sum(values[each] for each in both[name]) for name in both}
-    largest = sum(around[name] * values[name] for name in both)
+    values = column(answer, name, "eigenvector")
+    around = {person: sum(values[each] for each in both[person])
+              for person in both}
+    largest = sum(around[person] * values[person] for person in both)
     assert sum(each ** 2 for each in values.values()) == pytest.approx(1)
     assert around == pytest.approx(
-        {name: largest * values[name] for name in both},
+        {person: largest * values[person] for person in both},
         abs=1e-4 * len(both))
 
     person = sorted(both)[0]
-    assert similar(data, person, networks=networks) == pytest.approx({
+    assert similar(data, name, person) == pytest.approx({
         other: value for _, other, value in nx.jaccard_coefficient(
             both, [(person, other) for other in both if other != person])})
 
@@ -122,16 +124,16 @@ def pagerank(graph):
     return values
 
 
-@pytest.mark.parametrize("seed, networks", CASES)
-def test_with_scipy(ask, seed, networks):
+@pytest.mark.parametrize("seed, name", CASES)
+def test_with_scipy(ask, seed, name):
     """Only where scipy is: requirements-compare.txt, never in the image."""
     pytest.importorskip("scipy")
-    answer = ask(invent(seed), networks=networks)
-    directed, both = separate(answer)
+    answer = ask(invent(seed))
+    graph, both = separate(answer, name)
     if not both:
         return
-    assert column(answer, "pagerank") == pytest.approx(
-        nx.pagerank(directed, tol=1e-12, max_iter=1000), abs=1e-9)
+    assert column(answer, name, "pagerank") == pytest.approx(
+        nx.pagerank(graph, tol=1e-12, max_iter=1000), abs=1e-9)
     parts = sorted((max(nx.adjacency_spectrum(both.subgraph(part)).real), part)
                    for part in nx.connected_components(both))
     if len(parts) > 1 and parts[-2][0] > parts[-1][0] * 0.95:
@@ -142,16 +144,16 @@ def test_with_scipy(ask, seed, networks):
         expected = dict.fromkeys(strongest, 0.5 ** 0.5)
     else:
         expected = nx.eigenvector_centrality_numpy(strongest)
-    assert column(answer, "eigenvector") == pytest.approx(
+    assert column(answer, name, "eigenvector") == pytest.approx(
         {**dict.fromkeys(both, 0), **expected}, abs=1e-3)
 
 
-@pytest.mark.parametrize("seed", range(40))
-def test_communities(ask, seed):
+@pytest.mark.parametrize("seed, name", CASES)
+def test_communities(ask, seed, name):
     data = invent(seed)
     answer = ask(data)
     assert ask(data) == answer
-    found = column(answer, "community")
+    found = column(answer, name, "community")
     if not found:
         return
     sizes = Counter(found.values())
@@ -159,13 +161,14 @@ def test_communities(ask, seed):
     assert [sizes[number] for number in sorted(sizes)] == sorted(
         sizes.values(), reverse=True)
 
-    # As good as those of networkx, with one for each edge as the weight
+    # As good as those of networkx, with the number of edges as the weight
     weighted = nx.Graph()
     for edge in answer["edges"]:
-        pair = edge["source"], edge["target"]
-        before = weighted.get_edge_data(*pair, {"weight": 0})["weight"]
-        weighted.add_edge(*pair, weight=before + 1)
-    groups = [{name for name in found if found[name] == number}
+        if edge["network"] == name:
+            pair = edge["source"], edge["target"]
+            before = weighted.get_edge_data(*pair, {"weight": 0})["weight"]
+            weighted.add_edge(*pair, weight=before + 1)
+    groups = [{person for person in found if found[person] == number}
               for number in sizes]
     other = nx.community.louvain_communities(weighted, seed=1)
     assert nx.community.modularity(weighted, groups) >= (
@@ -175,7 +178,7 @@ def test_communities(ask, seed):
 def test_resolution_of_gephi(ask):
     """Higher gives larger communities, the opposite of igraph."""
     numbers = [len(set(column(ask(invent(8), resolution=resolution),
-                              "community").values()))
+                              "discussions", "community").values()))
                for resolution in (0.2, 1, 10)]
     assert numbers[0] > numbers[1] >= numbers[2] == 1
 
@@ -188,5 +191,6 @@ def test_weights_only_for_communities(ask):
     more = {**data, "actions": data["actions"] + again}
     one, other = ask(data), ask(more)
     assert len(other["edges"]) > len(one["edges"])
-    for measure in network.MEASURES:
-        assert column(one, measure) == pytest.approx(column(other, measure))
+    for measure in ["degree", "in_degree", "out_degree", *network.MEASURES]:
+        assert column(one, "discussions", measure) == pytest.approx(
+            column(other, "discussions", measure))

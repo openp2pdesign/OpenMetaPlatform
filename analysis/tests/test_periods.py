@@ -6,8 +6,14 @@ import pytest
 
 from analysis_service import network
 
-EMPTY = {"degree": 0, "betweenness": None, "pagerank": None,
-         "closeness": None, "eigenvector": None}
+EMPTY = dict.fromkeys(["betweenness", "pagerank", "closeness", "eigenvector"])
+NOTHING = {
+    "discussions": {"degree": 0, "in_degree": 0, "out_degree": 0, **EMPTY},
+    "changes": {"degree": 0, **EMPTY}}
+
+
+def periods(answer, name="discussions"):
+    return answer["measures"][name]["periods"]
 
 
 def action(number, actor, verb="commented", kind="discussion", **more):
@@ -27,16 +33,18 @@ def test_cut_after_the_history(ask, example):
         {"from": "2026-03-04", "to": "2026-03-04"},
         {"from": "2026-03-02", "to": "2026-03-03"},
         {"to": "2026-03-04"}, {"from": "2026-03-05"}])
-    four, before, until, after = answer["periods"]
-    assert four["people"] == until["people"]
-    assert four["people"]["carla"]["degree"] == 1
-    assert (four["from"], four["to"]) == ("2026-03-04", "2026-03-04")
-    assert (until["from"], until["to"]) == (None, "2026-03-04")
-    for each in (before, after):
-        assert each["parts"] == 0
-        assert list(each["people"]) == ["anna", "ben", "carla"]
-        assert all(values == {**EMPTY, "community": None}
-                   for values in each["people"].values())
+    for name, person in ("discussions", "ben"), ("changes", "carla"):
+        four, before, until, after = periods(answer, name)
+        assert four["people"] == until["people"]
+        assert four["parts"] == 1
+        assert four["people"][person]["degree"] == 1
+        assert (four["from"], four["to"]) == ("2026-03-04", "2026-03-04")
+        assert (until["from"], until["to"]) == (None, "2026-03-04")
+        for each in (before, after):
+            assert each["parts"] == 0
+            assert list(each["people"]) == ["anna", "ben", "carla"]
+            assert all(values == {**NOTHING[name], "community": None}
+                       for values in each["people"].values())
     # All the dates
     assert len(answer["edges"]) == 3
 
@@ -50,8 +58,7 @@ def test_both_days_count_in_utc(ask, date, day):
     data = project(action(1, "anna", mentions=["ben"], date=date))
     days = ["2026-03-03", "2026-03-04", "2026-03-05"]
     answer = ask(data, periods=[{"from": each, "to": each} for each in days])
-    assert [each["people"]["ben"]["degree"] for each in answer["periods"]
-            ] == [int(each == day) for each in days]
+    assert [each["people"]["ben"]["degree"] for each in periods(answer)] == [int(each == day) for each in days]
     assert answer["edges"][0]["date"].startswith(day)
 
 
@@ -76,8 +83,8 @@ def test_everybody_is_a_node(ask):
     answer = ask(data)
     assert [node["id"] for node in answer["nodes"]] == [
         "acts", "invited", "mentioned", "removed"]
-    people = answer["periods"][0]["people"]
-    assert people["invited"] == network.WITHOUT_EDGES
+    people = periods(answer)[0]["people"]
+    assert people["invited"] == network.without_edges("discussions")
     assert people["mentioned"]["degree"] == 1
 
 
@@ -88,38 +95,46 @@ def test_no_edges_to_oneself(ask):
                    action(4, "anna", "edited", "activity"))
     answer = ask(data)
     assert answer["edges"] == []
-    assert answer["periods"][0]["people"]["anna"]["degree"] == 0
+    for name in network.NETWORKS:
+        assert periods(answer, name)[0]["people"]["anna"]["degree"] == 0
 
 
-def test_highest_is_over_all_the_periods(ask, example):
-    answer = ask(example, periods=[
-        {"from": "2026-03-04", "to": "2026-03-04"},
-        {"from": "2026-03-05", "to": "2026-03-05"}])
-    assert answer["highest"]["degree"] == 2
-    assert answer["highest"]["betweenness"] == 1
-    assert ask(example, periods=[{"from": "2026-03-05"}])["highest"] == EMPTY
+def test_highest_is_over_all_the_periods(ask, changed):
+    days = [{"from": day, "to": day} for day in (
+        "2026-03-04", "2026-03-06", "2026-03-07")]
+    highest = ask(changed, periods=[{}, *days])["measures"]["changes"][
+        "highest"]
+    assert (highest["degree"], highest["betweenness"]) == (2, 1)
+    # On each day only two people have edges
+    highest = ask(changed, periods=days)["measures"]["changes"]["highest"]
+    assert (highest["degree"], highest["betweenness"]) == (1, 0)
+    answer = ask(changed, periods=days[2:])
+    for name in network.NETWORKS:
+        assert answer["measures"][name]["highest"] == NOTHING[name]
 
 
 def test_empty_project(ask):
     answer = ask(project())
     assert answer["nodes"] == answer["edges"] == []
-    assert answer["periods"] == [
-        {"from": None, "to": None, "parts": 0, "people": {}}]
-    assert answer["highest"] == EMPTY
+    for name in network.NETWORKS:
+        assert answer["measures"][name] == {
+            "periods": [{"from": None, "to": None, "parts": 0, "people": {}}],
+            "highest": NOTHING[name]}
 
 
-def test_similar_in_a_period(similar, example):
-    day = {"from": "2026-03-04", "to": "2026-03-04"}
-    assert similar(example, "ben", period=day) == {"anna": 0, "carla": 1}
-    # Nobody has edges on this day
-    day = {"from": "2026-03-05", "to": "2026-03-05"}
-    assert similar(example, "ben", period=day) == {}
+def test_similar_in_a_period(similar, changed):
+    assert similar(changed, "changes", "ben",
+                   period={"from": "2026-03-04"}) == {"anna": 1, "carla": 0}
+    assert similar(changed, "changes", "ben",
+                   period={"from": "2026-03-05"}) == {"carla": 0}
+    # Nobody has edges in this period
+    assert similar(changed, "changes", "ben",
+                   period={"from": "2026-03-07"}) == {}
 
 
 def test_similar_without_edges(similar, example):
     """carla has no edges in the discussions: there is nothing to compare."""
-    assert similar(example, "carla", networks=["discussions"]) == {}
-    assert similar(example, "ben", networks=["discussions"]) == {"anna": 0}
+    assert similar(example, "discussions", "carla") == {}
 
 
 def test_ids_are_different(ask, changed):

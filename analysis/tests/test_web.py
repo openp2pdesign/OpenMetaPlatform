@@ -4,12 +4,12 @@ import gzip
 import json
 import os
 import re
+import shutil
 import socket
 import subprocess
 import sys
 import threading
 import time
-from pathlib import Path
 
 import httpx
 import pytest
@@ -40,7 +40,7 @@ def test_network(example):
     response = client.post("/v1/network", json={"actions": example})
     assert response.status_code == 200
     assert list(response.json()) == [
-        "version", "nodes", "edges", "periods", "highest", "made_with"]
+        "version", "nodes", "edges", "measures", "made_with"]
     assert response.headers["content-type"] == "application/json"
 
 
@@ -58,16 +58,24 @@ def test_compressed(example):
 
 def test_similar(example):
     response = client.post("/v1/similar", json={
-        "actions": example, "networks": ["discussions", "changes"],
+        "actions": example, "network": "discussions",
         "period": {"from": "2026-03-01", "to": "2026-03-31"},
         "person": "ben"})
     assert response.status_code == 200
-    assert response.json()["people"] == {"anna": 0, "carla": 1}
+    assert response.json()["people"] == {"anna": 0}
+
+
+@pytest.mark.parametrize("change", [
+    {}, {"network": ["changes"]}, {"network": "all"}, {"network": None}])
+def test_similar_takes_one_network(example, change):
+    refused(client.post("/v1/similar", json={
+        "actions": example, "person": "ben", **change}), 422,
+        "network should be")
 
 
 def test_unknown_person(example):
     refused(client.post("/v1/similar", json={
-        "actions": example, "person": "nobody"}), 422, "not in the actions")
+        "actions": example, "network": "changes", "person": "nobody"}), 422, "not in the actions")
 
 
 @pytest.mark.parametrize("content", [
@@ -188,12 +196,9 @@ def test_no_file_when_stopped(folder):
     assert list(folder.iterdir()) == []
 
 
-def test_process_that_dies(monkeypatch, tmp_path):
+def test_process_that_dies(monkeypatch):
     """As when there is not enough memory."""
-    dead = tmp_path / "dead"
-    dead.write_text("#!/bin/sh\nkill -9 $$\n")
-    dead.chmod(0o755)
-    monkeypatch.setattr(web.sys, "executable", str(dead))
+    monkeypatch.setattr(web.sys, "executable", shutil.which("false"))
     refused(client.post("/v1/network", json={}), 503, "stopped")
 
 
@@ -257,7 +262,8 @@ def test_nothing_in_the_log_and_in_the_errors(server, codes):
 
     requests = [
         ("network", {"actions": codes}, 200),
-        ("similar", {"actions": codes, "person": person}, 200),
+        ("similar", {"actions": codes, "network": "changes",
+                     "person": person}, 200),
         ("network", wrong(verb="danced " + person), 422),
         ("network", wrong(id="a01"), 422),
         ("network", wrong(date=person), 422),
@@ -268,7 +274,10 @@ def test_nothing_in_the_log_and_in_the_errors(server, codes):
         ("network", {"actions": codes, "networks": [person]}, 422),
         ("network", {"actions": codes, "periods": [{"from": person}]}, 422),
         ("network", {"actions": codes, "resolution": person}, 422),
-        ("similar", {"actions": codes, "person": person + "0"}, 422),
+        ("similar", {"actions": codes, "network": "changes",
+                     "person": person + "0"}, 422),
+        ("similar", {"actions": codes, "network": person,
+                     "person": person}, 422),
         ("similar?person=" + person, {"actions": codes}, 422)]
     ids = {codes["project"]}
     for action in codes["actions"]:

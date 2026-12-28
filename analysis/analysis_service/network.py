@@ -22,7 +22,8 @@ VERSION = "1"
 LIBRARY = "f445de0"
 SEED = 1
 
-NETWORKS = ["discussions", "changes"]
+# The networks, and if they have a direction. They are never measured together
+NETWORKS = {"discussions": True, "changes": False}
 # The links of the library: their network, and their name in the answer
 INTERACTIONS = {
     "replied to": ("discussions", "replied to"),
@@ -32,9 +33,11 @@ INTERACTIONS = {
 # The start of the id of an edge
 PREFIXES = {"discussions": "answered", "changes": "changes"}
 
-MEASURES = ["degree", "betweenness", "pagerank", "closeness", "eigenvector"]
-WITHOUT_EDGES = {"degree": 0, "betweenness": None, "pagerank": None,
-                 "closeness": None, "eigenvector": None, "community": None}
+# The numbers of people, and the other measures. People without edges have 0 in
+# the first ones and null in the others
+COUNTS = {"discussions": ["degree", "in_degree", "out_degree"],
+          "changes": ["degree"]}
+MEASURES = ["betweenness", "pagerank", "closeness", "eigenvector"]
 NOT_ACTIONS = ("actions should be the list of actions of a project, in the "
                "format %s, version %s." % (
                    actions.FORMAT, " or ".join(actions.VERSIONS)))
@@ -73,12 +76,19 @@ def read_request(body, allowed):
 
 
 def read_networks(request):
-    networks = request.get("networks", NETWORKS)
+    networks = request.get("networks", list(NETWORKS))
     if (not isinstance(networks, list) or not networks or
-            any(each not in NETWORKS for each in networks)):
+            any(each not in list(NETWORKS) for each in networks)):
         raise Refused(422, "networks should be a list with discussions, "
                       "changes, or both.")
     return networks
+
+
+def read_network(request):
+    network = request.get("network")
+    if network not in list(NETWORKS):
+        raise Refused(422, "network should be discussions or changes.")
+    return network
 
 
 def read_resolution(request):
@@ -190,7 +200,7 @@ def list_edges(data, networks):
         edges.append((link["start"], {
             "id": "%s/%s/%s" % (PREFIXES[network], link["node"], target),
             "source": person(source), "target": person(target),
-            "directed": network == "discussions",
+            "directed": NETWORKS[network],
             "network": network, "interaction": interaction,
             "date": write_date(link["start"])}))
     return edges
@@ -202,36 +212,40 @@ def write_date(moment):
     return moment.isoformat(timespec=precision).replace("+00:00", "Z")
 
 
-def cut(edges, moments):
-    """The edges of a period."""
+def cut(edges, network, moments):
+    """The edges of one network, in a period."""
     first, last = moments
-    return [edge for moment, edge in edges if first <= moment <= last]
+    return [edge for moment, edge in edges
+            if edge["network"] == network and first <= moment <= last]
 
 
 # The measures
 
+def without_edges(network):
+    """The values of the people without edges."""
+    return {**dict.fromkeys(COUNTS[network], 0),
+            **dict.fromkeys([*MEASURES, "community"])}
+
+
 class Period:
     """
-    The network of one period, for the people who have edges. For the measures
+    One network in one period, with the people who have edges. For the measures
     each pair of people counts once, also with many edges.
     """
 
-    def __init__(self, edges):
+    def __init__(self, edges, network):
+        self.directed = NETWORKS[network]
         self.people = sorted({edge[end] for edge in edges
                               for end in ("source", "target")})
         self.numbers = {name: number
                         for number, name in enumerate(self.people)}
-        # With changes only, the network has no direction
-        self.directed = any(edge["directed"] for edge in edges)
         arcs, self.weights = set(), {}
         for edge in edges:
             pair = self.numbers[edge["source"]], self.numbers[edge["target"]]
             arcs.add(pair)
-            if not edge["directed"]:
-                # A change counts both ways
-                arcs.add(pair[::-1])
             pair = min(pair), max(pair)
             self.weights[pair] = self.weights.get(pair, 0) + 1
+        # Without direction, and with it
         self.pairs = sorted(self.weights)
         self.arcs = sorted(arcs) if self.directed else self.pairs
 
@@ -274,17 +288,22 @@ class Period:
         if not self.people:
             return 0, {}
         both = self.in_networkx(False)
-        closeness = nx.closeness_centrality(self.in_networkx(self.directed))
+        graph = self.in_networkx(self.directed)
+        closeness = nx.closeness_centrality(graph)
         eigenvector = nx.eigenvector_centrality(both, max_iter=10000)
         numbers = range(len(self.people))
-        columns = {
-            "degree": [both.degree(number) for number in numbers],
+        columns = {"degree": [both.degree(number) for number in numbers]}
+        if self.directed:
+            columns.update(
+                in_degree=[graph.in_degree(number) for number in numbers],
+                out_degree=[graph.out_degree(number) for number in numbers])
+        columns.update({
             "betweenness": self.betweenness(),
             "pagerank": self.in_igraph(self.directed).pagerank(
                 directed=self.directed),
             "closeness": [closeness[number] for number in numbers],
             "eigenvector": [eigenvector[number] for number in numbers],
-            "community": self.communities(resolution)}
+            "community": self.communities(resolution)})
         return nx.number_connected_components(both), {
             name: dict(zip(columns, values)) for name, values in zip(
                 self.people, zip(*columns.values()))}
@@ -307,6 +326,22 @@ def made_with():
             "networkx": nx.__version__}
 
 
+def measure(people, edges, network, periods, resolution):
+    """The measures of one network, in all the periods."""
+    nothing, answers = without_edges(network), []
+    for (first, last), moments in periods:
+        parts, found = Period(
+            cut(edges, network, moments), network).measures(resolution)
+        answers.append({
+            "from": first, "to": last, "parts": parts,
+            "people": {name: found.get(name, nothing) for name in people}})
+    return {"periods": answers, "highest": {
+        name: max((values[name] for period in answers
+                   for values in period["people"].values()
+                   if values[name] is not None), default=nothing[name])
+        for name in [*COUNTS[network], *MEASURES]}}
+
+
 def answer_network(body, most_periods):
     """POST /v1/network"""
     request = read_request(
@@ -323,29 +358,20 @@ def answer_network(body, most_periods):
     answer = {"version": VERSION, "nodes": [{"id": name} for name in people]}
     if with_edges:
         answer["edges"] = [edge for _, edge in edges]
-    answer["periods"] = []
-    for (first, last), moments in periods:
-        parts, found = Period(cut(edges, moments)).measures(resolution)
-        answer["periods"].append({
-            "from": first, "to": last, "parts": parts,
-            "people": {name: found.get(name, WITHOUT_EDGES)
-                       for name in people}})
-    answer["highest"] = {
-        measure: max(
-            (values[measure] for period in answer["periods"]
-             for values in period["people"].values()
-             if values[measure] is not None),
-            default=WITHOUT_EDGES[measure])
-        for measure in MEASURES}
+    answer["measures"] = {
+        network: measure(people, edges, network, periods, resolution)
+        for network in networks}
     answer["made_with"] = made_with()
     return answer
 
 
 def answer_similar(body, most_periods):
     """POST /v1/similar"""
-    request = read_request(body, ["actions", "networks", "period", "person"])
-    networks = read_networks(request)
-    days, moments = read_period(request.get("period") or {}, "The period")
+    request = read_request(body, ["actions", "network", "period", "person"])
+    network = read_network(request)
+    period = request.get("period")
+    days, moments = read_period({} if period is None else period,
+                                "The period")
     name = request.get("person")
     if not isinstance(name, str):
         raise Refused(422, "person should be the id or the code of a person.")
@@ -353,7 +379,8 @@ def answer_similar(body, most_periods):
     if name not in list_people(data):
         raise Refused(422, "This person is not in the actions.")
     return {
-        "version": VERSION, "person": name, "from": days[0], "to": days[1],
-        "people": Period(cut(list_edges(data, networks), moments)
-                         ).similar(name),
+        "version": VERSION, "network": network, "person": name,
+        "from": days[0], "to": days[1],
+        "people": Period(cut(list_edges(data, [network]), network, moments),
+                         network).similar(name),
         "made_with": made_with()}

@@ -10,28 +10,48 @@ import pytest
 from analysis_service import network
 
 # Degree, betweenness, PageRank, closeness, eigenvector
-EXPECTED = {"anna": (2, 1, 0.486, 1, 0.707),
-            "ben": (1, 0, 0.257, 0.667, 0.5),
-            "carla": (1, 0, 0.257, 0.667, 0.5)}
+TWO = (1, 0, 0.5, 1, 0.707)
+MIDDLE = (2, 1, 0.486, 1, 0.707)
+END = (1, 0, 0.257, 0.667, 0.5)
+NOBODY = (0, None, None, None, None)
 
 
-def values(answer, period=0):
-    return {name: tuple(found[measure] for measure in network.MEASURES)
-            for name, found in answer["periods"][period]["people"].items()}
-
-
-def close(numbers):
-    return pytest.approx(numbers, abs=0.0006)
+def check(answer, network_name, expected):
+    """The values of each person, and the highest ones."""
+    found = answer["measures"][network_name]
+    period, = found["periods"]
+    assert period["parts"] == 1
+    assert period["people"].keys() == expected.keys()
+    names = ["degree", *network.MEASURES]
+    for person, values in expected.items():
+        values = [value if value is None else pytest.approx(value, abs=6e-4)
+                  for value in values]
+        assert [period["people"][person][name] for name in names] == values
+    highest = [max(value for value in column if value is not None)
+               for column in zip(*expected.values())]
+    assert [found["highest"][name] for name in names] == pytest.approx(
+        highest, abs=6e-4)
 
 
 def test_measures(ask, example):
     answer = ask(example)
-    found = values(answer)
-    assert found.keys() == EXPECTED.keys()
-    for name in EXPECTED:
-        assert found[name] == close(EXPECTED[name])
-    assert answer["periods"][0]["parts"] == 1
-    assert tuple(answer["highest"].values()) == close(EXPECTED["anna"])
+    assert list(answer["measures"]) == ["discussions", "changes"]
+    check(answer, "discussions", {"anna": TWO, "ben": TWO, "carla": NOBODY})
+    check(answer, "changes", {"anna": TWO, "ben": NOBODY, "carla": TWO})
+
+
+def test_in_and_out_degree(ask, example):
+    """Only discussions have a direction."""
+    example["actions"][8]["mentions"] = ["carla"]
+    measures = ask(example)["measures"]
+    people = measures["discussions"]["periods"][0]["people"]
+    assert {name: (each["degree"], each["in_degree"], each["out_degree"])
+            for name, each in people.items()} == {
+        "anna": (1, 1, 1), "ben": (2, 1, 2), "carla": (1, 1, 0)}
+    assert measures["discussions"]["highest"]["out_degree"] == 2
+    assert "in_degree" not in measures["changes"]["highest"]
+    for each in measures["changes"]["periods"][0]["people"].values():
+        assert "in_degree" not in each and "out_degree" not in each
 
 
 def test_edges(ask, example):
@@ -50,12 +70,11 @@ def test_edges(ask, example):
 
 
 def test_similar(similar, example):
-    assert similar(example, "ben") == {"anna": 0, "carla": 1}
-    assert similar(example, "carla") == {"anna": 0, "ben": 1}
-    assert similar(example, "anna") == {"ben": 0, "carla": 0}
+    assert similar(example, "discussions", "anna") == {"ben": 0}
+    assert similar(example, "changes", "anna") == {"carla": 0}
 
 
-def test_changed(ask, similar, changed):
+def test_changed(ask, similar, example, changed):
     answer = ask(changed)
     assert len(answer["edges"]) == 4
     edge = answer["edges"][-1]
@@ -63,15 +82,15 @@ def test_changed(ask, similar, changed):
     assert (edge["source"], edge["target"]) == ("ben", "carla")
     assert edge["interaction"] == "deleted with it"
     assert edge["directed"] is False
-    for found in values(answer).values():
-        assert found == close((2, 0, 0.333, 1, 0.577))
-    for name in EXPECTED:
-        assert list(similar(changed, name).values()) == close([0.333, 0.333])
+    assert answer["measures"]["discussions"] == (
+        ask(example)["measures"]["discussions"])
+    check(answer, "changes", {"anna": END, "ben": END, "carla": MIDDLE})
+    assert similar(changed, "changes", "anna") == {"ben": 1, "carla": 0}
+    assert similar(changed, "changes", "ben") == {"anna": 1, "carla": 0}
+    assert similar(changed, "changes", "carla") == {"anna": 0, "ben": 0}
 
 
 def test_codes(ask, example, codes):
-    names, coded = ask(example), ask(codes)
-    assert len(coded["edges"]) == 3
     # The two files have the same actions in the same order
     code = {}
     for one, other in zip(example["actions"], codes["actions"]):
@@ -79,28 +98,26 @@ def test_codes(ask, example, codes):
             code[one["actor"]["id"]] = other["actor"]["id"]
     assert len(code) == 3 and all(each.startswith("P")
                                   for each in code.values())
-    for name in EXPECTED:
-        assert values(coded)[code[name]] == pytest.approx(values(names)[name])
+    answer = ask(codes)
+    assert len(answer["edges"]) == 3
+    check(answer, "discussions", {
+        code["anna"]: TWO, code["ben"]: TWO, code["carla"]: NOBODY})
+    check(answer, "changes", {
+        code["anna"]: TWO, code["ben"]: NOBODY, code["carla"]: TWO})
 
 
-def test_one_network(ask, example):
-    discussions = ask(example, networks=["discussions"])
-    assert {edge["network"] for edge in discussions["edges"]} == {
-        "discussions"}
-    assert discussions["periods"][0]["people"]["carla"] == (
-        network.WITHOUT_EDGES)
-    # Two people, with a link both ways
-    assert values(discussions)["anna"] == close((1, 0, 0.5, 1, 0.707))
-    changes = ask(example, networks=["changes"])
-    assert [edge["id"] for edge in changes["edges"]] == [
-        "changes/a07/person:anna"]
-    assert values(changes)["anna"] == close((1, 0, 0.5, 1, 0.707))
+@pytest.mark.parametrize("name, number", [("discussions", 2), ("changes", 1)])
+def test_one_network(ask, example, name, number):
+    both, one = ask(example), ask(example, networks=[name])
+    assert one["measures"] == {name: both["measures"][name]}
+    assert [edge["network"] for edge in one["edges"]] == [name] * number
+    assert one["nodes"] == both["nodes"]
 
 
 def test_only_measures(ask, example):
     answer = ask(example, edges=False)
     assert "edges" not in answer
-    assert answer["periods"] == ask(example)["periods"]
+    assert answer["measures"] == ask(example)["measures"]
 
 
 def test_versions(ask, example):

@@ -32,10 +32,13 @@ It has no login: only the app's server should reach it, never the internet. It d
 
 ```json
 { "actions": { "format": "openmeta-actions", "...": "..." }, "networks": ["discussions", "changes"],
+  "measures": ["degree", "in_degree", "out_degree", "betweenness", "pagerank", "closeness", "eigenvector", "community"],
   "resolution": 1.0, "periods": [{ "from": "2026-03-01", "to": "2026-03-31" }], "edges": true }
 ```
 
 Only `actions` is required. Without `periods` there is one period, everything, with `null` as its days. A period can also have only `from` or only `to`. Both days count, in UTC. With `"edges": false` the answer has no `edges`.
+
+Without `measures`, all of them. Only what is asked is calculated, and `people` and `highest` have only that: ask only for what is on the screen, above all with many periods. Changes have no `in_degree` and `out_degree`: there they are left out, without an error.
 
 ```json
 { "version": "1", "nodes": [{ "id": "P7f31c0" }],
@@ -44,9 +47,9 @@ Only `actions` is required. Without `periods` there is one period, everything, w
   "measures": {
     "discussions": {
       "periods": [{ "from": "2026-03-01", "to": "2026-03-31", "parts": 1,
-                    "people": { "P7f31c0": { "degree": 1, "in_degree": 1, "out_degree": 1, "betweenness": 0, "pagerank": 0.5,
+                    "people": { "P7f31c0": { "degree": 2, "in_degree": 1, "out_degree": 1, "betweenness": 0, "pagerank": 0.5,
                                              "closeness": 1, "eigenvector": 0.707, "community": 1 } } }],
-      "highest": { "degree": 1, "in_degree": 1, "out_degree": 1, "betweenness": 0, "pagerank": 0.5, "closeness": 1, "eigenvector": 0.707 } },
+      "highest": { "degree": 2, "in_degree": 1, "out_degree": 1, "betweenness": 0, "pagerank": 0.5, "closeness": 1, "eigenvector": 0.707 } },
     "changes": { "periods": [], "highest": {} } },
   "made_with": { "platform_analysis": "f445de0", "igraph": "1.0.0", "networkx": "3.7" } }
 ```
@@ -54,7 +57,7 @@ Only `actions` is required. Without `periods` there is one period, everything, w
 - `nodes`: everybody in the actions, who acts, is mentioned, is invited or removed.
 - `edges`: those of the chosen networks, for every date, without those to oneself. For changes, `source` is who acted.
 - `parts`: the number of separate parts, among the people who have edges.
-- `highest`: the highest value over all the periods.
+- `highest`: the highest value over all the periods. Not for `community`.
 
 **`POST /v1/similar`** says how similar the others are to a person, in one network and one period (`period` can be left out):
 
@@ -68,15 +71,16 @@ Only `actions` is required. Without `periods` there is one period, everything, w
 
 `people` has the others who have edges. It is empty if this person has none.
 
-**Errors** are `{"error": "a sentence"}`: 400 (not JSON, or too large), 422 (something in it is wrong), 503 (too long, or not enough memory), 500 (an error of the service). They never repeat what is in the request, because it could be an id or a code: at most they say the number of the wrong action.
+**Errors** are `{"error": "a sentence"}`: 400 (not JSON), 413 (too large), 422 (something in it is wrong), 503 (too long, or not enough memory), 500 (an error of the service). They never repeat what is in the request, because it could be an id or a code: at most they say the number of the wrong action.
 
 ## The measures
 
-Discussions (`replied to`, `mentioned`) are directed. Changes (`changed`, `deleted with it`) are not. **The two are never measured together.** The edges are calculated on the whole history, then cut by date.
+Discussions (`replied to`, `mentioned`) are directed. Changes (`changed`, `deleted with it`) are not. **The two are never measured together.** In changes everything is without direction, and the degree is the number of different people. The edges are calculated on the whole history, then cut by date.
 
 | Measure | With | In discussions |
 |---|---|---|
-| Degree: how many different people | networkx | without direction, and also in and out |
+| Degree | networkx | in-degree plus out-degree |
+| In-degree, out-degree: how many different people | networkx | directed; not in changes |
 | Betweenness, 0 to 1 | igraph | directed |
 | PageRank | igraph | directed |
 | Closeness: how near the others are to this person | networkx | directed |
@@ -88,7 +92,7 @@ Discussions (`replied to`, `mentioned`) are directed. Changes (`changed`, `delet
 - The eigenvector is about 0 outside the strongest separate part.
 - `resolution` is Gephi's: higher gives larger communities. igraph's is the inverse.
 - Community 1 is the largest. The seed is fixed: the same input gives the same result.
-- People without edges in a period have degree 0 and `null` for the rest.
+- People without edges in a period have 0 in the degrees and `null` for the rest.
 
 ## The code
 

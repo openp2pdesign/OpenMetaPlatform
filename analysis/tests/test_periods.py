@@ -33,11 +33,12 @@ def test_cut_after_the_history(ask, example):
         {"from": "2026-03-04", "to": "2026-03-04"},
         {"from": "2026-03-02", "to": "2026-03-03"},
         {"to": "2026-03-04"}, {"from": "2026-03-05"}])
-    for name, person in ("discussions", "ben"), ("changes", "carla"):
+    for name, person, degree in [
+            ("discussions", "ben", 2), ("changes", "carla", 1)]:
         four, before, until, after = periods(answer, name)
         assert four["people"] == until["people"]
         assert four["parts"] == 1
-        assert four["people"][person]["degree"] == 1
+        assert four["people"][person]["degree"] == degree
         assert (four["from"], four["to"]) == ("2026-03-04", "2026-03-04")
         assert (until["from"], until["to"]) == (None, "2026-03-04")
         for each in (before, after):
@@ -84,7 +85,8 @@ def test_everybody_is_a_node(ask):
     assert [node["id"] for node in answer["nodes"]] == [
         "acts", "invited", "mentioned", "removed"]
     people = periods(answer)[0]["people"]
-    assert people["invited"] == network.without_edges("discussions")
+    assert people["invited"] == network.without_edges(
+        network.MEASURES)
     assert people["mentioned"]["degree"] == 1
 
 

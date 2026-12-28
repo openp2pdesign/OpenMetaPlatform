@@ -6,6 +6,7 @@ igraph. This file only chooses, joins and names them.
 """
 
 import datetime
+import functools
 import json
 import math
 import random
@@ -33,11 +34,13 @@ INTERACTIONS = {
 # The start of the id of an edge
 PREFIXES = {"discussions": "answered", "changes": "changes"}
 
-# The numbers of people, and the other measures. People without edges have 0 in
-# the first ones and null in the others
-COUNTS = {"discussions": ["degree", "in_degree", "out_degree"],
-          "changes": ["degree"]}
-MEASURES = ["betweenness", "pagerank", "closeness", "eigenvector"]
+# The measures, in the order of the answer. People without edges have 0 in the
+# degrees and null in the others
+MEASURES = ["degree", "in_degree", "out_degree", "betweenness", "pagerank",
+            "closeness", "eigenvector", "community"]
+DEGREES = MEASURES[:3]
+# Only where there is a direction
+WITH_DIRECTION = ["in_degree", "out_degree"]
 NOT_ACTIONS = ("actions should be the list of actions of a project, in the "
                "format %s, version %s." % (
                    actions.FORMAT, " or ".join(actions.VERSIONS)))
@@ -89,6 +92,15 @@ def read_network(request):
     if network not in list(NETWORKS):
         raise Refused(422, "network should be discussions or changes.")
     return network
+
+
+def read_measures(request):
+    measures = request.get("measures", MEASURES)
+    if (not isinstance(measures, list) or not measures or
+            any(each not in MEASURES for each in measures)):
+        raise Refused(422, "measures should be a list with one or more of: "
+                      "%s." % ", ".join(MEASURES))
+    return [each for each in MEASURES if each in measures]
 
 
 def read_resolution(request):
@@ -221,10 +233,15 @@ def cut(edges, network, moments):
 
 # The measures
 
-def without_edges(network):
+def measures_of(network, chosen):
+    """The chosen measures that a network can have."""
+    return [each for each in chosen
+            if NETWORKS[network] or each not in WITH_DIRECTION]
+
+
+def without_edges(measures):
     """The values of the people without edges."""
-    return {**dict.fromkeys(COUNTS[network], 0),
-            **dict.fromkeys([*MEASURES, "community"])}
+    return {each: 0 if each in DEGREES else None for each in measures}
 
 
 class Period:
@@ -254,11 +271,38 @@ class Period:
             n=len(self.people), edges=self.arcs if directed else self.pairs,
             directed=directed)
 
+    @functools.cached_property
+    def graph(self):
+        """In networkx, as the network is: directed or not."""
+        return self.in_networkx(self.directed)
+
+    @functools.cached_property
+    def both(self):
+        """In networkx, without direction."""
+        return self.in_networkx(False)
+
     def in_networkx(self, directed):
         graph = nx.DiGraph() if directed else nx.Graph()
         graph.add_nodes_from(range(len(self.people)))
         graph.add_edges_from(self.arcs if directed else self.pairs)
         return graph
+
+    def in_order(self, values):
+        """The values of networkx, as a list."""
+        return [values[number] for number in range(len(self.people))]
+
+    def degree(self):
+        """
+        With a direction, in-degree plus out-degree. Without, the number of
+        different people.
+        """
+        return self.in_order(self.graph.degree())
+
+    def in_degree(self):
+        return self.in_order(self.graph.in_degree())
+
+    def out_degree(self):
+        return self.in_order(self.graph.out_degree())
 
     def betweenness(self):
         values = self.in_igraph(self.directed).betweenness(
@@ -268,7 +312,17 @@ class Period:
         pairs = (number - 1) * (number - 2) / (1 if self.directed else 2)
         return [value / pairs if pairs else 0 for value in values]
 
-    def communities(self, resolution):
+    def pagerank(self):
+        return self.in_igraph(self.directed).pagerank(directed=self.directed)
+
+    def closeness(self):
+        return self.in_order(nx.closeness_centrality(self.graph))
+
+    def eigenvector(self):
+        return self.in_order(
+            nx.eigenvector_centrality(self.both, max_iter=10000))
+
+    def community(self, resolution):
         """The community of each person. 1 is the largest."""
         # igraph takes its random numbers from here
         random.seed(SEED)
@@ -281,32 +335,20 @@ class Period:
         numbers = {member: number
                    for number, group in enumerate(groups, start=1)
                    for member in group}
-        return [numbers[member] for member in range(len(self.people))]
+        return self.in_order(numbers)
 
-    def measures(self, resolution):
-        """The number of separate parts, and the values of each person."""
-        if not self.people:
-            return 0, {}
-        both = self.in_networkx(False)
-        graph = self.in_networkx(self.directed)
-        closeness = nx.closeness_centrality(graph)
-        eigenvector = nx.eigenvector_centrality(both, max_iter=10000)
-        numbers = range(len(self.people))
-        columns = {"degree": [both.degree(number) for number in numbers]}
-        if self.directed:
-            columns.update(
-                in_degree=[graph.in_degree(number) for number in numbers],
-                out_degree=[graph.out_degree(number) for number in numbers])
-        columns.update({
-            "betweenness": self.betweenness(),
-            "pagerank": self.in_igraph(self.directed).pagerank(
-                directed=self.directed),
-            "closeness": [closeness[number] for number in numbers],
-            "eigenvector": [eigenvector[number] for number in numbers],
-            "community": self.communities(resolution)})
-        return nx.number_connected_components(both), {
-            name: dict(zip(columns, values)) for name, values in zip(
-                self.people, zip(*columns.values()))}
+    def parts(self):
+        """The number of separate parts."""
+        return nx.number_connected_components(self.both)
+
+    def values(self, measures, resolution):
+        """The chosen measures of each person. Only these are calculated."""
+        columns = [
+            self.community(resolution) if measure == "community"
+            else getattr(self, measure)() for measure in measures]
+        return {name: {measure: column[number]
+                       for measure, column in zip(measures, columns)}
+                for name, number in self.numbers.items()}
 
     def similar(self, name):
         """How similar the others are to a person (Jaccard)."""
@@ -326,27 +368,31 @@ def made_with():
             "networkx": nx.__version__}
 
 
-def measure(people, edges, network, periods, resolution):
-    """The measures of one network, in all the periods."""
-    nothing, answers = without_edges(network), []
+def measure(people, edges, network, periods, measures, resolution):
+    """The chosen measures of one network, in all the periods."""
+    measures = measures_of(network, measures)
+    nothing, answers = without_edges(measures), []
     for (first, last), moments in periods:
-        parts, found = Period(
-            cut(edges, network, moments), network).measures(resolution)
+        period = Period(cut(edges, network, moments), network)
+        found = period.values(measures, resolution) if period.people else {}
         answers.append({
-            "from": first, "to": last, "parts": parts,
+            "from": first, "to": last,
+            "parts": period.parts() if period.people else 0,
             "people": {name: found.get(name, nothing) for name in people}})
     return {"periods": answers, "highest": {
         name: max((values[name] for period in answers
                    for values in period["people"].values()
                    if values[name] is not None), default=nothing[name])
-        for name in [*COUNTS[network], *MEASURES]}}
+        for name in measures if name != "community"}}
 
 
 def answer_network(body, most_periods):
     """POST /v1/network"""
     request = read_request(
-        body, ["actions", "networks", "resolution", "periods", "edges"])
+        body, ["actions", "networks", "measures", "resolution", "periods",
+               "edges"])
     networks = read_networks(request)
+    measures = read_measures(request)
     resolution = read_resolution(request)
     periods = read_periods(request, most_periods)
     with_edges = request.get("edges", True)
@@ -359,7 +405,8 @@ def answer_network(body, most_periods):
     if with_edges:
         answer["edges"] = [edge for _, edge in edges]
     answer["measures"] = {
-        network: measure(people, edges, network, periods, resolution)
+        network: measure(
+            people, edges, network, periods, measures, resolution)
         for network in networks}
     answer["made_with"] = made_with()
     return answer

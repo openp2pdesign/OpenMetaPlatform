@@ -10,6 +10,7 @@ import pytest
 from analysis_service import network
 
 # Degree, betweenness, PageRank, closeness, eigenvector
+TALK = (2, 0, 0.5, 1, 0.707)
 TWO = (1, 0, 0.5, 1, 0.707)
 MIDDLE = (2, 1, 0.486, 1, 0.707)
 END = (1, 0, 0.257, 0.667, 0.5)
@@ -22,7 +23,7 @@ def check(answer, network_name, expected):
     period, = found["periods"]
     assert period["parts"] == 1
     assert period["people"].keys() == expected.keys()
-    names = ["degree", *network.MEASURES]
+    names = ["degree", "betweenness", "pagerank", "closeness", "eigenvector"]
     for person, values in expected.items():
         values = [value if value is None else pytest.approx(value, abs=6e-4)
                   for value in values]
@@ -36,7 +37,7 @@ def check(answer, network_name, expected):
 def test_measures(ask, example):
     answer = ask(example)
     assert list(answer["measures"]) == ["discussions", "changes"]
-    check(answer, "discussions", {"anna": TWO, "ben": TWO, "carla": NOBODY})
+    check(answer, "discussions", {"anna": TALK, "ben": TALK, "carla": NOBODY})
     check(answer, "changes", {"anna": TWO, "ben": NOBODY, "carla": TWO})
 
 
@@ -47,7 +48,7 @@ def test_in_and_out_degree(ask, example):
     people = measures["discussions"]["periods"][0]["people"]
     assert {name: (each["degree"], each["in_degree"], each["out_degree"])
             for name, each in people.items()} == {
-        "anna": (1, 1, 1), "ben": (2, 1, 2), "carla": (1, 1, 0)}
+        "anna": (2, 1, 1), "ben": (3, 1, 2), "carla": (1, 1, 0)}
     assert measures["discussions"]["highest"]["out_degree"] == 2
     assert "in_degree" not in measures["changes"]["highest"]
     for each in measures["changes"]["periods"][0]["people"].values():
@@ -101,7 +102,7 @@ def test_codes(ask, example, codes):
     answer = ask(codes)
     assert len(answer["edges"]) == 3
     check(answer, "discussions", {
-        code["anna"]: TWO, code["ben"]: TWO, code["carla"]: NOBODY})
+        code["anna"]: TALK, code["ben"]: TALK, code["carla"]: NOBODY})
     check(answer, "changes", {
         code["anna"]: TWO, code["ben"]: NOBODY, code["carla"]: TWO})
 
@@ -112,6 +113,37 @@ def test_one_network(ask, example, name, number):
     assert one["measures"] == {name: both["measures"][name]}
     assert [edge["network"] for edge in one["edges"]] == [name] * number
     assert one["nodes"] == both["nodes"]
+
+
+@pytest.mark.parametrize("chosen", [
+    *([each] for each in network.MEASURES), ["community", "degree", "degree"]])
+def test_chosen_measures(ask, example, monkeypatch, chosen):
+    """The same values as with all of them, and no other is calculated."""
+    everything = ask(example)["measures"]
+
+    def not_asked(*_):
+        raise AssertionError("This measure was not asked")
+    for name in set(network.MEASURES) - set(chosen):
+        monkeypatch.setattr(network.Period, name, not_asked)
+    some = ask(example, measures=chosen)["measures"]
+    for name, all_of_them in everything.items():
+        one, = some[name]["periods"]
+        other, = all_of_them["periods"]
+        kept = [each for each in network.MEASURES if each in chosen
+                and each in other["people"]["anna"]]
+        assert one == {**other, "people": {
+            person: {each: values[each] for each in kept}
+            for person, values in other["people"].items()}}
+        assert some[name]["highest"] == {
+            each: all_of_them["highest"][each]
+            for each in kept if each != "community"}
+
+
+def test_direction_is_left_out_in_changes(ask, example):
+    changes = ask(example, measures=["in_degree"])["measures"]["changes"]
+    assert changes["highest"] == {}
+    assert changes["periods"][0]["people"] == {
+        "anna": {}, "ben": {}, "carla": {}}
 
 
 def test_only_measures(ask, example):

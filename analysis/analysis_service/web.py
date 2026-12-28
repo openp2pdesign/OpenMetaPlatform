@@ -86,7 +86,7 @@ async def answer(kind, request):
         async with asyncio.timeout(MAX_SECONDS):
             body = await read_body(request)
             if body is None:
-                response = refuse(400, "The request is too large. The limit "
+                response = refuse(413, "The request is too large. The limit "
                                   "is %d MB." % MAX_REQUEST_MB)
             else:
                 async with free:

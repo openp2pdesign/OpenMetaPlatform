@@ -9,25 +9,37 @@ import time
 import pytest
 from fastapi.testclient import TestClient
 
-from analysis_service import web
+from analysis_service import network, web
 from large import large_project, weeks
 
 
-@pytest.mark.parametrize("cumulative", [False, True])
-def test_large(cumulative):
-    data = large_project()
+def measure(**request):
+    """The answer about the large project, and its seconds."""
     started = time.monotonic()
     response = TestClient(web.app).post("/v1/network", json={
-        "actions": data, "periods": weeks(cumulative)})
+        "actions": large_project(), **request})
     seconds = time.monotonic() - started
     assert response.status_code == 200
     answer = response.json()
     assert len(answer["nodes"]) == 500
     for measures in answer["measures"].values():
         assert len(measures["periods"]) == 52
-    print("\n%s: %d edges, %.1f s" % (
-        "From the start to each week" if cumulative else "Each week",
-        len(answer["edges"]), seconds))
+    return answer, seconds
+
+
+def test_each_week():
+    answer, seconds = measure(periods=weeks())
+    print("\nEach week: %d edges, %.1f s" % (len(answer["edges"]), seconds))
+
+
+@pytest.mark.parametrize("measures", [
+    *([each] for each in network.MEASURES), network.MEASURES],
+    ids=lambda measures: measures[0] if len(measures) == 1 else "all")
+def test_from_the_start(measures):
+    _, seconds = measure(periods=weeks(cumulative=True), measures=measures,
+                         edges=False)
+    print("\nFrom the start to each week, %s: %.1f s" % (
+        measures[0] if len(measures) == 1 else "all", seconds))
 
 
 def test_large_similar():

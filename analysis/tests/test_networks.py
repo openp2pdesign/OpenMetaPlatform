@@ -73,7 +73,11 @@ def test_measures(ask, similar, seed, name):
     graph, both = separate(answer, name)
     found, = answer["measures"][name]["periods"]
     assert found["parts"] == nx.number_connected_components(both)
-    assert column(answer, name, "degree") == dict(both.degree())
+    # With a direction, it is in-degree plus out-degree
+    assert column(answer, name, "degree") == {
+        person: len(set(both[person])) if name == "changes" else
+        len(set(graph.pred[person])) + len(set(graph.succ[person]))
+        for person in graph}
     if name == "discussions":
         assert column(answer, name, "in_degree") == dict(graph.in_degree())
         assert column(answer, name, "out_degree") == dict(graph.out_degree())
@@ -191,6 +195,6 @@ def test_weights_only_for_communities(ask):
     more = {**data, "actions": data["actions"] + again}
     one, other = ask(data), ask(more)
     assert len(other["edges"]) > len(one["edges"])
-    for measure in ["degree", "in_degree", "out_degree", *network.MEASURES]:
+    for measure in set(network.MEASURES) - {"community"}:
         assert column(one, "discussions", measure) == pytest.approx(
             column(other, "discussions", measure))

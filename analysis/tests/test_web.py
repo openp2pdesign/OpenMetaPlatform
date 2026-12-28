@@ -102,6 +102,9 @@ def test_not_json(content):
     ({"periods": [{}, {"from": "2026-03-02", "to": "2026-03-01"}]},
      "Period 2"),
     ({"periods": [{}] * (web.MAX_PERIODS + 1)}, "Too many periods"),
+    ({"measures": []}, "measures"), ({"measures": "degree"}, "measures"),
+    ({"measures": ["degree", "size"]}, "measures"),
+    ({"measures": [["degree"]]}, "measures"),
     ({"edges": "no"}, "edges"), ({"period": {}}, "unknown key")])
 def test_wrong_request(example, change, words):
     refused(client.post("/v1/network", json={"actions": example, **change}),
@@ -154,7 +157,7 @@ def test_other_addresses():
 def test_too_large(monkeypatch, example):
     monkeypatch.setattr(web, "MAX_REQUEST_MB", 1)
     refused(client.post("/v1/network", content=b" " * (1024 * 1024 + 1)),
-            400, "too large")
+            413, "too large")
     # Without its size at the start
     sent = []
 
@@ -162,7 +165,7 @@ def test_too_large(monkeypatch, example):
         for _ in range(20):
             sent.append(1)
             yield b" " * 100000
-    refused(client.post("/v1/network", content=parts()), 400, "too large")
+    refused(client.post("/v1/network", content=parts()), 413, "too large")
 
 
 def test_too_long(monkeypatch):
@@ -272,6 +275,7 @@ def test_nothing_in_the_log_and_in_the_errors(server, codes):
         ("network", {"actions": {**codes, "format": person}}, 422),
         ("network", {"actions": codes, person: 1}, 422),
         ("network", {"actions": codes, "networks": [person]}, 422),
+        ("network", {"actions": codes, "measures": [person]}, 422),
         ("network", {"actions": codes, "periods": [{"from": person}]}, 422),
         ("network", {"actions": codes, "resolution": person}, 422),
         ("similar", {"actions": codes, "network": "changes",

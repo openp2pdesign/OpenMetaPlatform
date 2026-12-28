@@ -35,6 +35,16 @@ async function pair(b, prefix, pageErrors) {
   return { A, B, nameA: names[0], nameB: names[1], pid };
 }
 const openPage = async (p, pid) => { await p.goto(H.base + '/projects/' + pid + '?view=overview', H.DOM_READY); await p.waitForSelector('[data-edit-field=title]', { timeout: 30000 }); await p.waitForTimeout(800); };
+// Shows a view: with its link, in the sidebar, the tablet's rail or the phone's tabs; if it is in another section, the
+// section's button first
+const showView = async (p, id) => {
+  const link = `[data-view=${id}] >> visible=true`;
+  if (!(await p.$(link))) {
+    const section = await p.evaluate(v => require('/imports/platform/shell/state.js').sections.find(s => s.views.some(x => x.id === v)).id, id);
+    await p.click(`[data-section=${section}] >> visible=true`); await p.waitForTimeout(200);
+  }
+  await p.click(link);
+};
 // Selects "heading" (title and version) or "description" with its edit button
 const openForm = async (p, item) => { await p.click('[data-edit-field=' + ITEM[item] + ']'); await p.waitForSelector(field(ITEM[item])); await p.waitForTimeout(300); };
 const isOpen = async p => !!(await p.$('.omp-shell-form'));
@@ -45,4 +55,4 @@ const markerOn = (p, name) => p.evaluate(s => {
 }, field(name));
 const launch = () => chromium.launch({ channel: 'chrome' });
 
-module.exports = { ...H, wait, until, call, field, reporter, pair, openPage, openForm, isOpen, markerOn, launch };
+module.exports = { ...H, wait, until, call, field, reporter, pair, openPage, showView, openForm, isOpen, markerOn, launch };

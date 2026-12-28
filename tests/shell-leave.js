@@ -27,14 +27,14 @@ if (!T.usesShell) { console.log('This product does not use the shell'); process.
   const links = async () => {
     const { A, pid } = await one('sll'); const here = '/projects/' + pid;
     await openForm(A, 'heading'); await A.click(BRAND);
-    check('nothing typed: a link leaves without a question', (await gone(A, '/')).after !== null);
+    check('nothing typed: a link leaves without a question', (await gone(A, '/projects/list')).after !== null);
     await T.openPage(A, pid); await openForm(A, 'heading'); await A.fill(F, 'Half a title'); await A.click(BRAND); await ask(A);
     check('a link with unsaved changes asks; still on the project, the text is there', await asked(A) && at(A) === here && await A.inputValue(F) === 'Half a title' && /leave this project/.test(await text(A)), await text(A)); await shot(A, 'shell-leave-1440-ask');
     check('the question has the focus on Save', await A.evaluate(() => document.activeElement.classList.contains('omp-shell-ask-save')));
     await A.click('.omp-shell-ask-stay'); await wait(500);
     check('Stay: the same page, the text', !(await asked(A)) && at(A) === here && await A.inputValue(F) === 'Half a title');
     await A.click(BRAND); await ask(A); await A.click('.omp-shell-ask-discard');
-    check('Discard: it leaves, nothing is saved', (await gone(A, '/')).after !== null && await stored(pid, 'title') === 'Community garden');
+    check('Discard: it leaves, nothing is saved', (await gone(A, '/projects/list')).after !== null && await stored(pid, 'title') === 'Community garden');
     await T.openPage(A, pid); await openForm(A, 'heading'); await A.fill(F, 'Saved on leaving'); await A.click('.omp-shell-account summary'); await A.click('.omp-shell-account a[href="/projects/list"]'); await ask(A); await A.click('.omp-shell-ask-save');
     check('Save (from the account menu): it is saved, then it leaves', (await gone(A, '/projects/list')).after !== null && await stored(pid, 'title') === 'Saved on leaving');
     // A conflict on that Save: it stays
@@ -80,10 +80,10 @@ if (!T.usesShell) { console.log('This product does not use the shell'); process.
     const { A, pid } = await one('slm' + w); await A.setViewportSize({ width: w, height: h }); await wait(300); const wide = w >= 1280, phone = w < 768;
     const button = () => phone ? A.$eval('.omp-shell-panel-button', e => [e.innerText.trim(), e.getAttribute('aria-label')]) : A.$eval('.omp-shell-panel-toggle', e => [e.innerText.trim(), e.getAttribute('aria-label')]);
     check(w + ': no mark before', !(await marks(A)).length); await openForm(A, 'description'); await A.fill(D, 'New'); await wait(200);
-    if (!wide) await A.keyboard.press('Escape'); else await A.click('[data-panel-tab=pins]'); await wait(300);
+    if (!wide) await A.keyboard.press('Escape'); else await A.click('[data-panel-tab=chat]'); await wait(300);
     const m = await marks(A); check(w + ': "Unsaved" next to the description only', m.filter(x => x !== 'button').join() === 'Project description', m);
-    if (wide) check(w + ': a mark on the Details tab while Pins is open', !!(await A.$('[data-panel-tab=details] .omp-shell-unsaved-dot')));
-    else check(w + ': "Unsaved" on the button that opens the panel, for screen readers too', (await button()).join('|') === 'Unsaved|Panel: Unsaved', await button());
+    if (wide) check(w + ': a mark on the Details tab while Chat is open', !!(await A.$('[data-panel-tab=details] .omp-shell-unsaved-dot')));
+    else check(w + ': "Unsaved" on the button that opens the panel, for screen readers too', (await button()).join('|') === 'Unsaved|' + (phone ? 'Panel' : 'Details') + ': Unsaved', await button());
     await shot(A, 'shell-unsaved-' + w);
     if (!wide) await A.click(phone ? '.omp-shell-panel-button' : '.omp-shell-panel-toggle'); else await A.click('[data-panel-tab=details]');
     check(w + ': opened again, the text is there', (await until(() => A.isVisible(D), 3000)).after !== null && await A.inputValue(D) === 'New'); await A.fill(D, 'A shared garden behind the library.'); await wait(200);

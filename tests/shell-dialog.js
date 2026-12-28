@@ -18,7 +18,7 @@ if (!T.usesShell) { console.log('This product does not use the shell'); process.
   const D = field('description'), F = field('title'), PANEL = '#omp-shell-panel';
   const one = async (prefix, w, h) => { const r = await T.pair(b, prefix, pageErrors); await r.B.context().close(); await r.A.setViewportSize({ width: w, height: h }); await wait(400); return r; };
   const shown = p => p.isVisible(PANEL), closed = p => until(async () => !(await shown(p)), 3000);
-  const inert = p => p.evaluate(() => ['.omp-shell-header', '.omp-shell-main', '.omp-shell-views', '.omp-shell-bar'].map(s => document.querySelector(s).inert));
+  const inert = p => p.evaluate(() => ['.omp-shell-header', '.omp-shell-center', '.omp-shell-views', '.omp-shell-bar'].map(s => document.querySelector(s).inert));
   const role = p => p.$eval(PANEL, e => [e.getAttribute('role'), e.getAttribute('aria-modal'), e.getAttribute('aria-label')].join());
   const inside = p => p.evaluate(s => document.querySelector(s).contains(document.activeElement), PANEL);
   const active = p => p.evaluate(() => { const e = document.activeElement; return e.getAttribute('data-edit-field') || e.className || e.tagName; });
@@ -44,7 +44,7 @@ if (!T.usesShell) { console.log('This product does not use the shell'); process.
     // (items with a form in the Details tab: a product may edit its items in modals instead)
     const kind = await A.evaluate(() => Object.keys(require('/client/product.js').projectPage.itemForms || {})[0]);
     if (kind) {
-      const nav = await A.$('.omp-shell-bar [data-view]:not([data-view=view-overview])'); await nav.click(); await A.waitForSelector('[data-add-item]'); await A.click('[data-add-item]'); await A.waitForSelector(F); await A.fill(F, 'One'); await A.click('.omp-shell-save'); await closed(A); await A.waitForSelector('[data-edit-item]');
+      const nav = await A.$('.omp-shell-tabbar [data-view]:not([data-view=view-overview])'); await nav.click(); await A.waitForSelector('[data-add-item]'); await A.click('[data-add-item]'); await A.waitForSelector(F); await A.fill(F, 'One'); await A.click('.omp-shell-save'); await closed(A); await A.waitForSelector('[data-edit-item]');
       await A.click('[data-edit-item]'); await A.click('.omp-shell-delete'); await A.waitForSelector('.omp-shell-confirm.show'); await wait(500); await A.keyboard.press('Tab'); await A.keyboard.press('Tab');
       check('deleting: the confirmation over the sheet has the focus', await A.evaluate(() => document.querySelector('.omp-shell-confirm').contains(document.activeElement))); await A.click('.omp-shell-confirm-delete');
       check('deleted: the sheet closes, the page is in use again', (await closed(A)).after !== null && (await inert(A)).every(x => !x) && (await until(async () => !(await A.$('[data-edit-item]')))).after !== null);
@@ -55,8 +55,8 @@ if (!T.usesShell) { console.log('This product does not use the shell'); process.
   const drawer = async () => {
     const { A } = await one('sdt', 1024, 768); await openForm(A, 'heading');
     check('drawer: not a dialog, nothing inert', await role(A) === ',,Panel' && (await inert(A)).every(x => !x), await role(A));
-    await A.click('.omp-shell-views [data-view=view-versions]'); await A.waitForSelector('#view-versions');
-    check('drawer: the page beside it is in use', await shown(A)); await A.click('.omp-shell-views [data-view=view-overview]'); await A.focus(F); await A.keyboard.press('Escape');
+    await T.showView(A, 'view-versions'); await A.waitForSelector('#view-versions');
+    check('drawer: the page beside it is in use', await shown(A)); await T.showView(A, 'view-overview'); await A.focus(F); await A.keyboard.press('Escape');
     check('Escape closes the drawer', (await closed(A)).after !== null); await A.context().close();
   };
 

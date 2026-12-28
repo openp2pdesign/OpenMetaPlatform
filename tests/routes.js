@@ -5,13 +5,14 @@
 // any number of rows: its columns, its line "Showing # to # of # entries", whether every row in the page is whole, and
 // the row of this run, looked for with the list's own search: the project made here, or a user signed up here (not the
 // dev user: everyone always receives themselves, also when the list of the others is broken). Both are deleted at the end.
+// /projects/list is not a table: `list` says whether every row is whole, and what is in the row of this run's project.
 const { chromium } = require('playwright-core');
 const helpers = require('./omp/helpers.js');
 const { base, loginWithPassword, ready, registerId } = helpers;
 const WRAPPER = '.dataTables_wrapper';
 // In the page: the visible text's length without what depends on the number of rows
 const readPage = wrapper => {
-  const hidden = [...document.querySelectorAll(['tbody', '.dataTables_info', '.dataTables_paginate'].map(s => `${wrapper} ${s}`).join())];
+  const hidden = [...document.querySelectorAll(['tbody', '.dataTables_info', '.dataTables_paginate'].map(s => `${wrapper} ${s}`).concat('.omp-projects').join())];
   const before = hidden.map(e => e.style.display);
   hidden.forEach(e => { e.style.display = 'none'; });
   const text = document.body.innerText.replace(/\s+/g, ' ').replace(/[A-Za-z0-9]{17}/g, '<id>').replace(/\d/g, '#').length;
@@ -30,6 +31,13 @@ const readTable = w => {
     ? to - from + 1 === rows.length && !!buttons && rows.every(r => r.length === columns.length && !!r[0] && r[r.length - 1] === buttons)
     : to === 0 && !!clean(w.querySelector('.dataTables_empty'));
   return { columns, info: info.replace(/\d[\d,.]*/g, '#'), pages: !!w.querySelector('.dataTables_paginate .previous') && !!w.querySelector('.dataTables_paginate .next'), whole, rows };
+};
+// In the page: the list of projects (client/templates/projects/list), or null
+const readProjects = id => {
+  if (!document.querySelector('.omp-projects')) return null;
+  const read = row => ({ title: row.querySelector('a').innerText.trim(), counts: row.querySelectorAll('.omp-project-counts > span').length, people: row.querySelectorAll('.omp-project-people > li').length > 0, when: row.querySelector('.omp-project-when').textContent.trim().length > 0, menu: [...row.querySelectorAll('.omp-menu li')].map(e => e.textContent.trim()) });
+  const rows = [...document.querySelectorAll('.omp-project')], mine = rows.find(r => r.dataset.projectId === id);
+  return { whole: rows.length > 0 && rows.every(r => { const x = read(r); return !!x.title && x.people && x.when && x.menu.length > 0; }), row: mine ? read(mine) : null };
 };
 (async () => {
   const b = await chromium.launch({ channel: 'chrome' });
@@ -57,6 +65,8 @@ const readTable = w => {
       tables.push({ ...table, row });
     }
     if (tables.length) out[label].tables = tables;
+    const list = await p.evaluate(readProjects, pid);
+    if (list) out[label].list = list;
     out[label].errors = errors;
   };
   for (const r of ['/', '/login', '/tos', '/privacy', '/help', '/projects/list', '/me', '/admin']) await visit('anon ' + r, r);

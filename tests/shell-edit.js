@@ -2,7 +2,7 @@
 // cover (shell-presence.js). PASS/FAIL per case, ends with ALL PASS.
 // Usage: BASE=http://localhost:3100 tests/run shell-edit.js [out.json]   (a dev database: it signs users up)
 // - one edit button for title and version, one for the description; no modal; Cancel; the focus; Enter saves;
-// - unsaved text survives Details, Chat and Pins, another view, and the drawer or the sheet closed;
+// - unsaved text survives Details and Chat, another view, and the drawer or the sheet closed;
 // - selecting something else with unsaved changes asks: Stay, Discard, Save; a conflict on that Save stays in the form;
 // - the Chat tab follows what is selected ("This item"), offers the switch while a message is being typed, and the dot
 //   covers the item's chat too;
@@ -35,10 +35,10 @@ const CHAT = '.omp-chat-panel', TAB = '[data-panel-tab=chat]', SAVE = '.omp-shel
     check('Enter saves and closes the form; the Overview shows it', !!(await until(async () => await stored(pid, 'title') === 'Garden' && !(await T.isOpen(A)) && (await A.textContent('.omp-shell-main h1')) === 'Garden')).after);
     // Unsaved text
     await openForm(A, 'heading'); await A.fill(F, 'Half a tit');
-    for (const tab of ['chat', 'pins', 'details']) { await A.click(`[data-panel-tab=${tab}]`); await wait(300); }
+    for (const tab of ['chat', 'details']) { await A.click(`[data-panel-tab=${tab}]`); await wait(300); }
     await A.click('[data-view=view-versions]'); await wait(500); await A.click('[data-view=view-overview]'); await wait(300);
-    check('unsaved text survives Chat, Pins and another view', await A.isVisible(F) && await A.inputValue(F) === 'Half a tit');
-    await A.click('[data-panel-tab=pins]'); await call(B, 'updateProjectFields', pid, { title: { from: 'Garden', to: 'Ours' }, release: { from: '0.1', to: '0.2' } }); await wait(800); await A.click('[data-panel-tab=details]'); await until(() => A.isVisible('.omp-form-keep-mine'));
+    check('unsaved text survives Chat and another view', await A.isVisible(F) && await A.inputValue(F) === 'Half a tit');
+    await A.click('[data-panel-tab=chat]'); await call(B, 'updateProjectFields', pid, { title: { from: 'Garden', to: 'Ours' }, release: { from: '0.1', to: '0.2' } }); await wait(800); await A.click('[data-panel-tab=details]'); await until(() => A.isVisible('.omp-form-keep-mine'));
     check('while the tab was hidden B saved both: the version followed, the title has the choice, the text is there', await A.inputValue(F) === 'Half a tit' && await A.inputValue(field('release')) === '0.2' && await A.isVisible('.omp-form-keep-mine'), { title: await A.inputValue(F), release: await A.inputValue(field('release')), choice: await A.isVisible('.omp-form-keep-mine'), stored: await stored(pid, 'release') }); await A.click('.omp-form-keep-mine', { delay: 100 });
     // The prompt
     await A.click('[data-edit-field=description]'); await until(() => asked(A));

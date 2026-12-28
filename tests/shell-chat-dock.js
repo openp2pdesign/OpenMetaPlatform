@@ -56,7 +56,7 @@ const TAB = '[data-panel-tab=chat]';
   await say('first');
   check('a new message: the dot is on, "New messages"', await until(async () => await dot(A) === 'New messages'), await dot(A));
   await shot(A, '1440-dot');
-  await A.evaluate(() => { for (const type of ['focus', 'resize', 'scroll']) window.dispatchEvent(new Event(type)); }); await A.setViewportSize({ width: 1430, height: 890 }); await A.click('[data-panel-tab=pins]'); await wait(2500);
+  await A.evaluate(() => { for (const type of ['focus', 'resize', 'scroll']) window.dispatchEvent(new Event(type)); }); await A.setViewportSize({ width: 1430, height: 890 }); await A.click('[data-panel-tab=details]'); await wait(2500);
   check('it is not marked as read, after focus, resize, scroll and another tab', !(await readByA('first')) && await dot(A) !== null);
   await A.setViewportSize({ width: 1440, height: 900 });
 
@@ -74,8 +74,8 @@ const TAB = '[data-panel-tab=chat]';
 
   // ---------------- the draft, and many openings
   await type(A, 'half a sent');
-  for (const tab of ['details', 'pins']) { await A.click(`[data-panel-tab=${tab}]`); await wait(200); await A.click(TAB); await until(() => value(A)); }
-  check('the draft is kept through Details and Pins', await value(A) === 'half a sent', await value(A));
+  for (let i = 0; i < 2; i++) { await A.click('[data-panel-tab=details]'); await wait(200); await A.click(TAB); await until(() => value(A)); }
+  check('the draft is kept through Details, twice', await value(A) === 'half a sent', await value(A));
   const listeners = () => A.evaluate(() => ['SimpleChat', 'scroll', 'focus', 'resize'].map(k => (($._data(window, 'events') || {})[k] || []).length));
   const before = await listeners();
   for (let i = 0; i < 6; i++) { await A.click('[data-panel-tab=details]'); await wait(100); await A.click(TAB); await A.waitForSelector(INPUT); }
@@ -114,15 +114,16 @@ const TAB = '[data-panel-tab=chat]';
     const c = await b.newContext({ viewport: { width, height }, hasTouch: phone, isMobile: phone }); const p = await c.newPage(); watch(p);
     await p.goto(base + '/'); await loginWithToken(p, tokenA); await open(p);
     const opener = phone ? '.omp-shell-panel-button' : '.omp-shell-panel-toggle', text = 'for ' + width;
-    check(width + ': no dot at first', await dot(p, opener) === null);
+    const opens = phone ? opener : '.omp-shell-rail [data-open-panel=chat]';
+    check(width + ': no dot at first', await dot(p, opens) === null);
     await say(text);
-    const name = () => p.$eval(opener, e => e.getAttribute('aria-label') || e.innerText.replace(/\s+/g, ' ').trim() + ' ' + e.textContent.replace(/\s+/g, ' '));
-    check(width + ': the dot is on the button that opens the panel, and in its name', await until(async () => await dot(p, opener) !== null) && /New messages/.test(await name()), await name());
+    const name = () => p.$eval(opens, e => e.getAttribute('aria-label') || e.innerText.replace(/\s+/g, ' ').trim() + ' ' + e.textContent.replace(/\s+/g, ' '));
+    check(width + ': the dot is on the button that opens the panel, and in its name', await until(async () => await dot(p, opens) !== null) && /New messages/.test(await name()), await name());
     await shot(p, width + '-dot');
     await p.click(opener); await wait(1200);
     check(width + ': the panel open on Details: the dot is on the Chat tab, nothing is read', await dot(p) !== null && !(await readByA(text)) && !(await inPage(p)));
     await p.click(TAB);
-    check(width + ': the Chat tab open: read, no dot', await until(() => readByA(text)) && await until(async () => await dot(p) === null && await dot(p, opener) === null));
+    check(width + ': the Chat tab open: read, no dot', await until(() => readByA(text)) && await until(async () => await dot(p) === null && await dot(p, opens) === null));
     await wait(500); await shot(p, width + '-open');
     if (phone) {
       const small = await p.$$eval('.omp-chat-panel button, .omp-chat-panel input', e => e.map(x => [x.id, x.getBoundingClientRect().height]).filter(x => x[1] < 43.5));

@@ -4,7 +4,7 @@
 // Ends with ALL PASS. Screenshots: shell-<width>-<what>.png in SCREENSHOTS.
 const path = require('path');
 const { chromium } = require('playwright-core');
-const H = require('omp/helpers.js');
+const H = require('omp/shell.js');
 
 const isShell = H.usesShell;
 let failures = 0;
@@ -33,7 +33,7 @@ const open = async (p, url) => { await p.goto(H.base + url); await p.waitForSele
   if (!isShell) {
     await A.goto(H.base + page); await A.waitForTimeout(3000);
     check('no shell on the project page', !(await A.$('[class*="omp-shell"]')) && !!(await A.$('.navbar')));
-    check('no shell in the CSS', await A.evaluate(() => ![...document.styleSheets].some(s => { try { return [...s.cssRules].some(r => r.cssText.includes('omp-shell')); } catch (e) { return false; } })));
+    check('no shell in the CSS', await A.evaluate(() => ![...document.styleSheets].some(s => { try { return [...s.cssRules].some(r => r.cssText.includes('.omp-shell-page')); } catch (e) { return false; } })));
     await b.close(); await M.close(); end();
   }
   await Promise.all([['1440', 900], ['1024', 768], ['390', 844]].map(async ([name, height]) => {
@@ -44,7 +44,7 @@ const open = async (p, url) => { await p.goto(H.base + url); await p.waitForSele
     const is = (what, ok, more) => check(name + ' ' + what, ok, more);
     await p.goto(H.base + '/'); await H.loginWithToken(p, token);
     await open(p, page);
-    const opener = phone ? '.omp-shell-panel-button' : '.omp-shell-panel-toggle', nav = phone ? '.omp-shell-bar' : '.omp-shell-views';
+    const opener = phone ? '.omp-shell-panel-button' : '.omp-shell-panel-toggle';
     is('opens on the product\'s first view', !(await p.$('#view-overview')) && !!(await p.$('.omp-shell-main > section')));
     is('no sideways scroll', await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     is('panel ' + (desktop ? 'shown' : 'closed'), await visible(p, '#omp-shell-panel') === desktop); await shot('closed');
@@ -52,8 +52,11 @@ const open = async (p, url) => { await p.goto(H.base + url); await p.waitForSele
     await p.click('[data-panel-tab=chat]'); await p.waitForTimeout(800);
     const gap = await p.evaluate(() => { const [d, q] = ['.omp-chat-dock', '.omp-shell-panel-body'].map(s => document.querySelector(s).getBoundingClientRect()); return ['left', 'top', 'right', 'bottom'].map(k => Math.round(d[k] - q[k])); });
     is('the chat dock fills the Chat tab', await visible(p, '.omp-chat-dock') && gap.every(x => Math.abs(x) <= 1), gap.join(' ')); await shot('panel-chat');
-    await p.click('[data-panel-tab=pins]'); await p.waitForTimeout(200); is('Pins: the chat is not in the page', !(await p.$('.omp-chat-dock, .simple-chat'))); await shot('panel-pins');
-    await p.click('[data-panel-tab=details]');
+    await p.click('[data-panel-tab=details]'); await p.waitForTimeout(200); is('Details: the chat is not in the page', !(await p.$('.omp-chat-dock, .simple-chat')));
+    if (desktop) {
+      await p.click('.omp-shell-close'); await p.waitForTimeout(200); is('the panel closes, the focus is on what opens it', !(await visible(p, '#omp-shell-panel')) && await p.evaluate(() => document.activeElement.getAttribute('data-open-panel') === 'details')); await shot('panel-folded');
+      await p.click('.omp-shell-rail [data-open-panel=chat]'); await p.waitForTimeout(400); is('a button of the narrow bar opens it on its tab', await visible(p, '.omp-chat-dock') && await p.evaluate(() => document.activeElement.getAttribute('data-panel-tab') === 'chat')); await p.click('[data-panel-tab=details]');
+    }
     if (!desktop) {
       await p.keyboard.press('Escape'); await p.waitForTimeout(200);
       is('Escape closes it, the focus goes back', !(await visible(p, '#omp-shell-panel')) && await p.evaluate(s => document.activeElement === document.querySelector(s), opener));
@@ -61,11 +64,11 @@ const open = async (p, url) => { await p.goto(H.base + url); await p.waitForSele
       if (phone) { await p.mouse.click(5, 100); await p.waitForTimeout(200); is('a click on the dimmed page closes the sheet', !(await visible(p, '#omp-shell-panel'))); }
       else {
         is('drawer: the page is not dimmed', !(await visible(p, '.omp-shell-backdrop')));
-        await p.click('.omp-shell-views [data-view=view-versions]'); await p.waitForSelector('#view-versions', { timeout: 5000 }).catch(() => {});
+        await H.showView(p, 'view-versions'); await p.waitForSelector('#view-versions', { timeout: 5000 }).catch(() => {});
         is('drawer: the page is clickable, the drawer stays', !!(await p.$('#view-versions')) && await visible(p, '#omp-shell-panel')); await p.keyboard.press('Escape');
       }
     }
-    await p.click(nav + ' [data-view=view-overview]'); await p.waitForTimeout(800);
+    await H.showView(p, 'view-overview'); await p.waitForTimeout(800);
     is('Overview: address, chart', new URL(p.url()).searchParams.get('view') === 'overview' && !!(await p.$('.omp-shell-activity canvas'))); await shot('overview');
     const drawn = await p.evaluate(() => {
       // A colour as drawn (computed styles may be written oklch(...))
@@ -74,7 +77,7 @@ const open = async (p, url) => { await p.goto(H.base + url); await p.waitForSele
       const lum = c => n(c).map(x => x / 255).map(x => x <= .03928 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4).reduce((t, x, i) => t + x * [.2126, .7152, .0722][i], 0);
       const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + .05) / (y + .05); };
       const box = document.querySelector('.omp-shell-activity').getBoundingClientRect();
-      const on = e => ({ white: [e, e + ' .fa'].every(s => ratio(css(s, 'color'), 'rgb(255, 255, 255)') < 1.01), ratio: ratio(css(e, 'backgroundColor'), css(e, 'color')) });
+      const on = e => ({ white: [e, e + ' .omp-icon'].every(s => ratio(css(s, 'color'), 'rgb(255, 255, 255)') < 1.01), ratio: ratio(css(e, 'backgroundColor'), css(e, 'color')) });
       return { edit: on('.omp-shell-main .omp-edit-button'), discuss: on('.omp-shell-main .omp-discuss-button'), chart: [box.width, box.height].map(Math.round) };
     });
     // White text on the edit colour is below 4.5:1 by the author's decision (contract, section 4)
@@ -90,12 +93,12 @@ const open = async (p, url) => { await p.goto(H.base + url); await p.waitForSele
         return [...document.querySelectorAll('.omp-shell button, .omp-shell a, .omp-shell summary')].filter(e => e.checkVisibility({ visibilityProperty: true, contentVisibilityAuto: true }) && !e.closest('details:not([open]) ul') && size(e).some(x => x < 43.5)).map(e => e.className + ' ' + size(e).map(Math.round).join('x'));
       });
       is('touch targets of at least 44px', !small.length, small.join(' | '));
-      await p.click('.omp-shell-more'); await p.waitForTimeout(200); await shot('more'); await p.click('#omp-shell-more-views [data-view=view-versions]');
-    } else await p.click(nav + ' [data-view=view-versions]');
+    }
+    await H.showView(p, 'view-versions');
     await p.waitForSelector('#view-versions', { timeout: 5000 }).catch(() => {}); is('Versions', !!(await p.$('#view-versions'))); await p.waitForTimeout(500);
     is('a long view scrolls inside the window', await p.evaluate(() => { const m = document.querySelector('.omp-shell-main'); return m.scrollHeight > m.clientHeight && m.getBoundingClientRect().bottom <= innerHeight + 1; })); await shot('versions');
     await p.click('.omp-shell-account summary'); await p.waitForTimeout(300); is('account menu', await visible(p, '.omp-shell-signout')); await shot('account'); await p.keyboard.press('Escape');
-    await p.click(nav + ' [data-view=view-overview]'); await p.click('[data-edit-field=title]'); await p.waitForSelector('.omp-shell-form', { timeout: 5000 }).catch(() => {}); await p.waitForTimeout(500);
+    await H.showView(p, 'view-overview'); await p.click('[data-edit-field=title]'); await p.waitForSelector('.omp-shell-form', { timeout: 5000 }).catch(() => {}); await p.waitForTimeout(500);
     is('the edit button opens the form in the Details tab, no modal (more in shell-edit.js)', await visible(p, '.omp-shell-form') && !(await p.$('.modal')));
     is('no page errors', !errors.length, errors.join(' | ')); await c.close();
   }));

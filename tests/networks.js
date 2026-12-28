@@ -173,7 +173,7 @@ const asked = pid => service.requests.filter(r => r.project === pid).length;
     else {
       service.modes.set(pid, 'real');
       const { result, error, why } = await network(anna, pid);
-      check('the example: the real service answers', !!result, { error, why });
+      check(`the example, made with ${kind}: the real service answers`, !!result, { error, why });
       // Degree, in-degree, out-degree, betweenness, PageRank, closeness, eigenvector: those of analysis/tests/test_example.py
       const TALK = [2, 1, 1, 0, 0.5, 1, 0.707], TWO = [1, null, null, 0, 0.5, 1, 0.707], NOBODY = [0, 0, 0, null, null, null, null], NONE = [0, null, null, null, null, null, null];
       const values = (net, who) => ['degree', 'in_degree', 'out_degree', 'betweenness', 'pagerank', 'closeness', 'eigenvector'].map(m => { const v = result.measures[net].periods[0].people[who.id][m]; return v === undefined || v === null ? null : Math.round(v * 1000) / 1000; });

@@ -26,6 +26,7 @@ The contract is **0.5**: every product must say `"platform": "0.5"` in `product.
 - The shell's chart has the edits in the edit colour and the comments in the discuss colour. Its pages have all their texts in Spanish (some were empty, as the chat's Send button); "discuss" is "Conversar", "discussions" "Conversaciones". On a phone a longer name in the bottom bar takes room from the shorter ones instead of being cut.
 - The contract lists the shell's style variables and what a product must not change (section 4); `docs/platform/PRODUCT-STYLE.md`, section 6, has the reasons.
 - `tests/checkpoint.sh` runs the shell's scripts for a product that uses it. The tests wait for Meteor, not a fixed time, nor the icon font's CDN; `chat-trace.js`'s dates are checked against the day of the run.
+- `tests/routes.js` compares the lists of users and projects without counting their rows, so more test users no longer change the result. Make the `baseline` of `tests/checkpoint.sh` again.
 - A tab of `projectPage.tabs` may have a `label`, an i18n key: its short name in the shell's sidebar.
 - `tests/shell.js` checks the shell, `tests/shell-chat-dock.js` its chat (`chat-dock.js` runs it by itself for a product with the shell), `tests/shell-presence.js` presence and the form rules (`presence.js` runs it in the same way), `tests/shell-edit.js` the rest of the editing; `chat-trace.js` works with both layouts.
 - A product can't have the prefix `Omp` in `product.json`: it is the platform's.

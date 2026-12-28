@@ -25,7 +25,8 @@ const CHAT = '.omp-chat-panel', TAB = '[data-panel-tab=chat]', SAVE = '.omp-shel
 
   const form = async () => {
     const { A, B, nameB, pid } = await T.pair(b, 'sef', pageErrors); const F = field('title'), D = field('description');
-    check('two edit buttons on the Overview: title and version, description', JSON.stringify(await A.$$eval('.omp-shell-main [data-edit-field]', e => e.map(x => x.getAttribute('aria-label')))) === '["Edit: Title and version","Edit: Description"]');
+    // (the project's own part, .omp-ui: a product may add buttons for its fields below it, projectPage.info)
+    check('two edit buttons on the Overview: title and version, description', JSON.stringify(await A.$$eval('.omp-shell-main .omp-ui [data-edit-field]', e => e.map(x => x.getAttribute('aria-label')))) === '["Edit: Title and version","Edit: Description"]');
     await openForm(A, 'heading');
     check('the form is in the Details tab, not in a modal, with title and version', !(await A.$('.modal')) && await A.inputValue(F) === 'Community garden' && await A.inputValue(field('release')) === '0.1' && await focused(A) === 'omp-shell-form-title', await focused(A));
     await A.fill(F, 'Not saved'); await A.click('.omp-shell-cancel'); await A.click('.omp-shell-ask-discard'); await wait(300);

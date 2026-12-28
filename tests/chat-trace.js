@@ -65,7 +65,7 @@ const send = async (p, text) => { await p.click(W + ' #simple-chat-message'); aw
     time: { start: new Date('2026-01-01T10:00:00Z'), end: new Date('2026-01-02T10:00:00Z') }, participation: 'Shared control' });
   await A.waitForTimeout(1500);
   await openChat(A, pid);
-  const roomId = usesShell ? pid + '-description' : await A.evaluate(() => Session.get('discussionToShow'));
+  const roomId = usesShell && !omd ? pid + '-description' : await A.evaluate(() => Session.get('discussionToShow'));
   const me = await A.evaluate(() => ({ username: Meteor.user().username, avatar: Meteor.user().profile.avatar || null, name: Meteor.user().profile.firstName || null }));
   // 55 messages from A, through the package's method like the input does
   for (let i = 1; i <= 55; i++) {

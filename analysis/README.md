@@ -2,7 +2,7 @@
 
 A small Python service that the app's server can ask for the network of the people of a project, and its measures. It receives the actions of one project ([openmeta-actions](../docs/platform/ACTIONS.md), with codes in place of people). It stores nothing, and its log has only the path, the status and the time of each request.
 
-- The edges come from [platform_analysis](https://github.com/openp2pdesign/platform_analysis), commit `f445de0`.
+- The edges come from [platform_analysis](https://github.com/openp2pdesign/platform_analysis), version 0.40, commit `42143b9`.
 - The measures come from [igraph](https://igraph.org) and [NetworkX](https://networkx.org).
 
 The service has no rules for edges and no algorithms of its own. Licence: AGPL-3.0, as the platform.
@@ -11,11 +11,11 @@ The service has no rules for edges and no algorithms of its own. Licence: AGPL-3
 
 ```
 docker build -t openmeta-analysis analysis
-docker run --rm -p 127.0.0.1:8000:8000 --read-only --tmpfs /tmp --cap-drop ALL \
+docker run --rm -p 127.0.0.1:8000:8000 --read-only --cap-drop ALL \
     --security-opt no-new-privileges --memory 768m openmeta-analysis
 ```
 
-It has no login: only the app's server should reach it, never the internet. It downloads nothing when it starts.
+It has no login: only the app's server should reach it, never the internet. It downloads nothing when it starts, and it writes no files: it needs no volume and no `/tmp`.
 
 | Variable | Default | What |
 |---|---|---|
@@ -51,7 +51,7 @@ Without `measures`, all of them. Only what is asked is calculated, and `people` 
                                              "closeness": 1, "eigenvector": 0.707, "community": 1 } } }],
       "highest": { "degree": 2, "in_degree": 1, "out_degree": 1, "betweenness": 0, "pagerank": 0.5, "closeness": 1, "eigenvector": 0.707 } },
     "changes": { "periods": [], "highest": {} } },
-  "made_with": { "platform_analysis": "f445de0", "igraph": "1.0.0", "networkx": "3.7" } }
+  "made_with": { "platform_analysis": "0.40 (42143b9)", "igraph": "1.0.0", "networkx": "3.7" } }
 ```
 
 - `nodes`: everybody in the actions, who acts, is mentioned, is invited or removed.
@@ -100,10 +100,10 @@ Discussions (`replied to`, `mentioned`) are directed. Changes (`changed`, `delet
 |---|---|
 | `analysis_service/web.py` | requests and limits. Each calculation is a process of its own, so it can be stopped and `/health` always answers |
 | `analysis_service/calculate.py` | that process |
-| `analysis_service/reading.py` | the only place that reads the actions, with a temporary file. With platform_analysis 0.40, only `load()` changes |
+| `analysis_service/reading.py` | the only place that reads the actions, with `load_openmeta_actions` of platform_analysis |
 | `analysis_service/network.py` | nodes, edges, measures |
 
-`requirements.txt` has the exact version of every package. To change the commit of platform_analysis, change it there and in `LIBRARY` in `network.py` (a test compares them).
+`requirements.txt` has the exact version of every package. To change the version of platform_analysis, change its commit there and in `LIBRARY` in `network.py` (a test compares them).
 
 ## Tests
 
@@ -117,7 +117,7 @@ python -m pytest
 
 `requirements-compare.txt` (scipy, numpy) is only to compare PageRank and eigenvector with networkx. Without it those tests are skipped.
 
-In the image, also from this folder:
+In the image, also from this folder. Only the tests need `/tmp`:
 
 ```
 docker build -t openmeta-analysis-test --target test .

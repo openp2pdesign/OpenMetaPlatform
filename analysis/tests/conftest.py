@@ -2,7 +2,6 @@ import copy
 import json
 import os
 import sys
-import tempfile
 from pathlib import Path
 
 import pytest
@@ -14,18 +13,6 @@ FIXTURES = Path(os.environ.get(
     "FIXTURES", HERE.parent.parent / "tests" / "fixtures"))
 
 from analysis_service import network  # noqa: E402
-
-
-@pytest.fixture(autouse=True)
-def folder(tmp_path, monkeypatch):
-    """The folder of the temporary files. After each test it is empty."""
-    folder = tmp_path / "temporary"
-    folder.mkdir()
-    monkeypatch.setattr(tempfile, "tempdir", str(folder))
-    # For the processes of the calculations
-    monkeypatch.setenv("TMPDIR", str(folder))
-    yield folder
-    assert list(folder.iterdir()) == []
 
 
 @pytest.fixture

@@ -19,8 +19,8 @@ from platform_analysis import actions
 from . import reading
 
 VERSION = "1"
-# The commit in requirements.txt (a test compares the two)
-LIBRARY = "f445de0"
+# The version and the commit in requirements.txt (a test compares them)
+LIBRARY = "0.40 (42143b9)"
 SEED = 1
 
 # The networks, and if they have a direction. They are never measured together

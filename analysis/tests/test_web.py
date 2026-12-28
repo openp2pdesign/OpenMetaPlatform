@@ -1,4 +1,4 @@
-"""The web part: errors, limits, the temporary file, the log."""
+"""The web part: errors, limits, the log."""
 
 import gzip
 import json
@@ -148,6 +148,13 @@ def test_wrong_list(example, change):
     assert SECRET not in reason
 
 
+def test_too_many_levels(example):
+    """Lists in lists: the library copies the actions, one level at a time."""
+    example["actions"][1]["fields"] = json.loads("[" * 2000 + "]" * 2000)
+    refused(client.post("/v1/network", json={"actions": example}), 422,
+            "in the format openmeta-actions")
+
+
 def test_other_addresses():
     assert client.get("/v1/network").status_code == 405
     for path in ("/", "/docs", "/openapi.json"):
@@ -177,28 +184,6 @@ def test_too_long(monkeypatch):
     assert time.monotonic() - started < 4
 
 
-def test_no_file_when_stopped(folder):
-    """Killed while the library reads: the file never had a name."""
-    code = ("import sys, time\n"
-            "from analysis_service import calculate, reading\n"
-            "def slow(filename):\n"
-            "    assert 'openmeta' in open(filename).read()\n"
-            "    print('reading', flush=True)\n"
-            "    time.sleep(60)\n"
-            "reading.actions.read_openmeta_actions = slow\n"
-            "calculate.main('network', '1', 'plain')\n")
-    process = subprocess.Popen(
-        [sys.executable, "-c", code], cwd=web.FOLDER, stdin=subprocess.PIPE,
-        stdout=subprocess.PIPE)
-    process.stdin.write(b'{"actions": {"format": "openmeta-actions"}}')
-    process.stdin.close()
-    assert process.stdout.readline() == b"reading\n"
-    assert list(folder.iterdir()) == []
-    process.kill()
-    process.wait()
-    assert list(folder.iterdir()) == []
-
-
 def test_process_that_dies(monkeypatch):
     """As when there is not enough memory."""
     monkeypatch.setattr(web.sys, "executable", shutil.which("false"))
@@ -206,18 +191,17 @@ def test_process_that_dies(monkeypatch):
 
 
 @pytest.fixture
-def server(folder):
+def server(tmp_path):
     """The real server, in its own process, and what it writes in the log."""
     with socket.socket() as free:
         free.bind(("127.0.0.1", 0))
         port = free.getsockname()[1]
-    log = folder.parent / "log"
+    log = tmp_path / "log"
     with log.open("w") as output:
         process = subprocess.Popen(
             [sys.executable, "-m", "uvicorn", "analysis_service.web:app",
              "--port", str(port), "--no-access-log"], cwd=web.FOLDER,
-            env={**os.environ, "TMPDIR": str(folder),
-                 "ANALYSIS_MAX_CALCULATIONS": "1"},
+            env={**os.environ, "ANALYSIS_MAX_CALCULATIONS": "1"},
             stdout=output, stderr=output)
     address = "http://127.0.0.1:%d" % port
     try:
@@ -303,7 +287,7 @@ def test_nothing_in_the_log_and_in_the_errors(server, codes):
         assert hidden not in "".join(errors)
 
 
-def test_error_in_the_calculation(folder):
+def test_error_in_the_calculation():
     """An error nobody expected: its text could have an id."""
     code = ("import sys\n"
             "from analysis_service import calculate\n"

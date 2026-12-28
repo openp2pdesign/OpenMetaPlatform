@@ -4,7 +4,7 @@
 # "actions" does not use)
 
 # Chosen
-https://github.com/openp2pdesign/platform_analysis/archive/f445de0.zip
+https://github.com/openp2pdesign/platform_analysis/archive/42143b9.zip
 networkx==3.7
 igraph==1.0.0
 fastapi==0.169.1

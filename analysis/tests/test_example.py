@@ -162,5 +162,6 @@ def test_versions(ask, example):
     url = json.loads(metadata.distribution("platform_analysis").read_text(
         "direct_url.json"))["url"]
     assert url in lines
-    assert re.search(r"/(\w+)\.zip$", url)[1] == made_with[
-        "platform_analysis"]
+    assert made_with["platform_analysis"] == "%s (%s)" % (
+        metadata.version("platform_analysis"),
+        re.search(r"/(\w+)\.zip$", url)[1])

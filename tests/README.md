@@ -45,6 +45,7 @@ Checks end with `ALL PASS` (or the failures); traces record what they see and ar
 
 | Script | Kind | What it checks |
 |---|---|---|
+| `example-projects.js` | tool | Not a test: five invented projects with their people (anna, ben, carla, davide, elena), through the app's methods, so that the pages of a development database are not empty. Run again, it makes them again. Only on this computer. |
 | `actions.js` | check | The list of a project's actions (`exportProjectActions`): with OMD, the story of `fixtures/actions-example.json` made again through the methods and compared with it, with and without codes; permissions, codes, mentions, automatic actions, old versions (prepared in the database); the invitation records; what `deleteProject` removes. Raw DDP, about 70 seconds. |
 | `networks.js` | check | The networks (`projectNetwork`, `similarToMe`, `docs/platform/NETWORKS.md`): who may ask, wrong options, the ids in place of the codes, the kept results, two people at the same moment, the service off, slow, stopped or wrong, and what the service and the database never receive. The app asks a false service that the test makes: see below. Raw DDP, about 90 seconds. |
 | `permissions.js [out.json]` | check | Every project method as owner, invited user, user not invited, admin and anonymous: `not-authorized` where the rules say (`CLAUDE.md`, Permissions). Unknown usernames in invitations, unknown projects, ids of another project's documents, chat messages, anonymous account and admin methods. |

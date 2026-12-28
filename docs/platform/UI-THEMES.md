@@ -21,15 +21,15 @@ Every Tailwind and daisyUI class starts with `omp:`, in the platform's templates
 
 ## The mapping
 
-"Missing token" is the token a product would need to set the variable. The platform doesn't have these: the names are proposals, and `lib/tokens.js` refuses them today. The defaults are Bootstrap 5's values, so a product without tokens gets the platform's present look.
+"Missing token" is the token a product would need to set the variable. The platform doesn't have these: the names are proposals, and `lib/tokens.js` refuses them today. The defaults are the values of the platform's look (`var(--omp-...)`: `app/imports/platform/look/look.css`), and Bootstrap 5's for the others.
 
 | Variable | Token | Missing token | Platform default | OMD | Template |
 |---|---|---|---|---|---|
 | `--color-base-100` | | `surface.base-100` | `#ffffff` | default | default |
-| `--color-base-200` | | `surface.base-200` | `#f8f9fa` | default | default |
-| `--color-base-300` | | `surface.base-300` | `#dee2e6` | default | default |
-| `--color-base-content` | | `surface.base-content` | `#212529` | default | default |
-| `--color-primary` | `color.accent` | | `#0d6efd` | `#f57f2a` | default |
+| `--color-base-200` | | `surface.base-200` | `--omp-shell-surface` | default | default |
+| `--color-base-300` | | `surface.base-300` | `--omp-shell-lines` | default | default |
+| `--color-base-content` | | `surface.base-content` | `--omp-shell-ink` | default | default |
+| `--color-primary` | `color.accent` | | `--omp-look-accent` | `#f57f2a` | default |
 | `--color-primary-content` | `color.on-accent` | | `#ffffff`, or by contrast | `#ffffff` | default |
 | `--color-secondary` | `color.muted` | | `#6c757d` | `#7c7c7c` | default |
 | `--color-secondary-content` | | `color.on-muted` | `#ffffff`, or by contrast | `#000000` (contrast) | default |
@@ -45,9 +45,9 @@ Every Tailwind and daisyUI class starts with `omp:`, in the platform's templates
 | `--color-warning-content` | | `status.on-warning` | `#000000` | default | default |
 | `--color-error` | | `status.error` | `#dc3545` | default | default |
 | `--color-error-content` | | `status.on-error` | `#000000` | default | default |
-| `--radius-box` (cards, modals) | | `radius.box` | `0.5rem` | default | default |
-| `--radius-field` (buttons, inputs) | | `radius.field` | `0.375rem` | default | default |
-| `--radius-selector` (badges, checkboxes) | | `radius.selector` | `0.25rem` | default | default |
+| `--radius-box` (cards, modals) | | `radius.box` | `--omp-look-radius-box` | default | default |
+| `--radius-field` (buttons, inputs) | | `radius.field` | `--omp-look-radius` | default | default |
+| `--radius-selector` (badges, checkboxes) | | `radius.selector` | `--omp-look-radius` | default | default |
 | `--size-field` (height of buttons, inputs) | | `size.field` | `0.25rem` | default | default |
 | `--size-selector` (size of badges, checkboxes) | | `size.selector` | `0.25rem` | default | default |
 | `--border` | | `border.width` | `1px` | default | default |
@@ -58,7 +58,7 @@ Every Tailwind and daisyUI class starts with `omp:`, in the platform's templates
 | `--spacing` (Tailwind's: `p-4`, `gap-2`) | | `size.spacing` | `0.25rem`, Tailwind's own; not written by the build | default | default |
 
 - **By contrast**: when the colour underneath is the product's and there is no token for the text on it, the text is black or white, whichever has the higher WCAG contrast.
-- **In the shell** (`"layout": "shell"`) `shell.css` replaces, inside `.omp-shell`, the theme's `--color-base-content`, `--color-base-200`, `--color-base-300`, `--size-field` and the weights with its own style (contract, section 4). The product's `primary` and other colours stay.
+- **In the new pages** (`.omp-look`: the project page of the shell, the projects) `look/parts.css` sets `--size-field`, the text sizes and the weights (contract, section 4); the colours and corners come from the theme's defaults. The product's `primary` and other colours stay.
 - **Fonts and spacing** are not daisyUI theme variables. The fonts are in Tailwind's `@theme`, with the build's prefix (`--omp-font-sans`), so they belong to the build of the product in the slot rather than to `data-theme`.
 - **`color-scheme`** is `normal`, its value without a theme. `<html>` passes it on to the whole page, Bootstrap's part included. Set it to `light` or `dark` only with a decision about dark mode.
 

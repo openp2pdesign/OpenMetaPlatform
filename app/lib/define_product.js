@@ -111,8 +111,9 @@ const checkItemForms = function(forms) {
 };
 
 const TAB_KEYS = ['id', 'title', 'icon', 'template', 'order'];
-// label: an i18n key, the view's short name in the shell's sidebar (default: the title)
-const TAB_OPTIONAL = ['label', 'help'];
+// i18n keys, for the shell: label, the view's name in the sidebar (default: the title); short, a shorter one under its
+// icon in the tablet's rail, 72px wide (default: the label); help, what the Details tab says in that view
+const TAB_OPTIONAL = ['label', 'short', 'help'];
 const checkProjectPage = function(page) {
     if (!isObject(page)) fail('projectPage', 'must be an object');
     checkKeys('projectPage', page, ['tabs', 'visualization', 'info', 'events', 'subscriptions', 'itemForms']);

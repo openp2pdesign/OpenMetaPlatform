@@ -71,6 +71,9 @@ services:
       MAIL_URL: ${MAIL_URL:-}
       # One proxy (Nginx Proxy Manager) in front of the app.
       HTTP_FORWARDED_COUNT: "1"
+      # The analysis service, below. When it is off or stopped, nobody answers
+      # there, and the app works without it.
+      ANALYSIS_URL: http://analysis:8000
     expose:
       - "3000"
     networks:

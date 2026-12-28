@@ -1,0 +1,342 @@
+/* The parts that the new pages are made of: text, buttons, fields, tabs, menus, lists, people, the header, small windows.
+   Components come from daisyUI (omp:... classes); every value is in look.css. A page of the new look has omp-look on its
+   root (the project page, page_layout.html); its parts drawn with daisyUI are inside .omp-ui, the reset area. */
+
+.omp-look {
+  /* Bootstrap, for a product's view written with it (daisyUI's variables come from the theme: scripts/ui-theme.js) */
+  --bs-body-color: var(--omp-shell-ink);
+  --bs-secondary-color: var(--omp-shell-ink-2);
+  --bs-border-color: var(--omp-shell-lines);
+  --omp-font-weight-semibold: var(--omp-shell-weight);
+  --omp-font-weight-bold: var(--omp-shell-weight);
+  color: var(--color-base-content);
+  font-size: var(--omp-shell-text);
+}
+.omp-ui {
+  --size-field: var(--omp-shell-size);
+  --font-size-min: var(--omp-look-text-control);
+  font-size: var(--omp-shell-text);
+  line-height: 1.4;
+}
+.omp-look :is(h1, h2, h3, h4, h5, h6) {
+  font-weight: var(--omp-shell-weight);
+}
+.omp-look :focus-visible,
+.omp-window :focus-visible {
+  outline: 2px solid var(--omp-look-focus);
+  outline-offset: 2px;
+}
+.omp-look :is(input, textarea):focus-visible {
+  outline-offset: -1px;
+}
+.omp-muted {
+  color: var(--omp-shell-ink-2);
+  font-size: var(--omp-shell-text-2);
+}
+
+/* ---------------- icons (../icons/icon.js) */
+.omp-icon {
+  display: inline-grid;
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+  vertical-align: -0.1875rem;
+}
+.omp-icon > svg {
+  width: 100%;
+  height: 100%;
+}
+/* The products' Font Awesome icons take the same room */
+.omp-look .omp-font-icon {
+  flex: none;
+  width: 1rem;
+  text-align: center;
+}
+
+/* ---------------- buttons and fields */
+.omp-look .omp\:btn {
+  --fontsize: var(--omp-look-text-control);
+  gap: 0.375rem;
+  padding-inline: 0.6875rem;
+  font-weight: var(--omp-shell-weight);
+}
+.omp-look .omp\:btn-square {
+  padding-inline: 0;
+}
+.omp-look :is(.omp\:menu, .omp\:tab, .omp\:badge) {
+  font-size: var(--omp-shell-text);
+}
+/* A button that is neither the main one (omp:btn-primary, in the product's colour), nor Save, nor only an icon: white, a
+   thin border */
+.omp-look .omp\:btn:not(.omp\:btn-ghost, .omp\:btn-primary, .omp-shell-save) {
+  border-color: var(--omp-shell-field);
+  background: var(--color-base-100);
+}
+.omp-look .omp\:btn:not(.omp\:btn-ghost, .omp\:btn-primary, .omp-shell-save):hover {
+  background: var(--omp-shell-surface);
+}
+.omp-look .omp\:btn-ghost:hover {
+  border-color: transparent;
+  background: var(--omp-shell-surface-2);
+}
+.omp-look .omp\:btn-square .omp-icon {
+  color: var(--omp-look-icon);
+}
+.omp-look .omp\:badge-outline {
+  border-color: var(--omp-shell-field);
+}
+.omp-look :is(.omp\:input, .omp\:textarea) {
+  --input-color: var(--omp-shell-field);
+  padding-inline: 0.625rem;
+  box-shadow: none;
+}
+/* A few choices, one of them on (aria-pressed) */
+.omp-choices {
+  display: flex;
+  gap: 0.625rem;
+}
+.omp-choices > button {
+  min-height: calc(10 * var(--omp-shell-size) - 2px);
+  padding: 0 0.6875rem;
+  border-radius: var(--omp-look-radius);
+  font-size: var(--omp-look-text-control);
+  cursor: pointer;
+}
+.omp-choices > button:hover {
+  background: var(--omp-look-rows);
+}
+.omp-choices > [aria-pressed="true"] {
+  background: var(--omp-look-on);
+}
+
+/* ---------------- tabs: a line under the one that is open (role="tab", or a link with aria-current) */
+.omp-tabs {
+  display: flex;
+  gap: 1.125rem;
+}
+.omp-tabs > :is(a, button) {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 0.4375rem;
+  padding: 1px 0.125rem 0;
+  border-bottom: 1px solid transparent;
+  color: var(--omp-shell-ink-2);
+  font-size: var(--omp-look-text-control);
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.omp-tabs > :is([aria-selected="true"], [aria-current="page"]) {
+  border-color: currentcolor;
+  color: var(--omp-shell-ink);
+  font-weight: var(--omp-shell-weight);
+}
+
+/* ---------------- menus: <details class="omp-menu"><summary>...</summary><ul>...</ul></details> (menus.js) */
+.omp-menu {
+  position: relative;
+}
+.omp-menu > summary {
+  list-style: none;
+  cursor: pointer;
+}
+.omp-menu > summary::-webkit-details-marker {
+  display: none;
+}
+.omp-menu > ul {
+  position: absolute;
+  top: calc(100% + 0.25rem);
+  right: 0;
+  z-index: 50;
+  width: 11.875rem;
+  padding: 0.3125rem;
+  border: var(--omp-shell-line);
+  border-radius: var(--omp-look-radius-box);
+  background: var(--color-base-100);
+  box-shadow: var(--omp-look-shadow-menu);
+}
+.omp-menu li > :is(a, button) {
+  display: flex;
+  align-items: center;
+  gap: 0.5625rem;
+  width: 100%;
+  min-height: calc(10 * var(--omp-shell-size));
+  padding: 0.25rem 0.5625rem;
+  border-radius: var(--omp-look-radius);
+  color: var(--omp-shell-ink);
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+.omp-menu li > :is(a, button):hover {
+  background: var(--omp-shell-surface-2);
+}
+
+/* ---------------- people */
+.omp-user {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: var(--omp-look-user);
+  height: var(--omp-look-user);
+  border-radius: 50%;
+  color: #fff;
+  font-size: 0.75rem;
+  font-weight: var(--omp-shell-weight);
+}
+
+/* ---------------- the header (header.html) */
+.omp-header {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  height: var(--omp-shell-header);
+  padding: 0 1rem 0 0.75rem;
+  border-bottom: var(--omp-shell-line);
+  background: var(--color-base-100);
+}
+.omp-header-home {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  color: var(--omp-shell-ink-2);
+  text-decoration: none;
+}
+.omp-header-home:hover .omp-header-projects {
+  text-decoration: underline;
+}
+.omp-header-here {
+  color: var(--omp-shell-ink);
+  font-weight: var(--omp-shell-weight);
+}
+.omp-header-home > img {
+  width: auto;
+  max-width: 8rem;
+  height: 1.75rem;
+}
+.omp-header-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-weight: var(--omp-shell-weight);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.omp-header-links {
+  display: flex;
+  gap: 0.5rem;
+}
+.omp-header .omp-menu > summary {
+  display: grid;
+  place-items: center;
+  min-width: 2rem;
+  min-height: 2rem;
+}
+
+/* ---------------- a page: the header, and below it the page, which scrolls */
+.omp-page {
+  display: grid;
+  grid-template-rows: var(--omp-shell-header) minmax(0, 1fr);
+  height: 100dvh;
+  background: var(--omp-look-page);
+}
+.omp-page > main {
+  overflow: auto;
+  padding: 1.75rem 2rem 7.5rem;
+  outline: none;
+}
+.omp-page-column {
+  max-width: var(--omp-look-page-width);
+  margin: 0 auto;
+}
+.omp-page h1 {
+  font-size: var(--omp-look-text-page);
+}
+
+/* ---------------- small windows: a Bootstrap modal (client/lib/modal.js) with omp-window next to its class "modal".
+   They are outside the page's root, and written with Bootstrap's classes */
+.omp-window {
+  --bs-modal-width: 23.75rem;
+  --bs-modal-border-color: var(--omp-shell-lines);
+  --bs-modal-border-radius: var(--omp-look-radius-box);
+  --bs-modal-inner-border-radius: var(--omp-look-radius-box);
+  --bs-modal-header-padding: 0.625rem 0.5rem 0.625rem 1rem;
+  --bs-modal-header-border-color: var(--omp-shell-lines);
+  --bs-modal-padding: 0.875rem 1rem;
+  --bs-body-color: var(--omp-shell-ink);
+  color: var(--omp-shell-ink);
+  font-size: var(--omp-shell-text);
+}
+.omp-window .modal-content {
+  box-shadow: var(--omp-look-shadow-menu);
+}
+.omp-window .modal-title {
+  flex: 1;
+  font-size: var(--omp-shell-text) !important;
+  font-weight: var(--omp-shell-weight);
+}
+.omp-window .btn-close {
+  margin: 0;
+  padding: 0.625rem;
+  background-size: 0.6875rem;
+}
+.omp-window .modal-footer {
+  justify-content: flex-start;
+  gap: 0.5rem;
+  padding: 0 1rem 1rem;
+  border: 0;
+}
+.omp-window .modal-footer > * {
+  margin: 0;
+}
+.omp-window .modal-footer .btn {
+  min-height: calc(10 * var(--omp-shell-size));
+  padding: 0 0.6875rem;
+  border: 1px solid var(--omp-shell-field);
+  border-radius: var(--omp-look-radius);
+  background: var(--color-base-100);
+  color: var(--omp-shell-ink);
+  font-size: var(--omp-look-text-control);
+  font-weight: var(--omp-shell-weight);
+}
+.omp-window .modal-footer .btn:hover {
+  background: var(--omp-shell-surface);
+}
+/* What it does: in the product's colour, or in the colour of what cannot be undone */
+.omp-window .modal-footer .btn-danger {
+  border-color: transparent;
+  background: var(--color-error);
+  color: var(--color-error-content);
+}
+.omp-window .modal-footer .btn-danger:hover {
+  background: color-mix(in srgb, var(--color-error), #000 10%);
+}
+
+/* ---------------- a phone, and touch */
+@media (max-width: 767.98px), (pointer: coarse) {
+  .omp-ui {
+    /* iOS zooms into a field with smaller text */
+    --font-size-min: 1rem;
+  }
+  .omp-header .omp-menu > summary {
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+  }
+  .omp-window .btn-close {
+    width: 2.75rem;
+    height: 2.75rem;
+    padding: 0;
+  }
+}
+@media (max-width: 767.98px) {
+  .omp-header-projects:not(.omp-header-here),
+  .omp-header-links {
+    display: none;
+  }
+  .omp-page > main {
+    padding: 1rem 0.75rem 5rem;
+  }
+}

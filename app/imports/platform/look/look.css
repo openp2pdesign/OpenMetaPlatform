@@ -1,0 +1,158 @@
+/* The look of the platform: every colour, size, corner and shadow of the new pages, in this one file. To change the
+   look, change the values here; the other files use the names only (parts.css: buttons, fields, menus, the header...;
+   ../shell/shell.css: the project page; client/templates/.../list.css: the projects).
+   The values are those of the author's mockup (December 2026).
+
+   - What belongs to a product is not here: its main colour, fonts and logo are in its tokens.json. A product without a
+     main colour gets --omp-look-accent.
+   - The names --omp-shell-... and --omp-color-... are in the product contract (section 4): products read them, so a
+     name doesn't change, only its value. --omp-look-... and --omp-group-... are the platform's own.
+   - The daisyUI theme takes its defaults from here too (scripts/ui-theme.js). */
+
+:root {
+  /* ---------------- colours */
+  /* The main buttons of a product that has no colour of its own (tokens.json, color.accent) */
+  --omp-look-accent: #6468a8;
+  --omp-look-accent-hover: #565a98;
+  /* Edit and discuss: the same in every product (lib/tokens.js refuses them in a product's tokens.json) */
+  --omp-color-edit: #ec7014;
+  /* On it, icons and text are white: 3.05:1, below WCAG's 4.5:1 for text (the author's decision) */
+  --omp-color-on-edit: #fff;
+  /* The one colour to change for "discuss" */
+  --omp-color-discuss: #d03a50;
+  /* The text on it, dark or white, follows by itself: a colour lighter than 0.6 (OKLCH) takes dark text */
+  --omp-color-on-discuss: oklch(from var(--omp-color-discuss) clamp(0.25, (0.6 - l) * 1000, 1) 0 0);
+  /* Text, secondary text, quiet icons */
+  --omp-shell-ink: #20254a;
+  --omp-shell-ink-2: #535a7d;
+  --omp-look-icon: #636a8b;
+  /* The borders of fields and buttons; lines; the lighter lines between the rows of a list; the border of a list */
+  --omp-shell-field: #cdd1e1;
+  --omp-shell-lines: #e4e6f0;
+  --omp-look-rows: #eeeff7;
+  --omp-look-list: #d9deea;
+  /* What the pointer is on: a button or a row, an icon or a menu's entry; a choice that is on */
+  --omp-shell-surface: #f9f9fd;
+  --omp-shell-surface-2: #f2f3fa;
+  --omp-look-on: #dadcf0;
+  /* The page, the sidebar where it is empty, what covers a page behind a sheet, the outline of the focus */
+  --omp-look-page: #f6f6fc;
+  --omp-look-sidebar: #e7e9f2;
+  --omp-look-sidebar-line: #daddea;
+  --omp-look-scrim: rgb(32 37 74 / 0.18);
+  --omp-look-focus: #2563eb;
+  /* People, white on them: client/lib/presence.js gives each user one of the nine */
+  --omp-user-1: #0f766e;
+  --omp-user-2: #6d28d9;
+  --omp-user-3: #1d4ed8;
+  --omp-user-4: #9a3412;
+  --omp-user-5: #535a7d;
+  --omp-user-6: #be185d;
+  --omp-user-7: #15803d;
+  --omp-user-8: #0369a1;
+  --omp-user-9: #a21caf;
+
+  /* ---------------- text */
+  --omp-shell-weight: 500;
+  --omp-shell-text: 0.8125rem;
+  --omp-shell-text-2: 0.75rem;
+  /* Buttons and fields; an item's name; a view's title; a page's title */
+  --omp-look-text-control: 0.75rem;
+  --omp-look-text-item: 1rem;
+  --omp-look-text-title: 1.125rem;
+  --omp-look-text-page: 1.25rem;
+
+  /* ---------------- corners, shadows, lines */
+  --omp-look-radius: 0.25rem;
+  --omp-look-radius-box: 0.3125rem;
+  --omp-look-radius-sheet: 0.5rem;
+  --omp-look-shadow-menu: 0 8px 22px rgb(32 37 74 / 0.12);
+  --omp-look-shadow-group: 0 2px 5px rgb(32 37 74 / 0.16);
+  --omp-look-shadow-drawer: -4px 0 24px rgb(32 37 74 / 0.16);
+  --omp-look-shadow-sheet: 0 -4px 24px rgb(32 37 74 / 0.16);
+  --omp-shell-line: 1px solid var(--omp-shell-lines);
+
+  /* ---------------- sizes */
+  /* A tenth of the height of a button or a field; the small edit and discuss buttons; a person */
+  --omp-shell-size: 0.1875rem;
+  --omp-shell-button: 1.5rem;
+  --omp-look-user: 1.625rem;
+  --omp-look-user-small: 1.5rem;
+  /* The header; the line with a view's title; the projects' page */
+  --omp-shell-header: 3rem;
+  --omp-look-title: 3rem;
+  --omp-look-page-width: 65rem;
+  /* The project page: the panel and its tabs, the sidebar (a tablet's rail below), the narrow bar that opens the
+     panel, the phone's bottom bar and sheet */
+  --omp-shell-panel: 320px;
+  --omp-shell-tabs: 2.6875rem;
+  --omp-shell-views: 228px;
+  --omp-look-rail: 3.1875rem;
+  --omp-shell-bar: 4.25rem;
+  --omp-shell-sheet: 75dvh;
+}
+
+/* A tablet: the sidebar is a rail of icons, the panel a drawer */
+@media (max-width: 1279.98px) {
+  :root {
+    --omp-shell-views: 5.25rem;
+    --omp-shell-panel: 340px;
+  }
+}
+/* A phone, and wherever there is touch: 44px, larger text (16px in a field, or iOS zooms into it: parts.css) */
+@media (max-width: 767.98px), (pointer: coarse) {
+  :root {
+    --omp-shell-tabs: 3rem;
+    --omp-look-title: 3.75rem;
+    --omp-shell-text: 0.875rem;
+    --omp-shell-text-2: 0.8125rem;
+    --omp-look-text-control: 0.875rem;
+    --omp-shell-size: 0.275rem;
+  }
+}
+
+/* ---------------- the groups of the sidebar (lib/view_groups.js), each with its colour and its grid.
+   ink: its name and icons; paper: its part of the sidebar; page, page-top: behind its views, below and at the top;
+   on: the view that is open; line: a line on the page; grid, grid-size: behind the product's views */
+.omp-group-design {
+  --omp-group-ink: #5a5fb8;
+  --omp-group-paper: #fafafe;
+  --omp-group-page: #f6f6fc;
+  --omp-group-page-top: #fff;
+  --omp-group-on: #e8e9f8;
+  --omp-group-line: #e3e4f2;
+  --omp-group-grid: linear-gradient(#dedff3 1px, transparent 1px), linear-gradient(90deg, #dedff3 1px, transparent 1px),
+    linear-gradient(#eeeef9 1px, transparent 1px), linear-gradient(90deg, #eeeef9 1px, transparent 1px);
+  --omp-group-grid-size: 50px 50px, 50px 50px, 10px 10px, 10px 10px;
+}
+.omp-group-meta-design {
+  --omp-group-ink: #9a5626;
+  --omp-group-paper: #fbf5ef;
+  --omp-group-page: #faf4ee;
+  --omp-group-page-top: #fefcfa;
+  --omp-group-on: #f4e4d6;
+  --omp-group-line: #ebdccf;
+  --omp-group-grid: linear-gradient(#f0dfd0 1px, transparent 1px), linear-gradient(90deg, #f0dfd0 1px, transparent 1px);
+  --omp-group-grid-size: 32px 32px;
+}
+.omp-group-ontological-design {
+  --omp-group-ink: #0c737a;
+  --omp-group-paper: #e8f3f3;
+  --omp-group-page: #edf5f5;
+  --omp-group-page-top: #f8fbfb;
+  --omp-group-on: #cfe4e5;
+  --omp-group-line: #d3e5e6;
+  --omp-group-grid: radial-gradient(#93bdc0 0.8px, transparent 1.1px);
+  --omp-group-grid-size: 20px 20px;
+}
+/* The platform's own views, about the whole project */
+.omp-group-open {
+  --omp-group-ink: #2f855a;
+  --omp-group-paper: #fff;
+  --omp-group-page: #f6f6fc;
+  --omp-group-page-top: #fff;
+  --omp-group-on: #e8e9f2;
+  --omp-group-line: #e4e6f0;
+  --omp-group-grid: none;
+  --omp-group-grid-size: auto;
+}

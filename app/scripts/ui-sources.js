@@ -21,6 +21,9 @@ const usesShell = () => {
     const manifest = path.join(slot, 'product.json');
     return fs.existsSync(manifest) && JSON.parse(fs.readFileSync(manifest, 'utf8')).layout === 'shell';
 };
+// The look of the platform's new pages (its values, parts.css, projects.css, and templates): for every product
+const look = path.join(app, 'imports', 'platform', 'look');
+const LOOK_CSS = ['look.css', 'parts.css', 'projects.css'].map(name => path.join(look, name));
 // Not read, at the slot's root; and the build's own output
 const SLOT_EXCLUDED = ['node_modules', 'tests', 'public'];
 const CLIENT_EXCLUDED = [path.join(client, 'lib', 'ui')];
@@ -41,6 +44,7 @@ function sourceLines(from) {
         ...slotEntries().map(e => `@source "${to(path.join(slot, e.name))}${e.isDirectory() ? glob : ''}";`),
         ...SLOT_EXCLUDED.map(name => `@source not "${to(path.join(slot, name))}";`),
         `@source "${to(client)}${glob}";`,
+        `@source "${to(look)}${glob}";`,
         ...(usesShell() ? [`@source "${to(shell)}${glob}";`] : []),
         ...CLIENT_EXCLUDED.map(dir => `@source not "${to(dir)}";`)
     ].join('\n') + '\n';
@@ -53,7 +57,7 @@ function sourceFiles() {
         if (e.name === 'node_modules' || CLIENT_EXCLUDED.includes(file)) return [];
         return e.isDirectory() ? walk(file) : isSource(e.name) ? [file] : [];
     });
-    return slotEntries().flatMap(e => (e.isDirectory() ? walk(path.join(slot, e.name)) : [path.join(slot, e.name)])).concat(walk(client), usesShell() ? walk(shell) : []);
+    return slotEntries().flatMap(e => (e.isDirectory() ? walk(path.join(slot, e.name)) : [path.join(slot, e.name)])).concat(walk(client), walk(look), usesShell() ? walk(shell) : []);
 }
 
-module.exports = { UI_PREFIX, UI_AREA, app, slot, shell, usesShell, sourceLines, sourceFiles };
+module.exports = { UI_PREFIX, UI_AREA, app, slot, shell, LOOK_CSS, usesShell, sourceLines, sourceFiles };

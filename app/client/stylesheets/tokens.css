@@ -9,12 +9,13 @@
    server/brand.js puts its values in a <style> in the head, after this
    stylesheet, so they win. Bootstrap's own variables are set from them only
    where the platform had its own value (body font size, navbar links), so a
-   product's tokens change nothing else of Bootstrap. */
+   product's tokens change nothing else of Bootstrap. The accent's default is
+   with the values of the new look (imports/platform/look/look.css). */
 :root
 {
     /* Icons and buttons of the project page and of the field editor */
-    --omp-color-accent: var(--bs-primary);
-    --omp-color-accent-hover: #0b5ed7;
+    --omp-color-accent: var(--omp-look-accent);
+    --omp-color-accent-hover: var(--omp-look-accent-hover);
     --omp-color-on-accent: #fff;
     /* The navbar's links */
     --omp-color-navbar-link: rgba(var(--bs-emphasis-color-rgb), 0.65);

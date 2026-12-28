@@ -24,8 +24,9 @@ import { i18n } from 'meteor/universe:i18n';
 import { ProjectPresence, PRESENCE_BEAT_MS } from '/lib/collections/project_presence.js';
 import { currentProjectId } from './current_project.js';
 
-// Bootstrap's 600/700 shades: readable with white text on them
-const COLORS = ['#0a58ca', '#b02a37', '#146c43', '#59359a', '#984c0c', '#ab296a', '#087990', '#520dc2', '#13795b'];
+// --omp-user-1 to -9 (imports/platform/look/look.css): readable with white
+// text on them. As a value, for what is drawn with code
+const COLORS = 9;
 
 export const userColor = function(userId) {
     let hash = 0;
@@ -33,7 +34,7 @@ export const userColor = function(userId) {
     for (let i = 0; i < text.length; i++) {
         hash = (hash * 31 + text.charCodeAt(i)) >>> 0;
     }
-    return COLORS[hash % COLORS.length];
+    return getComputedStyle(document.documentElement).getPropertyValue('--omp-user-' + (hash % COLORS + 1)).trim();
 };
 
 // key -> [{ itemId, field }]

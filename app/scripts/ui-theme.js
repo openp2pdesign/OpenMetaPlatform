@@ -6,7 +6,8 @@
 //   1. the product's token, if there is one for it and the product gives it;
 //   2. for a "-content" colour (text on a colour): black or white, whichever is more legible, when the colour under it
 //      is the product's;
-//   3. the platform's default: Bootstrap 5's value, as client/stylesheets/tokens.css has it (the build says so).
+//   3. the platform's default (the build says so): a value of the look (imports/platform/look/look.css), or else
+//      Bootstrap 5's.
 const fs = require('fs');
 const path = require('path');
 
@@ -14,10 +15,10 @@ const path = require('path');
 // not have (a proposed name, in no tokens.json: lib/tokens.js refuses it); on: the colour a "-content" is written on
 const MAPPING = [
     { variable: '--color-base-100', missing: 'surface.base-100', fallback: '#ffffff' },
-    { variable: '--color-base-200', missing: 'surface.base-200', fallback: '#f8f9fa' },
-    { variable: '--color-base-300', missing: 'surface.base-300', fallback: '#dee2e6' },
-    { variable: '--color-base-content', missing: 'surface.base-content', fallback: '#212529' },
-    { variable: '--color-primary', token: 'color.accent', fallback: '#0d6efd' },
+    { variable: '--color-base-200', missing: 'surface.base-200', fallback: 'var(--omp-shell-surface)' },
+    { variable: '--color-base-300', missing: 'surface.base-300', fallback: 'var(--omp-shell-lines)' },
+    { variable: '--color-base-content', missing: 'surface.base-content', fallback: 'var(--omp-shell-ink)' },
+    { variable: '--color-primary', token: 'color.accent', fallback: 'var(--omp-look-accent)' },
     { variable: '--color-primary-content', token: 'color.on-accent', on: '--color-primary', fallback: '#ffffff' },
     { variable: '--color-secondary', token: 'color.muted', fallback: '#6c757d' },
     { variable: '--color-secondary-content', missing: 'color.on-muted', on: '--color-secondary', fallback: '#ffffff' },
@@ -33,9 +34,9 @@ const MAPPING = [
     { variable: '--color-warning-content', missing: 'status.on-warning', fallback: '#000000' },
     { variable: '--color-error', missing: 'status.error', fallback: '#dc3545' },
     { variable: '--color-error-content', missing: 'status.on-error', fallback: '#000000' },
-    { variable: '--radius-box', missing: 'radius.box', fallback: '0.5rem' },
-    { variable: '--radius-field', missing: 'radius.field', fallback: '0.375rem' },
-    { variable: '--radius-selector', missing: 'radius.selector', fallback: '0.25rem' },
+    { variable: '--radius-box', missing: 'radius.box', fallback: 'var(--omp-look-radius-box)' },
+    { variable: '--radius-field', missing: 'radius.field', fallback: 'var(--omp-look-radius)' },
+    { variable: '--radius-selector', missing: 'radius.selector', fallback: 'var(--omp-look-radius)' },
     { variable: '--size-selector', missing: 'size.selector', fallback: '0.25rem' },
     { variable: '--size-field', missing: 'size.field', fallback: '0.25rem' },
     { variable: '--border', missing: 'border.width', fallback: '1px' },

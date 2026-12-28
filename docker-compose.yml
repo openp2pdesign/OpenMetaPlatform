@@ -9,8 +9,9 @@
 # the default product, OpenMetaTemplate. The names of the stack, its
 # containers, images and volumes start with APP_NAME (default openmetaplatform).
 #
-# Services: the reverse proxy (Nginx Proxy Manager), the app (Meteor) and its
-# MongoDB. Optional services, each in its own file, added with -f (or listed in
+# Services: the reverse proxy (Nginx Proxy Manager), the app (Meteor), its
+# MongoDB, and the analysis service (ANALYSIS_ENABLED=0 in .env switches it
+# off). Optional services, each in its own file, added with -f (or listed in
 # COMPOSE_FILE in .env, see .env.example):
 #   docker-compose.limesurvey.yml   LimeSurvey with MariaDB
 #   docker-compose.portainer.yml    Portainer (Docker web UI)
@@ -108,10 +109,45 @@ services:
       - backend
     logging: *logging
 
+  # ANALYSIS (the network of the people of a project and its measures, see
+  # analysis/README.md)
+  # It has no login: only on backend, never on proxy, and never published. It
+  # stores nothing, so it has no volume. The app must work without it: no
+  # depends_on from meteor. The image has its own health check.
+  analysis:
+    container_name: "${APP_NAME:-openmetaplatform}-analysis"
+    build:
+      context: ./analysis
+    image: ${APP_NAME:-openmetaplatform}-analysis:local
+    restart: unless-stopped
+    # 1 is on, 0 is off: no container.
+    scale: ${ANALYSIS_ENABLED:-1}
+    environment:
+      # Empty: the service's own defaults (analysis/README.md).
+      ANALYSIS_MAX_REQUEST_MB: ${ANALYSIS_MAX_REQUEST_MB:-}
+      ANALYSIS_MAX_PERIODS: ${ANALYSIS_MAX_PERIODS:-}
+      ANALYSIS_MAX_SECONDS: ${ANALYSIS_MAX_SECONDS:-}
+      ANALYSIS_MAX_CALCULATIONS: ${ANALYSIS_MAX_CALCULATIONS:-}
+    expose:
+      - "8000"
+    networks:
+      - backend
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    # The same number twice: no swap. A calculation that needs more is stopped,
+    # and does not slow down the server.
+    mem_limit: ${ANALYSIS_MEMORY:-768m}
+    memswap_limit: ${ANALYSIS_MEMORY:-768m}
+    pids_limit: 100
+    logging: *logging
+
 networks:
   # Services reachable from the reverse proxy.
   proxy:
-  # Databases only: no access to or from outside the stack.
+  # Databases and the analysis service: no access to or from outside the stack.
   backend:
     internal: true
 

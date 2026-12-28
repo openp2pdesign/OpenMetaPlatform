@@ -132,7 +132,7 @@ A product is a folder (not a Meteor package) with:
 
 Product code reaches the platform only through `app/imports/platform/api.js`, and changes a project only with `editProject` (which checks who may edit it and records the version).
 
-Check the product in the slot without starting the app with `bin/check-product`: the platform's startup checks on its declarations, then the product's own tests (`tests/**/*.test.js`, with Node's test runner).
+Check the product in the slot without starting the app with `bin/check-product`: the platform's startup checks on its declarations, its CSS rules, its text keys and its views' addresses, then the product's own tests (`tests/**/*.test.js`, with Node's test runner).
 
 ## Products
 

@@ -3,7 +3,7 @@
 // mode, where assigning an undeclared variable throws; declaring them here,
 // on the global object, keeps them shared between files as before. This file
 // is in client/lib, so it loads before the templates' code.
-// The platform's; the product declares its own (imports/product/ui/globals.js).
+// The platform's. A product declares none (docs/platform/PRODUCT-CONTRACT.md, section 4).
 // The current page's project is not a global: currentProject() and
 // currentProjectId() (client/lib/current_project.js).
 [

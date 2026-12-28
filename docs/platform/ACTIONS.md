@@ -13,7 +13,7 @@ Meteor.call('exportProjectActions', projectId, callback);                      /
 Meteor.call('exportProjectActions', projectId, { people: 'full' }, callback);  // with ids and usernames
 ```
 
-There is no web address (HTTP API) and no page for it yet.
+There is no web address (HTTP API) and no page for it yet. The networks made from this list are for everybody who can read the project: see [NETWORKS.md](NETWORKS.md).
 
 - **With codes** (the default): each person has a code in place of the id, and there are no usernames.
 - **Full**: the real ids, and a `people` list with each person's id and username. There are no e-mails. A deleted account stays in the list with `"username": null`.

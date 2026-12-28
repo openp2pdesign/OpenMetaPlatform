@@ -80,14 +80,14 @@ Then, in Nginx Proxy Manager (reach its admin UI with `ssh -L 8181:127.0.0.1:81 
 
 ### The analysis service
 
-A small service, in Python, that calculates the network of the people of a project (who answers whom, who changes the work of whom) and its measures, such as the degree or the communities. It is on in every installation, and you don't have to set anything. **The app does not use it yet**: this comes in a later version.
+A small service, in Python, that calculates the network of the people of a project (who answers whom, who changes the work of whom) and its measures, such as the degree or the communities. It is on in every installation, and you don't have to set anything. The app's server already asks it for the networks and keeps the last results ([docs/platform/NETWORKS.md](docs/platform/NETWORKS.md)), but **there is no page for it yet**: this comes in a later version.
 
 - **It receives codes, never names.** The app sends it the list of the actions of one project, with a code in place of each person.
-- **It stores nothing.** It has no database and no volume, so there is nothing to back up. Its log has only the address, the result and the time of each request.
-- **Nobody can reach it from outside**: it is only on the internal network of Docker, where the app finds it at `http://analysis:8000`. It can't reach the internet. It has no login, so never add a port or a proxy host for it.
+- **It stores nothing.** It has no database and no volume, so there is nothing to back up. The app keeps the last results in its own database, also with codes. Its log has only the address, the result and the time of each request.
+- **Nobody can reach it from outside**: it is only on the internal network of Docker, where the app finds it at `http://analysis:8000` (`ANALYSIS_URL`, already in `docker-compose.yml`). It can't reach the internet. It has no login, so never add a port or a proxy host for it.
 - **Memory:** about 40 MB when it does nothing, about 100 MB for a project with 500 people and 3,000 actions, and never more than 768 MB. If a calculation needs more, it stops without a result, and the rest of the server is not touched. `ANALYSIS_MEMORY` in `.env` changes the limit: not less than `256m`, because with too little the service stops and starts again all the time. The image takes about 270 MB of disk.
 - **Processor:** never more than 1, so that long calculations do not slow down the app. `ANALYSIS_CPUS` in `.env` changes it.
-- **One calculation at a time.** The others wait their turn. The wait counts in the 60 seconds that each request has: after that, the service answers with an error (503), and the app can ask again. `ANALYSIS_MAX_CALCULATIONS` and `ANALYSIS_MAX_SECONDS` in `.env` change this.
+- **One calculation at a time.** The others wait their turn. The wait counts in the 60 seconds that each request has: after that, the service answers with an error (503), and the app can ask again. `ANALYSIS_MAX_CALCULATIONS` and `ANALYSIS_MAX_SECONDS` in `.env` change this. The app never waits more than 65 seconds for an answer, so more than 60 seconds is of no use.
 - **The app works without it**, also when it is slow, stopped or broken.
 
 To see if it works:
@@ -108,7 +108,7 @@ ANALYSIS_ENABLED=0
 
 This removes its container. `ANALYSIS_ENABLED=1`, or no line, switches it on again. When it is off, `docker compose up -d --build` still builds its image, which takes disk space but no memory.
 
-When you run the app with `meteor run`, without Docker Compose, start the service with one command: see [analysis/README.md](analysis/README.md#start-it-for-meteor-run).
+When you run the app with `meteor run`, without Docker Compose, start the service with one command, and the app with `ANALYSIS_URL=http://127.0.0.1:8000 meteor run`: see [analysis/README.md](analysis/README.md#start-it-for-meteor-run). Without `ANALYSIS_URL` the app works, without networks.
 
 ### Backups and updates
 

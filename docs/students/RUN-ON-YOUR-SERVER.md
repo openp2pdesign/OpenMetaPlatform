@@ -22,7 +22,7 @@ You run the server: its updates, its backups, its security, and the data of ever
 | `mongo` | MongoDB, the database | only from the app |
 | `analysis` | calculates the network of the people of a project, and its measures | only from inside Docker |
 
-**The analysis service** is on by default, and you don't have to set anything. The app does not use it yet: this comes in a later version. It receives codes, never names, and it stores nothing: this can be useful for your ethics approval. It uses about 40 MB of memory when it does nothing, and never more than 768 MB and 1 processor. The app also works without it: on a small server, write `ANALYSIS_ENABLED=0` in `.env`. The [README](../../README.md#the-analysis-service) says more, and how to see if it works.
+**The analysis service** is on by default, and you don't have to set anything. The app does not use it yet: this comes in a later version. It receives codes, never names, and it stores nothing: this can be useful for your ethics approval. It uses about 40 MB of memory when it does nothing, and never more than 768 MB and 1 processor. It does one calculation at a time: the others wait their turn, and the wait counts in the 60 seconds of each request. The app also works without it: on a small server, write `ANALYSIS_ENABLED=0` in `.env`. The [README](../../README.md#the-analysis-service) says more, and how to see if it works.
 
 Optional files, added to the base one:
 

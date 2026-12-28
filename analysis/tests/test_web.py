@@ -1,5 +1,6 @@
 """The web part: errors, limits, the log."""
 
+import asyncio
 import gzip
 import json
 import os
@@ -186,6 +187,17 @@ def test_too_long(monkeypatch):
     assert time.monotonic() - started < 4
 
 
+def test_waits_too_long(monkeypatch, example):
+    """The wait counts in the seconds of a request."""
+    monkeypatch.setattr(web, "MAX_SECONDS", 1)
+    monkeypatch.setattr(web, "free", asyncio.Semaphore(0))
+    refused(client.post("/v1/network", json={"actions": example}),
+            503, "too long")
+    monkeypatch.undo()
+    assert client.post("/v1/network", json={"actions": example}
+                       ).status_code == 200
+
+
 def test_process_that_dies(monkeypatch):
     """As when there is not enough memory."""
     monkeypatch.setattr(web.sys, "executable", shutil.which("false"))
@@ -203,7 +215,6 @@ def server(tmp_path):
         process = subprocess.Popen(
             [sys.executable, "-m", "uvicorn", "analysis_service.web:app",
              "--port", str(port), "--no-access-log"], cwd=web.FOLDER,
-            env={**os.environ, "ANALYSIS_MAX_CALCULATIONS": "1"},
             stdout=output, stderr=output)
     address = "http://127.0.0.1:%d" % port
     try:
@@ -237,6 +248,27 @@ def test_health_during_a_calculation(server):
     assert answers[0].status_code == 200
     assert count > 10
     assert slowest < 0.5
+
+
+def test_one_at_a_time(server, example):
+    """A small request waits for the large one before it."""
+    address, _ = server
+    ended = {}
+
+    def ask(name, **request):
+        response = httpx.post(address + "/v1/network", timeout=60,
+                              json=request)
+        ended[name] = response.status_code, time.monotonic()
+
+    large = threading.Thread(target=ask, args=["large"], kwargs={
+        "actions": large_project(), "periods": weeks(cumulative=True)[-10:]})
+    large.start()
+    time.sleep(0.5)
+    assert not ended
+    ask("small", actions=example)
+    large.join()
+    assert ended["large"][0] == ended["small"][0] == 200
+    assert ended["large"][1] < ended["small"][1]
 
 
 def test_nothing_in_the_log_and_in_the_errors(server, codes):

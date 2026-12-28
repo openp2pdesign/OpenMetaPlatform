@@ -30,8 +30,9 @@ def limit(name, default):
 MAX_REQUEST_MB = limit("ANALYSIS_MAX_REQUEST_MB", 10)
 MAX_PERIODS = limit("ANALYSIS_MAX_PERIODS", 400)
 MAX_SECONDS = limit("ANALYSIS_MAX_SECONDS", 60)
-# How many calculations at the same time. The others wait, in their seconds
-MAX_CALCULATIONS = limit("ANALYSIS_MAX_CALCULATIONS", 2)
+# How many calculations at the same time. The others wait their turn, and the
+# wait counts in their seconds
+MAX_CALCULATIONS = limit("ANALYSIS_MAX_CALCULATIONS", 1)
 
 free = asyncio.Semaphore(MAX_CALCULATIONS)
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)

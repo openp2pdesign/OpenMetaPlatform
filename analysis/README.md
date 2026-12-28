@@ -32,8 +32,8 @@ It has no login: only the app's server should reach it, never the internet. It d
 |---|---|---|
 | `ANALYSIS_MAX_REQUEST_MB` | 10 | size of a request |
 | `ANALYSIS_MAX_PERIODS` | 400 | periods in a request |
-| `ANALYSIS_MAX_SECONDS` | 60 | time for a request, also the time it waits |
-| `ANALYSIS_MAX_CALCULATIONS` | 2 | calculations at the same time; the others wait |
+| `ANALYSIS_MAX_SECONDS` | 60 | time for a request, with the time it waits for its turn. After it, the answer is 503 |
+| `ANALYSIS_MAX_CALCULATIONS` | 1 | calculations at the same time. The others wait their turn |
 
 ## Requests
 

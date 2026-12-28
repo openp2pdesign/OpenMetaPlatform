@@ -40,7 +40,8 @@ def test_network(example):
     response = client.post("/v1/network", json={"actions": example})
     assert response.status_code == 200
     assert list(response.json()) == [
-        "version", "nodes", "edges", "measures", "made_with"]
+        "version", "nodes", "edges", "measures", "made_with", "cite"]
+    assert response.json()["cite"] == "10.5281/zenodo.598290"
     assert response.headers["content-type"] == "application/json"
 
 
@@ -63,6 +64,7 @@ def test_similar(example):
         "person": "ben"})
     assert response.status_code == 200
     assert response.json()["people"] == {"anna": 0}
+    assert response.json()["cite"] == "10.5281/zenodo.598290"
 
 
 @pytest.mark.parametrize("change", [

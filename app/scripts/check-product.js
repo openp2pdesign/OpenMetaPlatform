@@ -425,7 +425,7 @@ const loadDeclarations = async function() {
         if (info.layout !== 'shell') bad('projectPage.itemForms need "layout": "shell" in product.json');
     }
     const keys = (page.tabs || []).map(t => t.title)
-        .concat((page.tabs || []).filter(t => t.label).map(t => t.label))
+        .concat((page.tabs || []).flatMap(t => [t.label, t.short, t.help].filter(Boolean)))
         .concat(((both && both.settingsFields) || []).map(f => f.label))
         .concat(Object.values(forms).flatMap(form => form.fields.map(f => f.label)))
         .concat(((both && both.settingsFields) || []).filter(f => f.link).map(f => f.link.label));

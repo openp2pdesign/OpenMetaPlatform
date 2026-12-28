@@ -30,6 +30,8 @@ Not OMD's, although a grep finds them: `ProjectActivityViz` (the platform's char
 ## The shell, still to do
 
 - `realtime-audit.js` looks for the classic page's buttons (`#html-edit-button-title`): with a product that uses the shell, it needs the shell's.
+- OpenMetaDesign uses the shell since its branch `omd-shell`: no product uses the classic page any more. It is still there for a product without `"layout": "shell"`, but the checkpoints no longer test it.
+- A tab's page, order and search in its table are forgotten when another view is shown (every product: the shell takes a view out of the page).
 - `projectPage.itemForms` has text fields only. OpenMetaDesign's editors (selects, dates, a map) need more: a template of the product's own in the Details tab.
 - Leaving the page with unsaved changes asks in the shell; the modals (every product) don't. Safari on the iPhone shows no warning on a reload or when the tab is closed: only a draft kept in the browser would save the text there.
 - simple-chat's `messageViewed` fails when it reaches the server before the room exists (the first `join` makes it). The shell's panel tries again; the classic dock does not, so there the message may stay unread until the page is opened again (read in the code, not tested).

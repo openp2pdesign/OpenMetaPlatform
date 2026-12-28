@@ -3,7 +3,7 @@
 // Usage: BASE=http://localhost:3100 tests/run shell-dialog.js [out.json]   (a dev database: it signs users up)
 // - 390px: the sheet is a dialog, the page behind it is inert, Tab and Shift+Tab stay inside, Escape closes it and the
 //   focus goes back to what opened it, also in a browser that doesn't focus a button one clicks (Safari); Escape on a
-//   question is Stay; the confirmation of a delete, over it, is still usable (with a product that has items);
+//   question is Stay; the confirmation of a delete, over it, is still usable (with a product that has itemForms);
 // - 1024px: the drawer is not a dialog, the page beside it is in use, Escape closes it;
 // - the on-screen keyboard (simulated: a smaller visualViewport): the field and Save are in what is left to see, also
 //   with a long text; the panel doesn't move when the field loses the focus, and does when the keyboard goes.
@@ -41,7 +41,8 @@ if (!T.usesShell) { console.log('This product does not use the shell'); process.
     check('Escape on the question is Stay: the sheet is open, the text is there', await shown(A) && !(await A.isVisible('.omp-shell-ask')) && await A.inputValue(F) === 'x');
     await A.click('.omp-shell-cancel'); await A.click('.omp-shell-ask-discard');
     check('the form done: the sheet closes, the focus is back on the edit button', (await closed(A)).after !== null && (await until(async () => await active(A) === 'title', 2000)).after !== null, await active(A));
-    const kind = await A.evaluate(() => Object.keys(require('/lib/product.js').productItems)[0]);
+    // (items with a form in the Details tab: a product may edit its items in modals instead)
+    const kind = await A.evaluate(() => Object.keys(require('/client/product.js').projectPage.itemForms || {})[0]);
     if (kind) {
       const nav = await A.$('.omp-shell-bar [data-view]:not([data-view=view-overview])'); await nav.click(); await A.waitForSelector('[data-add-item]'); await A.click('[data-add-item]'); await A.waitForSelector(F); await A.fill(F, 'One'); await A.click('.omp-shell-save'); await closed(A); await A.waitForSelector('[data-edit-item]');
       await A.click('[data-edit-item]'); await A.click('.omp-shell-delete'); await A.waitForSelector('.omp-shell-confirm.show'); await wait(500); await A.keyboard.press('Tab'); await A.keyboard.press('Tab');

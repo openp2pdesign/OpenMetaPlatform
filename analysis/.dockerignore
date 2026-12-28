@@ -1,0 +1,6 @@
+*
+!analysis_service/
+!requirements.txt
+!requirements-test.txt
+**/__pycache__
+**/.DS_Store

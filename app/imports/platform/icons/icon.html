@@ -1,3 +1,3 @@
 <!-- An icon, only for the eye (what it means is in the text next to it, or in an aria-label):
      {{> OmpIcon "ti ti-cube"}}: a Tabler icon (tabler.js); any other classes, as "fa fa-sticky-note": an icon font's -->
-<template name="OmpIcon">{{#if svg}}<span class="omp-icon" aria-hidden="true">{{{svg}}}</span>{{else}}<i class="omp-font-icon {{classes}}" aria-hidden="true"></i>{{/if}}</template>
+<template name="OmpIcon">{{#if svg}}<i class="omp-icon {{classes}}" aria-hidden="true">{{{svg}}}</i>{{else}}<i class="omp-font-icon {{classes}}" aria-hidden="true"></i>{{/if}}</template>

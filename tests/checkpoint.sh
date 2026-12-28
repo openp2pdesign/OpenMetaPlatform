@@ -14,9 +14,10 @@
 #   on the code before your change (tests/checkpoint.sh baseline), then run it
 #   again after the change with another label.
 # Platform scripts: the vendored CSS files exist (APP), permissions.js,
-# visibility.js, settings.js, assets.js, actions.js, realtime-items.js,
-# presence.js, chat-dock.js, redraw.js (checks), and for a product with "layout": "shell"
-# the shell's: shell.js, shell-edit.js, shell-leave.js, shell-dialog.js,
+# visibility.js, settings.js, assets.js, actions.js, networks.js (the app must
+# run with ANALYSIS_URL: see tests/README.md), realtime-items.js, presence.js,
+# chat-dock.js, redraw.js (checks), and for a product with "layout": "shell" the
+# shell's: shell.js, shell-edit.js, shell-leave.js, shell-dialog.js,
 # shell-pages.js (checks); chat-trace.js, security.js, security2.js, routes.js
 # (traces). Then the product's own scripts, listed in its tests/app/suite.json
 # (see tests/README.md).
@@ -29,7 +30,7 @@
 # the scripts that read it.
 set -uo pipefail
 
-usage() { sed -n '2,29p' "$0" | sed 's/^# \{0,1\}//'; exit 2; }
+usage() { sed -n '2,30p' "$0" | sed 's/^# \{0,1\}//'; exit 2; }
 label=""; ref="baseline"
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -85,7 +86,7 @@ run() { # timeout in seconds, script, arguments... (output in $L/<script name>.t
 for f in client/lib/bootstrap/bootstrap.css client/lib/select2/select2.css client/lib/datetimepicker/tempus-dominus.css; do
   if [ -s "$APP/$f" ]; then result "vendored CSS $f" ok; else result "vendored CSS $f" no "(missing: cd app && meteor npm run copy-css)"; fi
 done
-for t in permissions visibility settings assets actions; do
+for t in permissions visibility settings assets actions networks; do
   run 600 "$tests/$t.js" "$L/$t.json"; check "$t" "$L/$t.txt"
 done
 # Real-time collaboration (platform 0.4): the item operations, presence and the

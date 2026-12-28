@@ -32,6 +32,7 @@ What they need:
 - **Where the app is** (`omp/env.js`): `BASE` (default `http://localhost:3000`), `MONGO_URL` (default: the dev database `meteor run` starts on the app's port + 1), `APP` (default this repo's `app/`), `PRODUCT_DIR` (default `$APP/imports/product`). A second app, for instance with the template on port 3100: `BASE=http://localhost:3100 tests/checkpoint.sh baseline` (from that checkout, or with `APP` and `PRODUCT_DIR` pointing at it).
 - **Chrome** installed (Playwright uses it: `channel: 'chrome'`; nothing is downloaded), and the MongoDB driver that Meteor already has (`~/.meteor/packages/npm-mongo/`; `MONGODB_DRIVER` for another).
 - **Node.js**: the `node` on the `PATH`, or else Meteor's.
+- **`ANALYSIS_URL`**, for `networks.js`: start the app with `ANALYSIS_URL=http://127.0.0.1:8099 meteor run`. At this address the test makes its own false service. The numbers of the example come from the real service, which must run at `ANALYSIS_REAL_URL` (default `http://127.0.0.1:8000`, [analysis/README.md](../analysis/README.md#start-it-for-meteor-run)). Without it these checks are skipped, and a line says so.
 - `SERVER_LOG`: the file `meteor run`'s output goes to, for the scripts that look for exceptions in it (OMD's `geocoding-key.js`).
 
 ## Traces and baselines are not committed
@@ -45,6 +46,7 @@ Checks end with `ALL PASS` (or the failures); traces record what they see and ar
 | Script | Kind | What it checks |
 |---|---|---|
 | `actions.js` | check | The list of a project's actions (`exportProjectActions`): with OMD, the story of `fixtures/actions-example.json` made again through the methods and compared with it, with and without codes; permissions, codes, mentions, automatic actions, old versions (prepared in the database); the invitation records; what `deleteProject` removes. Raw DDP, about 70 seconds. |
+| `networks.js` | check | The networks (`projectNetwork`, `similarToMe`, `docs/platform/NETWORKS.md`): who may ask, wrong options, the ids in place of the codes, the kept results, two people at the same moment, the service off, slow, stopped or wrong, and what the service and the database never receive. The app asks a false service that the test makes: see below. Raw DDP, about 90 seconds. |
 | `permissions.js [out.json]` | check | Every project method as owner, invited user, user not invited, admin and anonymous: `not-authorized` where the rules say (`CLAUDE.md`, Permissions). Unknown usernames in invitations, unknown projects, ids of another project's documents, chat messages, anonymous account and admin methods. |
 | `visibility.js [out.json]` | check | Who reads a project, through every publication: owner, invited and admin get all of it, a stranger and anonymous nothing; users only the people who share a project; live changes (uninvited, invited, made admin and back); the chat's `canRead`. |
 | `settings.js [out.json]` | check | Who receives which settings field (`settings`, `adminSettings`), `updateSettings` (refused, rejected, saved, emptied), the Admin page form, the terms page. A secret field the database doesn't have is stored for the checks. Restores the settings at the end. |

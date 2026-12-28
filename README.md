@@ -57,7 +57,7 @@ Run a package's tests in a separate clone of the package, not inside the app.
 
 ## Production with Docker Compose
 
-`docker-compose.yml` runs what a server needs: Nginx Proxy Manager (the only service published on the host: ports 80 and 443, and its admin UI on port 81 for the host only), the app (built from `app/Dockerfile`: the Meteor 3.6.2 bundle on `node:26.13.1-trixie-slim`) and its MongoDB (`mongo/`, `mongo:7.0.48`). Optional files add LimeSurvey with MariaDB (`docker-compose.limesurvey.yml`) and Portainer (`docker-compose.portainer.yml`); `docker-compose.local.yml` publishes the app on `127.0.0.1:3000` for a test without the proxy.
+`docker-compose.yml` runs what a server needs: Nginx Proxy Manager (the only service published on the host: ports 80 and 443, and its admin UI on port 81 for the host only), the app (built from `app/Dockerfile`: the Meteor 3.6.2 bundle on `node:26.13.1-trixie-slim`), its MongoDB (`mongo/`, `mongo:7.0.48`) and the [analysis service](#the-analysis-service) (`analysis/`). Optional files add LimeSurvey with MariaDB (`docker-compose.limesurvey.yml`) and Portainer (`docker-compose.portainer.yml`); `docker-compose.local.yml` publishes the app on `127.0.0.1:3000` for a test without the proxy.
 
 The product is chosen when the image is built:
 
@@ -77,6 +77,36 @@ docker compose up -d --build
 `.env` is git-ignored: never commit it. `.env.example` marks each variable required or optional. `APP_NAME` (default `openmetaplatform`) starts the names of the Compose project, the containers, images and volumes: a server that ran OpenMetaDesign before the split keeps its containers and data with `APP_NAME=openmetadesign`. Choose the compose files once with `COMPOSE_FILE` in `.env` (separated by `:`), for example `COMPOSE_FILE=docker-compose.yml:docker-compose.limesurvey.yml`.
 
 Then, in Nginx Proxy Manager (reach its admin UI with `ssh -L 8181:127.0.0.1:81 user@your-server`, then [http://localhost:8181](http://localhost:8181)), add a *Proxy Host* for the app's domain (the one in `METEOR_ROOT_URL`) forwarding to `http://<APP_NAME>-meteor:3000` with **Websockets Support on**, and a Let's Encrypt certificate. With LimeSurvey: `http://<APP_NAME>-limesurvey:8080`; with Portainer: `https://<APP_NAME>-portainer:9443`.
+
+### The analysis service
+
+A small service, in Python, that calculates the network of the people of a project (who answers whom, who changes the work of whom) and its measures, such as the degree or the communities. It is on in every installation, and you don't have to set anything. **The app does not use it yet**: this comes in a later version.
+
+- **It receives codes, never names.** The app sends it the list of the actions of one project, with a code in place of each person.
+- **It stores nothing.** It has no database and no volume, so there is nothing to back up. Its log has only the address, the result and the time of each request.
+- **Nobody can reach it from outside**: it is only on the internal network of Docker, where the app finds it at `http://analysis:8000`. It can't reach the internet. It has no login, so never add a port or a proxy host for it.
+- **Memory:** about 40 MB when it does nothing, about 100 MB for a project with 500 people and 3,000 actions, and never more than 768 MB. If a calculation needs more, only that calculation stops, and the rest of the server is not touched. `ANALYSIS_MEMORY` in `.env` changes the limit: not less than `256m`, because with too little the service stops and starts again all the time. The image takes about 270 MB of disk.
+- **The app works without it**, also when it is slow, stopped or broken.
+
+To see if it works:
+
+```
+docker compose ps analysis           # STATUS should say (healthy), after about 30 seconds
+docker compose logs analysis
+docker compose exec meteor node -e "fetch('http://analysis:8000/health').then(r => r.text()).then(console.log)"
+```
+
+The last command asks from inside the app, and should print `{"status":"ok"}`.
+
+To switch it off, for example on a small server, write this in `.env`, then run `docker compose up -d`:
+
+```
+ANALYSIS_ENABLED=0
+```
+
+This removes its container. `ANALYSIS_ENABLED=1`, or no line, switches it on again. When it is off, `docker compose up -d --build` still builds its image, which takes disk space but no memory.
+
+When you run the app with `meteor run`, without Docker Compose, start the service with one command: see [analysis/README.md](analysis/README.md#start-it-for-meteor-run).
 
 ### Backups and updates
 

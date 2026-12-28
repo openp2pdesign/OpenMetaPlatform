@@ -20,6 +20,9 @@ You run the server: its updates, its backups, its security, and the data of ever
 | `nginx-proxy-manager` | reverse proxy and Let's Encrypt certificates | ports 80, 443 (public); its admin UI on port 81, from the server only |
 | `meteor` | the platform with your product, built from `app/Dockerfile` | only through the proxy |
 | `mongo` | MongoDB, the database | only from the app |
+| `analysis` | calculates the network of the people of a project, and its measures | only from inside Docker |
+
+**The analysis service** is on by default, and you don't have to set anything. The app does not use it yet: this comes in a later version. It receives codes, never names, and it stores nothing: this can be useful for your ethics approval. It uses about 40 MB of memory when it does nothing, and never more than 768 MB. The app also works without it: on a small server, write `ANALYSIS_ENABLED=0` in `.env`. The [README](../../README.md#the-analysis-service) says more, and how to see if it works.
 
 Optional files, added to the base one:
 
@@ -56,6 +59,8 @@ Fill in `.env`. `.env.example` marks each variable required or optional; `docker
 | `MAIL_URL` | no | `smtps://user:pass@smtp.example.org:465`; empty: emails only go to the app's log |
 | `APP_NAME` | no | starts the names of containers, images and volumes (default `openmetaplatform`); e.g. `mytool` |
 | `COMPOSE_FILE` | no | see above |
+| `ANALYSIS_ENABLED` | no | `0` switches the analysis service off (default `1`, on) |
+| `ANALYSIS_MEMORY` | no | the most memory the analysis service can use (default `768m`) |
 | `LIMESURVEY_*` | only with LimeSurvey | see `.env.example`; generate the two encryption keys once and **never change them** |
 
 Passwords: letters and digits only (they go into a URL), long and random: `openssl rand -hex 24`. Keep a copy of `.env` in your password manager: without it, you can't restore your backups.

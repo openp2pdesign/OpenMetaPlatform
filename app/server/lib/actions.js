@@ -287,28 +287,43 @@ const build = async function(projectId, now) {
     return { actions: actions, people: Array.from(ids).map(id => ({ id: id, username: all.get(id) || null })) };
 };
 
+const header = (projectId, now, pseudonyms) => ({
+    format: 'openmeta-actions',
+    formatVersion: '0.1',
+    source: 'OpenMetaPlatform',
+    project: projectId,
+    generatedAt: now.toISOString(),
+    pseudonyms: pseudonyms
+});
+
+// The list with codes, and who they are, for the server only (the networks,
+// server/network_methods.js): { list, people: Map of code -> id, codeOf(id) }.
+// people and codeOf must never leave the server.
+export const projectActionsWithCodes = async function(projectId) {
+    const now = new Date();
+    const built = await build(projectId, now);
+    const code = await personCodes(projectId);
+    const coded = who => who.kind === 'person' ? person(code(who.id)) : who;
+    return {
+        list: Object.assign(header(projectId, now, true), {
+            actions: built.actions.map(made => Object.assign({}, made, {
+                actor: coded(made.actor),
+                object: coded(made.object),
+                mentions: made.mentions.map(code)
+            }))
+        }),
+        people: new Map(built.people.map(({ id }) => [code(id), id])),
+        codeOf: code
+    };
+};
+
 // The export (the exportProjectActions method, server/action_methods.js),
 // plain JSON. people: 'codes' (each person a code, no username anywhere) or
 // 'full' (the real ids, and the list of the people's usernames). The caller
 // checks the permission.
 export const projectActions = async function(projectId, people = 'codes') {
+    if (people !== 'full') return (await projectActionsWithCodes(projectId)).list;
     const now = new Date();
     const built = await build(projectId, now);
-    const result = {
-        format: 'openmeta-actions',
-        formatVersion: '0.1',
-        source: 'OpenMetaPlatform',
-        project: projectId,
-        generatedAt: now.toISOString(),
-        pseudonyms: people !== 'full'
-    };
-    if (people === 'full') return Object.assign(result, { people: built.people, actions: built.actions });
-    const code = await personCodes(projectId);
-    const coded = who => who.kind === 'person' ? person(code(who.id)) : who;
-    result.actions = built.actions.map(made => Object.assign({}, made, {
-        actor: coded(made.actor),
-        object: coded(made.object),
-        mentions: made.mentions.map(code)
-    }));
-    return result;
+    return Object.assign(header(projectId, now, false), { people: built.people, actions: built.actions });
 };

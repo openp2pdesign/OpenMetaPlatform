@@ -2,14 +2,43 @@
     {{#if productPages.help}}
         <div class="container">{{> Template.dynamic template=productPages.help}}</div>
     {{else}}
-    <div class="app-help">
-        <h1>{{_ "help"}}</h1>
-        <div class="row">
-            <div class="col-lg-8">
+    <div class="omp-help omp-ui">
+        <nav class="omp-help-contents" aria-label="{{_ 'help_contents'}}">
+            {{#each part in contents}}
+            <a href="#{{part.id}}">{{_ part.title}}</a>
+            {{/each}}
+        </nav>
+        <div class="omp-help-text">
+            <h1>{{_ "help"}}</h1>
+            <p class="omp-help-lead">{{brand.description}}</p>
+            <section>
+                <h2 id="help-projects" tabindex="-1">{{_ "look_projects"}}</h2>
                 <p>{{_ "platform_help_projects"}}</p>
-                <p>{{_ "platform_help_discussions"}}</p>
-                <p>{{_ "platform_help_versions"}}</p>
-            </div>
+            </section>
+            <section>
+                <h2 id="help-actions" tabindex="-1">{{_ "help_actions"}}</h2>
+                <ul class="omp-help-lines">
+                    {{#each action in actions}}
+                    <li class="{{action.class}}">{{> OmpIcon action.icon}}<div><h3>{{_ action.title}}</h3><p>{{_ action.text}}</p></div></li>
+                    {{/each}}
+                </ul>
+            </section>
+            <section>
+                <h2 id="help-who" tabindex="-1">{{_ "help_who"}}</h2>
+                <dl class="omp-help-lines">
+                    {{#each line in who}}
+                    <div><dt>{{_ line.what}}</dt><dd>{{_ line.who}}</dd></div>
+                    {{/each}}
+                </dl>
+                <p>{{_ "help_deleted"}}</p>
+            </section>
+            <section>
+                <h2 id="help-more" tabindex="-1">{{_ "help_more"}}</h2>
+                <ul class="omp-help-links">
+                    <li>{{#linkTo route="TOSPage" class="omp-link"}}{{_ "terms_of_service"}}{{/linkTo}}</li>
+                    <li>{{#linkTo route="PrivacyPage" class="omp-link"}}{{_ "privacy_policy"}}{{/linkTo}}</li>
+                </ul>
+            </section>
         </div>
     </div>
     {{/if}}

@@ -1,12 +1,8 @@
+<!-- The text is the admins' (Admin, Settings), as HTML: not in .omp-ui, whose reset would take the look of its lists and
+     titles away -->
 <template name="PrivacyPage">
-  <div class="privacy-page">
-      <div class="row">
-          <div class="col-md-12">
-              <h1>Privacy Policy</h1>
-              <p>
-                  {{{settingsData.privacy}}}
-              </p>
-          </div>
-      </div>
-  </div>
+    <div class="omp-read">
+        <h1>{{_ "privacy_title"}}</h1>
+        <div class="omp-read-text">{{{settingsData.privacy}}}</div>
+    </div>
 </template>

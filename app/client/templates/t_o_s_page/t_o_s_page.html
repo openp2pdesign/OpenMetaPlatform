@@ -1,12 +1,8 @@
+<!-- The text is the admins' (Admin, Settings), as HTML: not in .omp-ui, whose reset would take the look of its lists and
+     titles away -->
 <template name="TOSPage">
-  <div class="t-o-s-page">
-      <div class="row">
-          <div class="col-md-12">
-              <h1>Terms of Service</h1>
-              <p>
-                  {{{settingsData.TOS}}}
-              </p>
-          </div>
-      </div>
-  </div>
+    <div class="omp-read">
+        <h1>{{_ "terms_title"}}</h1>
+        <div class="omp-read-text">{{{settingsData.TOS}}}</div>
+    </div>
 </template>

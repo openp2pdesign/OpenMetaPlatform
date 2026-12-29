@@ -1,9 +1,8 @@
 // The two parts of the section "Open source" (open_source.html)
 import { Template } from 'meteor/templating';
 import { currentProject } from '/client/lib/current_project.js';
+import { REPOSITORY } from '../look/repository.js';
 
-// The platform's repository
-const REPOSITORY = 'https://github.com/openp2pdesign/OpenMetaPlatform';
 const LINKS = [
     { label: 'open_fork', icon: 'ti ti-git-fork', url: REPOSITORY + '/fork' },
     { label: 'open_join', icon: 'ti ti-git-pull-request', url: REPOSITORY },

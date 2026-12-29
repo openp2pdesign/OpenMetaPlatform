@@ -2,29 +2,34 @@
     {{#if productPages.home}}
         <div class="container">{{> Template.dynamic template=productPages.home}}</div>
     {{else}}
-    <div class="home">
-        <div class="row">
-            <div class="col-md-3"></div>
-            <div class="col-md-6 text-center">
-                <h1>{{> BrandTitle}}</h1>
-                <p class="slogan">{{brand.description}}</p>
-            </div>
-            <div class="col-md-3"></div>
-        </div>
-        <div class="row">
-            <div class="col-md-3"></div>
-            <div class="col-md-6 text-center">
-                {{#unless currentUser}}
-                    {{#linkTo route="Login"}}
-                        <button class="btn btn-primary">
-                                <i class="fa fa-sign-in"></i>
-                                {{_ "sign_in"}}
-                        </button>
-                    {{/linkTo}}
-                {{/unless}}
-            </div>
-            <div class="col-md-3"></div>
-        </div>
+    <div class="omp-home omp-ui">
+        <section class="omp-home-top">
+            <h1>{{> BrandTitle}}</h1>
+            <p>{{brand.description}}</p>
+            {{#if currentUser}}
+            {{#linkTo route="projectsList" class="omp:btn omp:btn-primary"}}{{_ "home_projects"}}{{/linkTo}}
+            {{else}}
+            {{#linkTo route="Login" class="omp:btn omp:btn-primary"}}{{_ "home_sign_in"}}{{/linkTo}}
+            {{/if}}
+        </section>
+        <section class="omp-home-start" aria-labelledby="home-start">
+            <h2 id="home-start">{{_ "home_start"}}</h2>
+            <ol>
+                {{#each step in steps}}
+                <li>
+                    <span class="omp-home-number" aria-hidden="true">{{step.number}}</span>
+                    <div><h3>{{_ step.title}}</h3><p>{{_ step.text}}</p></div>
+                </li>
+                {{/each}}
+            </ol>
+        </section>
+        <footer class="omp-home-footer">
+            <span>{{_ "home_open_source"}}</span>
+            <a class="omp-link omp-link-quiet" href="{{repository}}" target="_blank" rel="noopener">{{_ "home_source_code"}}</a>
+            <a class="omp-link omp-link-quiet" href="https://openmetadesign.org" target="_blank" rel="noopener">openmetadesign.org</a>
+            {{#linkTo route="TOSPage" class="omp-link omp-link-quiet"}}{{_ "terms_of_service"}}{{/linkTo}}
+            {{#linkTo route="PrivacyPage" class="omp-link omp-link-quiet"}}{{_ "privacy_policy"}}{{/linkTo}}
+        </footer>
     </div>
     {{/if}}
 </template>

@@ -93,6 +93,202 @@
   color: var(--omp-shell-ink-2);
 }
 
+/* ---------------- Home (client/templates/home) */
+.omp-home {
+  max-width: var(--omp-look-home-width);
+  margin: 0 auto;
+  padding: 2.25rem 2rem 0;
+}
+.omp-home-top {
+  max-width: 40rem;
+}
+.omp-home-top > h1 {
+  font-size: var(--omp-look-text-home);
+  line-height: 1.19;
+}
+.omp-home-top > p {
+  margin-top: 0.875rem;
+  color: var(--omp-look-ink-soft);
+  font-size: var(--omp-look-text-home-2);
+  line-height: 1.53;
+}
+.omp-home-top > .omp\:btn {
+  --fontsize: var(--omp-look-text-read);
+  height: 2.625rem;
+  margin-top: 1.625rem;
+  padding-inline: 1.125rem;
+}
+.omp-home-start {
+  margin-top: 4rem;
+}
+.omp-home-start > h2 {
+  margin-bottom: 1.125rem;
+  font-size: var(--omp-look-text-page);
+}
+.omp-home-start > ol {
+  display: flex;
+  gap: 2.5rem;
+}
+.omp-home-start li {
+  display: flex;
+  flex: 1;
+  gap: 0.875rem;
+  min-width: 0;
+}
+.omp-home-number {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: var(--omp-look-radius);
+  background: var(--omp-look-on);
+  font-size: var(--omp-look-text-part);
+  font-weight: var(--omp-shell-weight);
+}
+.omp-home-start h3 {
+  font-size: var(--omp-look-text-item);
+  line-height: 1.75rem;
+}
+.omp-home-start p {
+  margin-top: 0.125rem;
+  color: var(--omp-look-ink-soft);
+  font-size: var(--omp-look-text-read);
+  line-height: 1.53;
+}
+.omp-home-footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.5rem;
+  margin-top: 4rem;
+  padding-top: 1.125rem;
+  border-top: 1px solid var(--omp-look-sidebar-line);
+  color: var(--omp-shell-ink-2);
+}
+.omp-home-footer > span {
+  flex: 1;
+  min-width: 15rem;
+}
+.omp-home-footer > a {
+  font-size: var(--omp-shell-text);
+}
+
+/* ---------------- Help (client/templates/app_help) */
+.omp-help {
+  display: flex;
+  align-items: flex-start;
+  gap: 3.5rem;
+  max-width: var(--omp-look-help-width);
+  margin: 0 auto;
+  padding: 0.5rem 2rem 0;
+}
+.omp-help-contents {
+  position: sticky;
+  top: 0.5rem;
+  display: grid;
+  flex: none;
+  gap: 0.125rem;
+  width: var(--omp-look-contents);
+}
+.omp-help-contents > a {
+  padding: 0.375rem 0.625rem;
+  border-radius: var(--omp-look-radius);
+  color: var(--omp-look-ink-soft);
+  line-height: 1.55;
+  text-decoration: none;
+}
+.omp-help-contents > a:hover {
+  background: var(--omp-look-on);
+  color: var(--omp-shell-ink);
+}
+.omp-help-text {
+  flex: 1;
+  min-width: 0;
+  color: var(--omp-look-ink-read);
+  font-size: var(--omp-look-text-read);
+  line-height: 1.6;
+}
+.omp-help-text :is(h1, h2, h3, dt) {
+  color: var(--omp-shell-ink);
+}
+.omp-help-text > h1 {
+  font-size: var(--omp-look-text-help);
+}
+.omp-help-lead {
+  margin: 0.5rem 0 2.25rem;
+  color: var(--omp-look-ink-soft);
+  font-size: var(--omp-look-text-lead);
+}
+.omp-help-text > section {
+  padding-bottom: 2.75rem;
+}
+.omp-help-text h2 {
+  margin-bottom: 0.75rem;
+  font-size: var(--omp-look-text-section);
+  outline: none !important;
+  scroll-margin-top: 1.25rem;
+}
+.omp-help-text h3 {
+  font-size: inherit;
+}
+.omp-help-lines {
+  border-bottom: 1px solid var(--omp-look-list);
+}
+.omp-help-lines > * {
+  display: flex;
+  gap: 1rem;
+  padding: 0.75rem 0;
+  border-top: 1px solid var(--omp-look-list);
+}
+.omp-help-lines .omp-icon {
+  width: 1.5rem;
+  height: 1.5rem;
+  color: var(--omp-group-ink);
+}
+.omp-help-edit .omp-icon {
+  color: var(--omp-color-edit);
+}
+.omp-help-discuss .omp-icon {
+  color: var(--omp-color-discuss);
+}
+.omp-help-lines dt {
+  flex: none;
+  width: 11.875rem;
+  font-weight: var(--omp-shell-weight);
+}
+.omp-help-lines + p {
+  margin-top: 0.875rem;
+}
+.omp-help-links {
+  display: grid;
+  gap: 0.5rem;
+}
+
+/* ---------------- Terms of service, Privacy policy: the admins' own HTML */
+.omp-read {
+  max-width: var(--omp-look-settings-width);
+  margin: 0 auto;
+}
+.omp-read > h1 {
+  margin-bottom: 1rem;
+  font-size: var(--omp-look-text-help);
+}
+.omp-read-text {
+  color: var(--omp-look-ink-read);
+  font-size: var(--omp-look-text-read);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.omp-read-text :is(h1, h2, h3) {
+  margin-top: 1.5rem;
+  color: var(--omp-shell-ink);
+  font-size: var(--omp-look-text-section);
+}
+.omp-read-text a {
+  color: var(--omp-shell-ink);
+  text-underline-offset: 3px;
+}
+
 /* ---------------- the profile (client/templates/me) */
 .omp-profile {
   max-width: var(--omp-look-profile-width);
@@ -231,6 +427,37 @@
   .omp-login-product {
     width: var(--omp-look-login-width);
   }
+  .omp-home,
+  .omp-help {
+    padding-inline: 0;
+  }
+  .omp-home {
+    padding-top: 1.25rem;
+  }
+  .omp-home-start > ol {
+    gap: 1.5rem;
+  }
+  .omp-help {
+    flex-direction: column;
+    gap: 1.75rem;
+    max-width: 42.5rem;
+  }
+  .omp-help-contents {
+    position: static;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    width: auto;
+  }
+  .omp-help-contents > a {
+    display: flex;
+    align-items: center;
+    min-height: 2.75rem;
+    padding: 0 0.8125rem;
+    border: 1px solid var(--omp-shell-field);
+    background: var(--color-base-100);
+    font-size: var(--omp-look-text-part);
+  }
 }
 @media (max-width: 767.98px), (pointer: coarse) {
   .omp-login-show {
@@ -283,5 +510,46 @@
     align-items: center;
     min-height: 2.75rem;
     margin-block: -0.625rem;
+  }
+}
+@media (max-width: 767.98px), (pointer: coarse) {
+  .omp-home-top > .omp\:btn {
+    height: 2.75rem;
+  }
+  .omp-home-footer {
+    row-gap: 1.625rem;
+  }
+  .omp-help-links {
+    gap: 1.25rem;
+  }
+}
+@media (max-width: 767.98px) {
+  .omp-home,
+  .omp-help {
+    padding: 0.75rem 0.375rem 0;
+  }
+  .omp-home-top > .omp\:btn {
+    width: 100%;
+    height: 3rem;
+  }
+  .omp-home-start,
+  .omp-home-footer {
+    margin-top: 2.5rem;
+  }
+  .omp-home-start > ol {
+    flex-direction: column;
+    gap: 1.375rem;
+  }
+  .omp-home-footer > span {
+    flex-basis: 100%;
+  }
+  .omp-help-contents {
+    display: none;
+  }
+  .omp-help-lines dt {
+    width: auto;
+  }
+  .omp-help-lines > div {
+    display: block;
   }
 }

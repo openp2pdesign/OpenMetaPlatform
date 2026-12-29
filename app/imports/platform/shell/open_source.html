@@ -1,0 +1,23 @@
+<!-- The section "Open source" of the sidebar has two parts. "This project": its licence, and the platform's views about
+     the whole project (state.js). "The platform": its repository on GitHub -->
+<template name="ShellOpenProject">
+    <h3 class="omp-shell-part">{{_ "open_project"}}</h3>
+    {{#with licence}}<p class="omp-shell-licence"><span>{{_ "open_licence"}}</span> <a href="{{url}}" target="_blank" rel="noopener">{{title}}</a></p>{{/with}}
+</template>
+
+<template name="ShellOpenPlatform">
+    <h3 class="omp-shell-part omp-shell-part-next">{{_ "open_platform"}}</h3>
+    <ul>
+        {{#each link in links}}
+        <li><a class="omp-shell-link" href="{{link.url}}" target="_blank" rel="noopener" title="{{_ 'open_github'}}">{{> OmpIcon link.icon}}<span>{{_ link.label}}</span></a></li>
+        {{/each}}
+    </ul>
+</template>
+
+<!-- On a phone, both after the tabs of the section's views -->
+<template name="ShellOpenTabs">
+    {{#with licence}}<a href="{{url}}" target="_blank" rel="noopener">{{> OmpIcon "ti ti-license"}}{{_ "open_licence"}}: {{title}}</a>{{/with}}
+    {{#each link in links}}
+    <a href="{{link.url}}" target="_blank" rel="noopener" title="{{_ 'open_github'}}">{{> OmpIcon link.icon}}{{_ link.label}}</a>
+    {{/each}}
+</template>

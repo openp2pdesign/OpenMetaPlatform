@@ -21,7 +21,7 @@
 .omp-look :is(h1, h2, h3, h4, h5, h6) {
   font-weight: var(--omp-shell-weight);
 }
-.omp-look :focus-visible,
+.omp-look :focus-visible:not(main, aside),
 .omp-window :focus-visible {
   outline: 2px solid var(--omp-look-focus);
   outline-offset: 2px;
@@ -239,6 +239,7 @@
 /* ---------------- a page: the header, and below it the page, which scrolls */
 .omp-page {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: var(--omp-shell-header) minmax(0, 1fr);
   height: 100dvh;
   background: var(--omp-look-page);

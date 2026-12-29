@@ -13,6 +13,7 @@
                     {{#each user in others}}
                     <li class="omp-presence-user omp-user" style="background-color: {{user.color}}" title="@{{user.username}}" data-user-id="{{user.userId}}"><span aria-hidden="true">{{user.initial}}</span><span class="omp:sr-only">@{{user.username}}</span></li>
                     {{/each}}
+                    {{#with more}}<li class="omp-user omp-shell-people-more" title="{{names}}"><span aria-hidden="true">+{{number}}</span><span class="omp:sr-only">{{names}}</span></li>{{/with}}
                 </ul>
             </div>
             {{#if project}}

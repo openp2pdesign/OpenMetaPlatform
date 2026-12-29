@@ -6,6 +6,8 @@
 // The templates first: the scripts import each other.
 import './layout.html';
 import './details.html';
+import './open_source.html';
+import './open_source.js';
 import './project.html';
 import './overview.html';
 import './activity.html';

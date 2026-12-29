@@ -28,12 +28,17 @@ const parts = [
     { group: 'design', views: [overviewView].concat(byOrder(projectPage.tabs)).map(asView) }
 ];
 // The sidebar's sections: the groups, and last the platform's own views, about
-// the whole project. { id, name, text, icon, class, views }
+// the whole project. { id, name, text, icon, class, views }; before, after and
+// tabs: templates around the views, in the sidebar and in the phone's tabs
 export const sections = viewGroups(parts).concat({
     id: 'open',
     name: 'section_open',
     icon: 'ti ti-lock-open',
-    views: byOrder(platformTabs).map(asView)
+    views: byOrder(platformTabs).map(asView),
+    // (open_source.html)
+    before: 'ShellOpenProject',
+    after: 'ShellOpenPlatform',
+    tabs: 'ShellOpenTabs'
 }).map(section => Object.assign({ class: 'omp-group-' + section.id }, section));
 export const views = sections.flatMap(section => section.views);
 

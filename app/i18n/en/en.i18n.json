@@ -170,5 +170,12 @@
   "section_open": "Open source",
   "shell_sections": "Parts of the project",
   "shell_items_search": "Search items",
-  "shell_items_none": "No items found."
+  "shell_items_none": "No items found.",
+  "open_project": "This project",
+  "open_licence": "Licence",
+  "open_platform": "The platform",
+  "open_fork": "Make your own fork",
+  "open_join": "Join the development",
+  "open_issues": "Open issues",
+  "open_github": "On GitHub, in another window"
 }

@@ -18,7 +18,7 @@
 # run with ANALYSIS_URL: see tests/README.md), realtime-items.js, presence.js,
 # chat-dock.js, redraw.js (checks), and for a product with "layout": "shell" the
 # shell's: shell.js, shell-edit.js, shell-notice.js, shell-leave.js,
-# shell-dialog.js, shell-pages.js (checks); chat-trace.js, security.js,
+# shell-dialog.js, shell-pages.js, shell-header.js (checks); chat-trace.js, security.js,
 # security2.js, routes.js (traces). Then the product's own scripts, listed in its tests/app/suite.json
 # (see tests/README.md).
 # chat-trace.js needs two more users, CHAT_B (default chatuserb) and CHAT_C
@@ -97,7 +97,7 @@ done
 # The shell, for a product that uses it (its chat and presence: chat-dock.js and
 # presence.js above run shell-chat-dock.js and shell-presence.js by themselves)
 if [ "$(node -p "require('$PRODUCT_DIR/product.json').layout || ''")" = shell ]; then
-  for t in shell shell-edit shell-notice shell-leave shell-dialog shell-pages; do
+  for t in shell shell-edit shell-notice shell-leave shell-dialog shell-pages shell-header; do
     run 600 "$tests/$t.js" "$L/$t.json"; check "$t" "$L/$t.txt"
   done
 else

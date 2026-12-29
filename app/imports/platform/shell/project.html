@@ -12,11 +12,15 @@
                     <span class="omp-shell-section-text"><span class="omp-shell-section-name">{{_ section.name}}</span>{{#if section.text}}<span class="omp-shell-section-about">{{_ section.text}}</span>{{/if}}</span>
                     <span class="omp-shell-section-fold">{{> OmpIcon "ti ti-chevron-down"}}</span>
                 </button>
-                <ul>
-                    {{#each view in section.views}}
-                    <li>{{> ShellViewLink view=view}}</li>
-                    {{/each}}
-                </ul>
+                <div class="omp-shell-section-body">
+                    {{#if section.before}}{{> Template.dynamic template=section.before}}{{/if}}
+                    <ul>
+                        {{#each view in section.views}}
+                        <li>{{> ShellViewLink view=view}}</li>
+                        {{/each}}
+                    </ul>
+                    {{#if section.after}}{{> Template.dynamic template=section.after}}{{/if}}
+                </div>
             </section>
             {{/each}}
         </nav>
@@ -28,6 +32,7 @@
                 {{#each view in openSection.views}}
                 {{> ShellViewLink view=view}}
                 {{/each}}
+                {{#if openSection.tabs}}{{> Template.dynamic template=openSection.tabs}}{{/if}}
             </nav>
             <main class="omp-shell-main" tabindex="-1">
                 {{#with project}}

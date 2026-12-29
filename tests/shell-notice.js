@@ -57,10 +57,13 @@ const press = {
     const theirs = p => p.$eval('.omp-shell-form .omp-form-theirs', e => e.textContent).catch(() => null);
     const shows = (p, value) => until(async () => (await theirs(p)) === value, 5000, 20);
     const value = p => p.inputValue(F);
+    const pressed = (p, s) => p.evaluate(s => { const e = document.querySelector(s); if (e) e.click(); }, s);
     let n = 0;
     // A has the form open and is in the field (typed: with a text of A's own), and the notice shows B's value
+    // (A press only if the button is there, in one step: after a save the form closes with the server's answer, which comes
+    // after the stored value)
     const setUp = async (p, typed = true) => {
-      if (await T.isOpen(p)) { await p.evaluate(s => document.querySelector(s).click(), CANCEL); await wait(200); if (await p.$('.omp-shell-ask-discard')) await p.evaluate(() => document.querySelector('.omp-shell-ask-discard').click()); await until(async () => !(await T.isOpen(p))); await wait(500); }
+      if (await T.isOpen(p)) { await pressed(p, CANCEL); await wait(200); await pressed(p, '.omp-shell-ask-discard'); await until(async () => !(await T.isOpen(p))); await wait(500); }
       n++; await openForm(p, 'description'); await p.focus(F); const before = await value(p); const mine = typed ? 'A writes ' + n : before; if (typed) await p.fill(F, mine);
       const his = 'B saved ' + n; await saveB(his); await shows(p, his); await wait(100);
       return { mine, his, before };
@@ -77,7 +80,7 @@ const press = {
         check(how + ', ' + field + ': the first press on "Use theirs" works', eq(r, { value: s.his, notice: null }), r);
         s = await setUp(p, typed); await go(p, KEEP); await wait(300); r = await state(p);
         check(how + ', ' + field + ': the first press on "Keep mine" works', eq(r, { value: s.mine, notice: null }), r);
-        if (await T.isOpen(p)) await p.evaluate(s => document.querySelector(s).click(), SAVE);
+        await pressed(p, SAVE);
         const stored = await until(async () => (await now()).description === s.mine, 3000);
         check(how + ', ' + field + ': "Keep mine", then Save stores A\'s value', !!stored.after, (await now()).description);
       }

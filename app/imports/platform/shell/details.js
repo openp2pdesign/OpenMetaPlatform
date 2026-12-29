@@ -255,7 +255,10 @@ Template.ShellForm.helpers({
 Template.ShellForm.events({
     'submit form': function(event, instance) {
         event.preventDefault();
-        if (!next.get()) save(instance, done);
+        // Something else may be selected while it waits for the answer (the
+        // saved item is already in the page): then that is shown, as after
+        // the question's Save
+        if (!next.get()) save(instance, () => next.get() ? next.get().go() : done());
     },
     'click .omp-shell-cancel': function() {
         if (isDirty()) ask(() => i18n.__('shell_unsaved_cancel'), done);

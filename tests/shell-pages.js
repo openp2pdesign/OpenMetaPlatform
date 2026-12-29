@@ -80,7 +80,21 @@ const { wait, until, call, field, openForm } = T;
     await A.context().close();
   };
 
-  await Promise.all([language(), titles(), chart(), width(1440, 900), width(1024, 768), width(390, 844)]);
+  // On a slow connection the saved item is in the page before the answer to Save, which closes the form: an item that the
+  // user selects in between is opened, not lost
+  const slowSave = async () => {
+    const { A, B } = await T.pair(b, 'spw', pageErrors); await B.context().close();
+    for (const id of await A.$$eval('.omp-shell-views [data-view]', e => e.map(x => x.dataset.view))) { await T.showView(A, id); await wait(200); if (await A.$('[data-add-item]')) break; }
+    if (await A.$('[data-add-item]')) {
+      await A.evaluate(() => { const call = Meteor.callAsync; Meteor.callAsync = function(name) { const answer = call.apply(this, arguments); return name === 'addItem' ? answer.then(async r => { await new Promise(done => setTimeout(done, 1500)); return r; }) : answer; }; });
+      await A.click('[data-add-item]'); await A.fill(field('title'), 'Slow'); await A.click('.omp-shell-save'); await A.waitForSelector('.omp-shell-main [data-edit-item]'); await A.click('.omp-shell-main [data-edit-item]');
+      await wait(2500); const now = await A.evaluate(() => ({ form: !!document.querySelector('.omp-shell-form'), remove: !!document.querySelector('.omp-shell-delete'), asks: !!document.querySelector('.omp-shell-ask') }));
+      check('an item selected while Save waits for its answer is opened', now.form && now.remove && !now.asks, now);
+    }
+    await A.context().close();
+  };
+
+  await Promise.all([language(), titles(), chart(), slowSave(), width(1440, 900), width(1024, 768), width(390, 844)]);
   check('no page errors', !pageErrors.length, pageErrors.slice(0, 5));
   await client.close(); await b.close(); process.exit(end(process.argv[2]));
 })().catch(e => { console.error(e); console.log('ERROR'); process.exit(1); });

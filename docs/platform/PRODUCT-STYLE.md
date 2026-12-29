@@ -10,7 +10,7 @@ Status: **implemented** on branch `product-style` (platform, OpenMetaDesign and 
 | `client/templates/projects/viz/viz.css` | `#f57f2a`, `#ee471a` (field buttons, tab icons), `#fff` on them, `Fira Sans` (SVG, tooltips), `#6aedc7` / `#39c2c9` (legend of the edits chart) | `--omp-color-accent`, `-accent-hover`, `-on-accent`, `--omp-font-body`, `--omp-color-chart-1`, `-chart-2` |
 | `client/templates/modals/project/edit_html/edit_html.css` | `#f57f2a` (`.icon-background`, everywhere), `#fff` | `--omp-color-accent`, `-on-accent` |
 | `client/templates/home/home.css` | the tagline in `Dosis` 300, `#7c7c7c` | `--omp-font-display` (`--omp-font-body` since `font-plex`, section 5), `--omp-color-muted` |
-| `client/templates/login/login.css` | Bootstrap 3 blues `#337ab7`, `#2e6da4`, `#286090` on the account forms' buttons | `--omp-color-form-button`, `-border`, `-hover` |
+| `client/templates/login/login.css` | Bootstrap 3 blues `#337ab7`, `#2e6da4`, `#286090` on the account forms' buttons | `--omp-color-form-button`, `-border`, `-hover`; since the new look the file is gone, and the forms have the platform's main button |
 | `app/package.json` | `d3`, `leaflet`, `node-geocoder` | OpenMetaDesign's own `package.json` |
 
 Left in the platform's CSS (layout, not look): the navbar brand's `max-height: 52px` and the Bootstrap 3 classes kept for `useraccounts`.

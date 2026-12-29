@@ -68,7 +68,7 @@ Every Tailwind and daisyUI class starts with `omp:`, in the platform's templates
 |---|---|
 | `color.accent-hover`, `color.form-button-hover` | daisyUI computes its hover colours from the colour itself |
 | `color.navbar-link`, `-hover`, `-active` | daisyUI has no variable for links or the navbar |
-| `color.form-button`, `-border` | the account forms' buttons only; daisyUI has one `primary` for all |
+| `color.form-button`, `-border` | nothing uses them since the new look: the account forms have the `primary` button |
 | `color.chart-1` | the chart's legend; `chart-2` already gives `--color-accent` |
 | `font.display` | only for the brand (`.brand-name`), which has its own rule |
 | `font.h1-weight`, `font.heading-weight` | daisyUI has no heading styles |

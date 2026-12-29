@@ -1,66 +1,96 @@
+<!-- The admins' page (admin.js): the people, the projects and the settings, each at its address (?tab=) -->
 <template name="Admin">
-    <div class="admin">
+    <div class="omp-admin omp-ui">
         <h1>{{_ "admin"}}</h1>
-        <div class="row">
-            <div class="col-md-12">
-                <h2>{{_ "users"}}</h2>
-                {{> dataTable table=Tables.Users class="table table-striped table-bordered table-sm"}}
-            </div>
-        </div>
-        <div class="row">
-            <div class="col-md-12">
-                <h2>{{_ "projects"}}</h2>
-                {{> dataTable table=Tables.Projects class="table table-striped table-bordered table-sm"}}
-            </div>
-        </div>
-        <div class="row">
-            <div class="col-md-12">
-                <h2>{{_ "settings"}}</h2>
-            </div>
-        </div>
-        <!-- The settings fields: the product's, then the platform's (terms of
-             service, privacy policy), from their declarations -->
+        <nav class="omp-tabs" aria-label="{{_ 'admin'}}">
+            {{#each tab in tabs}}
+            <a href="{{tab.url}}" aria-current="{{tab.current}}">{{_ tab.label}}</a>
+            {{/each}}
+        </nav>
+        {{> Template.dynamic template=open}}
+    </div>
+</template>
+
+<template name="AdminPeople">
+    <section aria-label="{{_ 'admin_people'}}">
+        <input type="search" class="omp:input omp-admin-search" aria-label="{{_ 'admin_search_people'}}" placeholder="{{_ 'admin_search_people'}}" autocomplete="off">
+        <ul class="omp-box omp-rows omp-admin-people" aria-busy="{{busy}}">
+            {{#each user in rows}}
+            <li class="omp-row" data-user-id="{{user._id}}">
+                <span class="omp-user omp-user-admin" style="background-color: {{color user}}" aria-hidden="true">{{initial user}}</span>
+                <div class="omp-row-text">
+                    <div class="omp-admin-name">{{fullName user}}{{#if isAdmin user}} <span class="omp-admin-badge">{{_ "admin"}}</span>{{/if}}</div>
+                    <div class="omp-muted">@{{user.username}}, {{user.emails.[0].address}}</div>
+                </div>
+                <span class="omp-muted omp-admin-count">{{projectsOf user}}</span>
+                <details class="omp-menu">
+                    <summary class="omp:btn omp:btn-ghost omp:btn-square" aria-label="{{_ 'projects_more' name=user.username}}" title="{{_ 'projects_more' name=user.username}}">{{> OmpIcon "ti ti-dots"}}</summary>
+                    <ul>
+                        <li><button type="button" class="edit-user">{{> OmpIcon "ti ti-pencil"}} {{_ "edit"}}</button></li>
+                        <li><button type="button" class="edit-admin">{{> OmpIcon "ti ti-user"}} {{#if isAdmin user}}{{_ "admin_remove"}}{{else}}{{_ "admin_make"}}{{/if}}</button></li>
+                        <li><button type="button" class="delete-user">{{> OmpIcon "ti ti-trash"}} {{_ "delete"}}</button></li>
+                    </ul>
+                </details>
+            </li>
+            {{else}}
+            <li class="omp-row omp-muted">{{none}}</li>
+            {{/each}}
+        </ul>
+        {{#if more}}<button type="button" class="omp:btn omp-admin-more">{{_ "admin_show_more"}}</button>{{/if}}
+        <div class="omp-muted omp-admin-note" role="status">{{note}}</div>
+    </section>
+</template>
+
+<template name="AdminProjects">
+    <section aria-label="{{_ 'projects'}}">
+        <input type="search" class="omp:input omp-admin-search" aria-label="{{_ 'projects_search'}}" placeholder="{{_ 'projects_search'}}" autocomplete="off">
+        <ul class="omp-box omp-rows omp-admin-projects" aria-busy="{{busy}}">
+            {{#each project in rows}}
+            <li class="omp-row" data-project-id="{{project._id}}">
+                <div class="omp-row-text">
+                    <a href="{{pathFor 'projectsViz' data=project}}" class="omp-row-link">{{project.title}}</a>
+                    <div class="omp-muted">{{about project}}</div>
+                </div>
+                <span class="omp-muted">{{day project.lastUpdatedAt}}</span>
+                <details class="omp-menu">
+                    <summary class="omp:btn omp:btn-ghost omp:btn-square" aria-label="{{_ 'projects_more' name=project.title}}" title="{{_ 'projects_more' name=project.title}}">{{> OmpIcon "ti ti-dots"}}</summary>
+                    <ul>
+                        <li><a href="{{pathFor 'projectsViz' data=project}}">{{> OmpIcon "ti ti-arrow-right"}} {{_ "projects_open"}}</a></li>
+                        <li><button type="button" class="invite-project">{{> OmpIcon "ti ti-user-plus"}} {{_ "projects_invite"}}</button></li>
+                        <li><button type="button" class="delete-project">{{> OmpIcon "ti ti-trash"}} {{_ "delete"}}</button></li>
+                    </ul>
+                </details>
+            </li>
+            {{else}}
+            <li class="omp-row omp-muted">{{none}}</li>
+            {{/each}}
+        </ul>
+        {{#if more}}<button type="button" class="omp:btn omp-admin-more">{{_ "admin_show_more"}}</button>{{/if}}
+    </section>
+</template>
+
+<!-- The settings fields: the product's, then the platform's (terms of service, privacy policy), from their declarations -->
+<template name="AdminSettings">
+    <form class="omp-admin-settings">
+        {{#if ready}}
         {{#each field in settingsFields}}
-        {{#if field.textarea}}
-        <div class="row">
-            <div class="col-md-12">
-                    <form class="" role="form">
-                        <div class="form-group row mb-3">
-                            <label class="col-md-2 col-form-label text-md-end" for="setting-{{field.key}}">{{_ field.label}}</label>
-                            <div class="col-md-10">
-                                <textarea rows="5" class="form-control platform-setting" type="text" value={{field.value}} id="setting-{{field.key}}" data-key="{{field.key}}"></textarea>
-                            </div>
-                        </div>
-                    </form>
-            </div>
+        <div class="omp-field">
+            <label for="setting-{{field.key}}">{{_ field.label}}</label>
+            {{#if field.textarea}}
+            <textarea rows="6" class="omp:textarea platform-setting" id="setting-{{field.key}}" data-key="{{field.key}}">{{field.value}}</textarea>
+            {{else}}
+            <input type="text" class="omp:input platform-setting" value="{{field.value}}" id="setting-{{field.key}}" data-key="{{field.key}}" autocomplete="off">
+            {{/if}}
+            {{#if field.link}}<div><a class="omp-link omp-link-quiet" href="{{field.link.url}}" target="_blank" rel="noopener">{{_ field.link.label}}</a></div>{{/if}}
+        </div>
+        {{/each}}
+        <div role="alert">{{#if error}}<p class="omp-error">{{error}}</p>{{/if}}</div>
+        <div class="omp-form-buttons">
+            <button type="submit" class="omp:btn omp:btn-primary" id="save-settings">{{_ "shell_save"}}</button>
+            <span class="omp-muted" role="status">{{note}}</span>
         </div>
         {{else}}
-        <div class="row">
-            <div class="col-md-10">
-                    <form class="" role="form">
-                        <div class="form-group row mb-3">
-                            <label class="col-md-4 col-form-label text-md-end" for="setting-{{field.key}}">{{_ field.label}}</label>
-                            <div class="col-md-8">
-                                <input class="form-control platform-setting" type="text" value={{field.value}} id="setting-{{field.key}}" data-key="{{field.key}}">
-                            </div>
-                        </div>
-                    </form>
-            </div>
-            {{#if field.link}}
-            <div class="col-md-2">
-                <a href="{{field.link.url}}" target="_blank" rel="noopener">
-                    <button type="button" class="btn btn-info"><i class="{{field.link.icon}}"></i> {{_ field.link.label}}</button>
-                </a>
-            </div>
-            {{/if}}
-        </div>
+        <p class="omp-muted">{{_ "loading"}}</p>
         {{/if}}
-        {{/each}}
-        <!-- Save Settings -->
-        <div class="row">
-            <div class="col-md-12">
-                <button type="button" class="btn btn-primary" id="save-settings"><i class="fa fa-save"></i> {{_ "save_changes"}}</button>
-            </div>
-        </div>
-    </div>
+    </form>
 </template>

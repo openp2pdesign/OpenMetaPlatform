@@ -1,26 +1,20 @@
 <template name="ConfirmUserDelete">
-  <div class="confirm-user-delete">
-      <div class="modal fade">
-          <div class="modal-dialog">
-              <div class="modal-content">
-                  <div class="modal-header">
-                      <button type="button" class="close" data-bs-dismiss="modal"><i class="fa fa-times" aria-hidden="true"></i></button>
-                      <h2 class="modal-title">{{_ "confirmation_request"}}</h2>
-                  </div>
-                  <div class="modal-body">
-                      {{#with data}}
-                          <p>
-                              <span class="badge bg-danger">{{_ "danger"}}</span>
-                              {{{_ "delete_user" user_name=username }}}
-                          </p>
-                      {{/with}}
-                  </div>
-                  <div class="modal-footer">
-                      <button type="button" class="btn btn-info" data-bs-dismiss="modal" id="cancel">{{_ "cancel"}}</button>
-                      <button type="button" class="btn btn-danger" data-bs-dismiss="modal" id="confirm">{{_ "confirm"}}</button>
-                  </div>
-              </div>
-          </div>
-      </div>
-  </div>
+    <div class="modal fade omp-window" tabindex="-1" role="dialog" aria-labelledby="omp-window-title">
+        <div class="modal-dialog">
+            <form class="modal-content" novalidate>
+                <div class="modal-header">
+                    <h2 class="modal-title text-break" id="omp-window-title">{{_ "window_delete" name=username}}</h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{_ 'cancel'}}"></button>
+                </div>
+                <div class="modal-body">
+                    <p>{{_ "window_delete_user"}}</p>
+                    <div role="alert">{{#if error}}<p class="omp-error">{{error}}</p>{{/if}}</div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn" data-bs-dismiss="modal">{{_ "cancel"}}</button>
+                    <button type="submit" class="btn btn-danger" id="confirm">{{_ "delete"}}</button>
+                </div>
+            </form>
+        </div>
+    </div>
 </template>

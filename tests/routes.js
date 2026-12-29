@@ -5,6 +5,8 @@
 // any number of rows: its columns, its line "Showing # to # of # entries", whether every row in the page is whole, and
 // the row of this run, looked for with the list's own search: the project made here, or a user signed up here (not the
 // dev user: everyone always receives themselves, also when the list of the others is broken). Both are deleted at the end.
+// /admin has lists too, People and Projects (?tab=projects): `admin` says whether every row is whole (a name, a line below it, a
+// menu with the same entries), and what the page's own search finds for this run's user or project.
 // /projects/list is not a table: `list` says whether every row is whole, and what is in the row of this run's project.
 const { chromium } = require('playwright-core');
 const helpers = require('./omp/helpers.js');
@@ -12,7 +14,7 @@ const { base, loginWithPassword, ready, registerId } = helpers;
 const WRAPPER = '.dataTables_wrapper';
 // In the page: the visible text's length without what depends on the number of rows
 const readPage = wrapper => {
-  const hidden = [...document.querySelectorAll(['tbody', '.dataTables_info', '.dataTables_paginate'].map(s => `${wrapper} ${s}`).concat('.omp-projects').join())];
+  const hidden = [...document.querySelectorAll(['tbody', '.dataTables_info', '.dataTables_paginate'].map(s => `${wrapper} ${s}`).concat('.omp-projects', '.omp-admin .omp-rows', '.omp-profile .omp-profile-projects', '.omp-profile .omp-profile-discussions').join())];
   const before = hidden.map(e => e.style.display);
   hidden.forEach(e => { e.style.display = 'none'; });
   const text = document.body.innerText.replace(/\s+/g, ' ').replace(/[A-Za-z0-9]{17}/g, '<id>').replace(/\d/g, '#').length;
@@ -39,6 +41,12 @@ const readProjects = id => {
   const rows = [...document.querySelectorAll('.omp-project')], mine = rows.find(r => r.dataset.projectId === id);
   return { whole: rows.length > 0 && rows.every(r => { const x = read(r); return !!x.title && x.people && x.when && x.menu.length > 0; }), row: mine ? read(mine) : null };
 };
+// In the page: a list of Admin (client/templates/admin)
+const readAdmin = () => {
+  const row = r => ({ name: !!r.querySelector('.omp-row-text > *').textContent.trim(), about: r.querySelector('.omp-muted').textContent.trim(), menu: [...r.querySelectorAll('.omp-menu li')].map(e => e.textContent.trim()).filter(x => !/admin/.test(x)).join() });
+  const rows = [...document.querySelectorAll('.omp-admin .omp-rows > .omp-row')].map(row);
+  return { whole: rows.length > 0 && rows.every(r => r.name && r.about && r.menu && r.menu === rows[0].menu), rows: rows.length, menu: rows.length ? rows[0].menu : null, first: rows.length ? rows[0].about : null };
+};
 (async () => {
   const b = await chromium.launch({ channel: 'chrome' });
   const p = await (await b.newContext({ viewport: { width: 1400, height: 1000 } })).newPage();
@@ -47,6 +55,7 @@ const readProjects = id => {
   p.on('console', m => { if (m.type() === 'error' && !/unload is not allowed/.test(m.text())) errors.push(m.text()); });
   const out = {};
   let pid = null;
+  const title = 'Routes ' + Date.now().toString(36);
   const username = 'routes' + Date.now().toString(36), userId = await registerId(b, username);
   const visit = async (label, path) => {
     errors = [];
@@ -67,18 +76,26 @@ const readProjects = id => {
     if (tables.length) out[label].tables = tables;
     const list = await p.evaluate(readProjects, pid);
     if (list) out[label].list = list;
+    const search = await p.$('.omp-admin-search');
+    if (search) {
+      const { whole, menu } = await p.evaluate(readAdmin);
+      await search.fill(/projects/.test(path) ? title : username); await p.waitForTimeout(300);
+      const { rows, first } = await p.evaluate(readAdmin);
+      out[label].admin = { whole, menu, found: rows, first: first && first.replaceAll(username, '<user>') };
+    }
     out[label].errors = errors;
   };
   for (const r of ['/', '/login', '/tos', '/privacy', '/help', '/projects/list', '/me', '/admin']) await visit('anon ' + r, r);
   await loginWithPassword(p);
   pid = await p.evaluate(() => new Promise(r => Meteor.call('createProject', (e, x) => r(x))));
-  for (const r of ['/', '/tos', '/privacy', '/help', '/projects/list', '/me', '/admin', '/projects/' + pid]) await visit('user ' + r.replace(pid, '<pid>'), r);
+  await p.evaluate(([id, to]) => Meteor.callAsync('updateProjectFields', id, { title: { from: 'Title...', to } }), [pid, title]);
+  for (const r of ['/', '/tos', '/privacy', '/help', '/projects/list', '/me', '/admin', '/admin?tab=projects', '/admin?tab=settings', '/projects/' + pid]) await visit('user ' + r.replace(pid, '<pid>'), r);
   for (const [method, id] of [['deleteProject', pid], ['deleteUser', userId]]) {
     const error = await p.evaluate(([m, id]) => new Promise(r => Meteor.call(m, id, e => r(e ? e.message : null))), [method, id]);
     if (error) throw new Error(method + ': ' + error);
   }
   for (const k in out) out[k].url = out[k].url.replace(pid, '<pid>');
   require('fs').writeFileSync(process.argv[2], JSON.stringify(out, null, 1));
-  console.log(Object.entries(out).map(([k, v]) => `${k}: ${v.url} ${v.text}${(v.tables || []).map(t => ` [${t.columns.length} columns, ${t.whole ? 'whole' : 'NOT WHOLE'}, ${t.row ? t.row.of : 'no row of this run'}]`).join('')} ${v.errors.length ? 'ERR ' + v.errors.join('; ').slice(0, 100) : ''}`).join('\n'));
+  console.log(Object.entries(out).map(([k, v]) => `${k}: ${v.url} ${v.text}${(v.tables || []).map(t => ` [${t.columns.length} columns, ${t.whole ? 'whole' : 'NOT WHOLE'}, ${t.row ? t.row.of : 'no row of this run'}]`).join('')} ${v.admin ? JSON.stringify(v.admin) : ''} ${v.errors.length ? 'ERR ' + v.errors.join('; ').slice(0, 100) : ''}`).join('\n'));
   await b.close(); process.exit(0);
 })().catch(e => { console.error('FAIL', e); process.exit(1); });

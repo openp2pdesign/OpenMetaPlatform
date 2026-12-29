@@ -1,120 +1,67 @@
-// Load Pnotify
-import 'pnotify/dist/pnotify.css';
-import PNotify from 'pnotify';
-PNotify.prototype.options.styling = "bootstrap3";
-PNotify.prototype.options.styling = "fontawesome";
-// jquery
-import { $ } from 'meteor/jquery';
-
-// Import collection
+// Who is invited to a project: the owner or an admin changes the list, and
+// Save sends it whole (updateInvitedUsersToProject). The names suggested are
+// the people who share a project with the user (usersList); anyone else is
+// invited by their username, which the server checks.
+import { Meteor } from 'meteor/meteor';
+import { Template } from 'meteor/templating';
+import { ReactiveVar } from 'meteor/reactive-var';
 import { InvitedUsersToProjects } from '../../../../lib/collections/invited_users_to_projects.js';
+import { windowDoes } from '../../../lib/window.js';
 
-// Shared by this file's functions (they were implicit globals, which
-// Meteor 3's strict-mode modules don't allow).
-let user;
+// The name in the field goes to the list
+const add = function(instance) {
+    const input = instance.find('#new-user-invited');
+    const username = input.value.trim().replace(/^@/, '');
+    if (username && !instance.people.get().includes(username)) instance.people.set(instance.people.get().concat(username));
+    input.value = '';
+};
 
-/*****************************************************************************/
-/* InviteUsersToProject: Event Handlers */
-/*****************************************************************************/
-Template.InviteUsersToProject.events({
-        'click #confirm': function(event) {
-            event.preventDefault();
-            // Get the data from the form
-            var newInvitedUsersValues = $('#new-users-invited').select2('data');
-            var newInvitedUsersArray = [];
-            for (user in newInvitedUsersValues) {
-                newInvitedUsersArray.push(newInvitedUsersValues[user].id);
-            }
-            // Update the document
-            Meteor.call("updateInvitedUsersToProject", this._id, newInvitedUsersArray, function(error, result) {
-                if (error) {
-                    var errorNotice = new PNotify({
-                        type: 'error',
-                        title: 'Error',
-                        text: 'There was an error in inviting users',
-                        icon: 'fa fa-user-plus',
-                        addclass: 'pnotify stack-topright',
-                        animate: {
-                            animate: true,
-                            in_class: 'slideInDown',
-                            out_class: 'slideOutUp'
-                        },
-                        buttons: {
-                            closer: true,
-                            sticker: false
-                        }
-                    });
-                    errorNotice.get().click(function() {
-                        errorNotice.remove();
-                    });
-                } else {
-                    var successNotice = new PNotify({
-                        type: 'success',
-                        title: 'Success',
-                        text: 'Users successfully invited.',
-                        icon: 'fa fa-user-plus',
-                        addclass: 'pnotify stack-topright',
-                        animate: {
-                            animate: true,
-                            in_class: 'slideInDown',
-                            out_class: 'slideOutUp'
-                        },
-                        buttons: {
-                            closer: true,
-                            sticker: false
-                        }
-                    });
-                    successNotice.get().click(function() {
-                        successNotice.remove();
-                    });
-                }
-            });
-        }
+windowDoes('InviteUsersToProject', function(instance, project) {
+    // Before the list has arrived, saving would remove everyone
+    if (!instance.people.get()) return Promise.reject(new Error('not-ready'));
+    add(instance);
+    return Meteor.callAsync('updateInvitedUsersToProject', project._id, instance.people.get());
 });
 
-/*****************************************************************************/
-/* InviteUsersToProject: Helpers */
-/*****************************************************************************/
-Template.InviteUsersToProject.helpers({
-    data: function() {
-        if ( Meteor.subscribe("invitedUsersToProjects").ready()) {
-            var thisDoc = InvitedUsersToProjects.findOne({ 'projectId' : Template.instance().data._id });
-            return thisDoc;
-        }
-    },
-    allUsers: function() {
-        return Meteor.users.find().fetch();
-    },
-});
-
-/*****************************************************************************/
-/* InviteUsersToProject: Lifecycle Hooks */
-/*****************************************************************************/
-Template.InviteUsersToProject.onCreated(function () {
-    Meteor.subscribe("usersList");
-});
-
-Template.InviteUsersToProject.onRendered(function () {
-    // Icons for select2 options
-    function optionFormatIcon(icon) {
-        var originalOption = icon.element;
-        return '<i class="' + $(originalOption).data('icon') + '"></i> ' + icon.text;
-    }
-    // Enable select2. The list has only the people who share a project with
-    // the user (usersList): anyone else is invited by typing their username
-    // (tags), which the server checks (updateInvitedUsersToProject).
-    $('.select2-dropdown').select2({
-        tags: true,
-        dropdownAutoWidth: true,
-        width: '100%',
-        templateSelection: optionFormatIcon,
-        templateResult: optionFormatIcon,
-        allowHtml: true,
-        escapeMarkup: function(m) {
-            return m;
-        }
+Template.InviteUsersToProject.onCreated(function() {
+    this.people = new ReactiveVar(null);
+    const invited = this.subscribe('invitedUsersToProjects');
+    this.subscribe('usersList');
+    this.autorun(computation => {
+        if (!invited.ready()) return;
+        // Once: then the list is the one being edited
+        computation.stop();
+        const { users = [] } = InvitedUsersToProjects.findOne({ projectId: this.data._id }) || {};
+        this.people.set(users.map(user => user.username));
     });
 });
 
-Template.InviteUsersToProject.onDestroyed(function () {
+Template.InviteUsersToProject.helpers({
+    people: () => Template.instance().people.get(),
+    ready: () => !!Template.instance().people.get(),
+    notReady: () => Template.instance().people.get() ? null : 'disabled',
+    known: function() {
+        const people = Template.instance().people.get() || [];
+        return Meteor.users.find({}, { sort: { username: 1 } }).map(user => user.username)
+            .filter(username => username && username !== this.createdBy && !people.includes(username));
+    }
+});
+
+Template.InviteUsersToProject.events({
+    'click #add-user': function(event, instance) {
+        if (!instance.people.get()) return;
+        add(instance);
+        instance.find('#new-user-invited').focus();
+    },
+    'keydown #new-user-invited': function(event, instance) {
+        // Enter adds the name; with an empty field, it saves
+        if (event.key !== 'Enter' || !event.currentTarget.value.trim() || !instance.people.get()) return;
+        event.preventDefault();
+        add(instance);
+    },
+    'click [data-remove]': function(event, instance) {
+        const username = event.currentTarget.getAttribute('data-remove');
+        instance.people.set(instance.people.get().filter(name => name !== username));
+        instance.find('#new-user-invited').focus();
+    }
 });

@@ -417,6 +417,59 @@
   gap: 0.5rem;
 }
 
+/* ---------------- Admin (client/templates/admin) */
+.omp-admin {
+  max-width: var(--omp-look-admin-width);
+  margin: 0 auto;
+}
+.omp-admin > h1 {
+  font-size: var(--omp-look-text-page);
+}
+.omp-admin > .omp-tabs {
+  margin: 0.75rem 0 1.25rem;
+  border-bottom: 1px solid var(--omp-look-sidebar-line);
+}
+.omp-admin > .omp-tabs > a {
+  min-height: 2.25rem;
+  margin-bottom: -1px;
+}
+.omp-admin-search {
+  width: 15rem;
+  margin-bottom: 0.625rem;
+}
+.omp-user-admin {
+  width: var(--omp-look-user-admin);
+  height: var(--omp-look-user-admin);
+}
+.omp-admin-name {
+  font-size: var(--omp-look-text-part);
+  font-weight: var(--omp-shell-weight);
+}
+.omp-admin-badge {
+  margin-left: 0.25rem;
+  padding: 0.0625rem 0.375rem;
+  border-radius: var(--omp-look-radius);
+  background: var(--omp-shell-lines);
+  color: var(--omp-look-ink-soft);
+  font-size: var(--omp-shell-text-2);
+  font-weight: normal;
+}
+.omp-admin-count {
+  width: 5rem;
+}
+.omp-admin-more,
+.omp-admin-note {
+  margin-top: 0.75rem;
+}
+.omp-admin-settings {
+  display: grid;
+  gap: 1rem;
+  max-width: var(--omp-look-settings-width);
+}
+.omp-admin-settings .omp-form-buttons {
+  align-items: center;
+}
+
 @media (max-width: 1023.98px) {
   .omp-login {
     flex-direction: column;
@@ -551,5 +604,24 @@
   }
   .omp-help-lines > div {
     display: block;
+  }
+}
+@media (max-width: 767.98px), (pointer: coarse) {
+  .omp-admin > .omp-tabs > a {
+    min-height: 2.75rem;
+  }
+  .omp-admin-projects .omp-row-link {
+    display: flex;
+    align-items: center;
+    min-height: 2.75rem;
+    margin-block: -0.75rem -0.25rem;
+  }
+}
+@media (max-width: 767.98px) {
+  .omp-admin-search {
+    width: 100%;
+  }
+  .omp-admin-count {
+    display: none;
   }
 }

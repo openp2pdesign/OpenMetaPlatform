@@ -118,7 +118,7 @@ const fieldsFrom = (p, anon, pub) => p.evaluate(([anon, pub]) => new Promise(asy
   check('stored document is flat, one document', [await settings.countDocuments(), Object.values(saved).every(v => typeof v === 'string')], [1, true]);
 
   // The Admin page
-  await admin.goto(base + '/admin'); await admin.waitForSelector('#save-settings'); await admin.waitForTimeout(2000);
+  await admin.goto(base + '/admin?tab=settings'); await admin.waitForSelector('#save-settings'); await admin.waitForTimeout(2000);
   const inputs = await admin.$$eval('.platform-setting', e => e.map(x => [x.dataset.key, x.tagName.toLowerCase(), x.value]));
   check('admin page: one input per declared field', inputs.map(i => i[0]).sort(), Object.keys(declared).sort());
   check('admin page: input types', inputs.map(i => [i[0], i[1]]).sort(), Object.keys(declared).sort().map(k => [k, declared[k] === 'textarea' ? 'textarea' : 'input']));

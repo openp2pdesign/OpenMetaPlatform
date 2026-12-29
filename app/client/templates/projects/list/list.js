@@ -12,6 +12,7 @@ import PNotify from 'pnotify';
 import 'datatables.net-bs5/css/dataTables.bootstrap5.css';
 import { productItems } from '../../../../lib/product.js';
 import { VIEW_GROUPS } from '../../../../lib/view_groups.js';
+import { openWindow } from '../../../lib/window.js';
 import { isMine, myProjects, peopleOf, dayOf } from '../../../lib/my_projects.js';
 
 const FILTERS = [
@@ -117,10 +118,10 @@ Template.ProjectRow.helpers({
     }
 });
 Template.ProjectRow.events({
-    'click .invite-project': function() {
-        Modal.show('InviteUsersToProject', this.project);
+    'click .invite-project': function(event) {
+        openWindow(event, 'InviteUsersToProject', this.project);
     },
-    'click .delete-project': function() {
-        Modal.show('ConfirmProjectDelete', this.project);
+    'click .delete-project': function(event) {
+        openWindow(event, 'ConfirmProjectDelete', this.project);
     }
 });

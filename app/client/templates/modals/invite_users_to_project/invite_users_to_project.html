@@ -1,36 +1,35 @@
 <template name="InviteUsersToProject">
-  <div class="invite-users-to-project">
-      <div class="modal fade">
-          <div class="modal-dialog">
-              <div class="modal-content">
-                  <div class="modal-header">
-                      <button type="button" class="close" data-bs-dismiss="modal"><i class="fa fa-times" aria-hidden="true"></i></button>
-                      <h2 class="modal-title">{{_ "invite_users"}}</h2>
-                  </div>
-                  <div class="modal-body">
-                      {{#with allUsers}}
-                        <select class="select2-dropdown" name="states[]" multiple="multiple" id="new-users-invited">
-                            {{#with data}}
-                                {{#each users}}
-                                    <option selected="selected" data-option={{userId}} data-icon="fa fa-user">
-                                        {{username}}
-                                    </option>
-                                {{/each}}
-                            {{/with}}
-                            {{#each allUsers}}
-                                <option data-option={{_id}} data-icon="fa fa-user">
-                                    {{username}}
-                                </option>
-                            {{/each}}
-                        </select>
-                      {{/with}}
-                  </div>
-                  <div class="modal-footer">
-                      <button type="button" class="btn btn-info" data-bs-dismiss="modal" id="cancel">{{_ "cancel"}}</button>
-                      <button type="button" class="btn btn-danger" data-bs-dismiss="modal" id="confirm">{{_ "confirm"}}</button>
-                  </div>
-              </div>
-          </div>
-      </div>
-  </div>
+    <div class="modal fade omp-window" tabindex="-1" role="dialog" aria-labelledby="omp-window-title">
+        <div class="modal-dialog">
+            <form class="modal-content" novalidate>
+                <div class="modal-header">
+                    <h2 class="modal-title text-break" id="omp-window-title">{{_ "projects_invite"}}: {{title}}</h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{_ 'cancel'}}"></button>
+                </div>
+                <div class="modal-body">
+                    <p>{{_ "window_invite_text"}}</p>
+                    <ul class="omp-window-people" aria-label="{{_ 'projects_people'}}">
+                        {{#each username in people}}
+                        <li><span>@{{username}}</span><button type="button" class="btn-close" data-remove="{{username}}" aria-label="{{_ 'window_remove' name=username}}" title="{{_ 'window_remove' name=username}}"></button></li>
+                        {{else}}
+                        <li>{{#if ready}}{{_ "window_nobody"}}{{else}}{{_ "loading"}}{{/if}}</li>
+                        {{/each}}
+                    </ul>
+                    <div class="omp-window-field">
+                        <label for="new-user-invited">{{_ "username"}}</label>
+                        <div class="omp-window-add">
+                            <input class="form-control" id="new-user-invited" list="omp-window-known" autocomplete="off" autocapitalize="none" spellcheck="false">
+                            <button type="button" class="btn" id="add-user">{{_ "window_add"}}</button>
+                        </div>
+                        <datalist id="omp-window-known">{{#each user in known}}<option value="{{user}}"></option>{{/each}}</datalist>
+                    </div>
+                    <div role="alert">{{#if error}}<p class="omp-error">{{error}}</p>{{/if}}</div>
+                </div>
+                <div class="modal-footer">
+                    <button type="submit" class="btn btn-primary" id="confirm" disabled={{notReady}}>{{_ "shell_save"}}</button>
+                    <button type="button" class="btn" data-bs-dismiss="modal">{{_ "cancel"}}</button>
+                </div>
+            </form>
+        </div>
+    </div>
 </template>

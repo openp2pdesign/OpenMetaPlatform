@@ -1,78 +1,13 @@
 // The app's tables, drawn by the dataTable template (client/lib/data_table):
-// {{> dataTable table=Tables.Projects selector=... class="..."}}. The product
+// {{> dataTable table=Tables.Discussions selector=... class="..."}}. The product
 // adds its own tables to Tables (imports/product/ui/tables.js).
 import { Template } from 'meteor/templating';
-import { Meteor } from 'meteor/meteor';
 import moment from 'moment';
-import { Projects } from '../../lib/collections/projects.js';
 import { Discussions } from '../../lib/collections/discussions.js';
 
 export const Tables = {};
 
 Template.registerHelper('Tables', Tables);
-
-// Table of users
-Tables.Users = {
-    collection: Meteor.users,
-    pub: "adminUsers",
-    columns: [{
-        data: "username",
-        title: '<i class="fa fa-id-card" aria-hidden="true"></i> Username'
-    }, {
-        data: "emails.[0].address",
-        title: '<i class="fa fa-envelope" aria-hidden="true"></i> E-mail'
-    }, {
-        data: "profile.firstName",
-        title: '<i class="fa fa-user" aria-hidden="true"></i> Name'
-    }, {
-        data: "profile.lastName",
-        title: '<i class="fa fa-user" aria-hidden="true"></i> Surname'
-    }, {
-        data: "profile.bio",
-        title: '<i class="fa fa-user-circle-o" aria-hidden="true"></i> Bio'
-    }, {
-        // Roles are in the role-assignment collection since alanning:roles 3
-        title: '<i class="fa fa-graduation-cap" aria-hidden="true"></i> Roles',
-        tmpl: Template.UserRoles
-    }, {
-        title: "Actions",
-        tmpl: Template.EditUser
-    }],
-    responsive: true,
-    autoWidth: false
-};
-
-// Table of projects (the Admin page)
-Tables.Projects = {
-    collection: Projects,
-    pub: "projects",
-    columns: [{
-        data: "_id",
-        title: '<i class="fa fa-file" aria-hidden="true"></i> ID'
-    }, {
-        data: "title",
-        title: '<i class="fa fa-book" aria-hidden="true"></i> Title'
-    }, {
-        data: "createdBy",
-        title: '<i class="fa fa-user" aria-hidden="true"></i> Created by'
-    }, {
-        data: "createdAt",
-        title: '<i class="fa fa-clock-o" aria-hidden="true"></i> Created at',
-        render: function(val, type, doc) {
-            if (val instanceof Date) {
-                return moment(val).calendar() + " -- " + val;
-            } else {
-                return "Never";
-            }
-        }
-    }, {
-        title: '<i class="fa fa-tasks" aria-hidden="true"></i> Actions',
-        tmpl: Template.EditProject
-    }],
-    responsive: true,
-    autoWidth: false
-};
-
 
 // Table of discussions
 Tables.Discussions = {

@@ -8,6 +8,7 @@ import { Tracker } from 'meteor/tracker';
 import { ReactiveVar } from 'meteor/reactive-var';
 import { i18n } from 'meteor/universe:i18n';
 import { SimpleChat } from 'meteor/cesarve:simple-chat/config';
+import '../../lib/user_circle.js';
 import { currentProjectId, currentProject } from '../../lib/current_project.js';
 import { dockState, projectRoom, roomTitle, setDockOn, dockIsOn, dockInModal, unreadMessages, browserTabVisible } from '../../lib/chat_dock.js';
 
@@ -212,10 +213,6 @@ Template.ChatDock.helpers({
         const user = Meteor.user();
         const profile = (user && user.profile) || {};
         return [profile.firstName, profile.lastName].filter(Boolean).join(' ') || me();
-    },
-    avatar: function() {
-        const user = Meteor.user();
-        return user && user.profile && user.profile.avatar;
     }
 });
 

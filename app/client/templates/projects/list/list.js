@@ -1,6 +1,5 @@
 // The projects of the user, and those they are invited to, in one list: the
-// last changed first. (An admin can read every project: the others are on the
-// Admin page.)
+// last changed first.
 import { Meteor } from 'meteor/meteor';
 import { Template } from 'meteor/templating';
 import { ReactiveVar } from 'meteor/reactive-var';
@@ -11,13 +10,9 @@ import PNotify from 'pnotify';
 // DataTables' Bootstrap CSS (DataTables itself: client/lib/data_table), for
 // the pages that still have tables
 import 'datatables.net-bs5/css/dataTables.bootstrap5.css';
-import { Projects } from '../../../../lib/collections/projects.js';
-import { InvitedUsersToProjects } from '../../../../lib/collections/invited_users_to_projects.js';
 import { productItems } from '../../../../lib/product.js';
 import { VIEW_GROUPS } from '../../../../lib/view_groups.js';
-import { getLanguage } from '../../../lib/i18n.js';
-import { userColor } from '../../../lib/presence.js';
-import { initialOf } from '/imports/platform/look/header.js';
+import { isMine, myProjects, peopleOf, dayOf } from '../../../lib/my_projects.js';
 
 const FILTERS = [
     { id: 'all', label: 'projects_all' },
@@ -27,9 +22,6 @@ const FILTERS = [
 // The people shown in a row; the others are a number
 const PEOPLE = 3;
 
-const isMine = project => project.createdByID === Meteor.userId();
-const invitedTo = projectId => (InvitedUsersToProjects.findOne({ projectId: projectId }) || {}).users || [];
-
 // The product's items in a project: of every kind, but not those that only
 // hold others (OpenMetaDesign's processes hold the activities)
 const holders = Object.values(productItems).map(item => item.parent).filter(Boolean);
@@ -37,14 +29,6 @@ const countItems = project => Object.values(productItems).filter(item => !holder
     const lists = item.chain.length === 1 ? [project[item.chain[0]]] : (project[item.chain[0]] || []).map(parent => parent[item.chain[1]]);
     return sum + lists.reduce((count, list) => count + (list || []).length, 0);
 }, 0);
-
-// "Today", "Yesterday", "19 December", "19 December 2025"
-const dayOf = function(date) {
-    const day = moment(date);
-    if (day.isSame(moment(), 'day')) return i18n.__('projects_today');
-    if (day.isSame(moment().subtract(1, 'day'), 'day')) return i18n.__('projects_yesterday');
-    return day.format(day.isSame(moment(), 'year') ? 'D MMMM' : 'D MMMM YYYY');
-};
 
 Template.ProjectsList.onCreated(function() {
     this.filter = new ReactiveVar('all');
@@ -62,8 +46,7 @@ Template.ProjectsList.helpers({
         if (!instance.subscriptionsReady()) return [];
         const filter = instance.filter.get();
         const words = instance.search.get().trim().toLowerCase();
-        const shared = InvitedUsersToProjects.find({ 'users.userId': Meteor.userId() }).map(invited => invited.projectId);
-        return Projects.find({ $or: [{ createdByID: Meteor.userId() }, { _id: { $in: shared } }] }, { sort: { lastUpdatedAt: -1 } }).fetch()
+        return myProjects()
             .filter(project => filter === 'all' || (filter === 'mine') === isMine(project))
             .filter(project => !words || (project.title + ' ' + project.description).toLowerCase().includes(words));
     },
@@ -120,7 +103,6 @@ Template.ProjectRow.helpers({
         return moment(this.project.lastUpdatedAt).format('DD-MM-YYYY HH:mm');
     },
     day: function() {
-        getLanguage();
         return dayOf(this.project.lastUpdatedAt);
     },
     by: function() {
@@ -134,10 +116,6 @@ Template.ProjectRow.helpers({
         return isMine(this.project) || Roles.userIsInRole(Meteor.userId(), 'admin');
     }
 });
-// The owner, then the people invited
-const peopleOf = project => [{ userId: project.createdByID, username: project.createdBy }].concat(invitedTo(project._id))
-    .map(user => ({ username: user.username, color: userColor(user.userId), initial: initialOf(user.username) }));
-
 Template.ProjectRow.events({
     'click .invite-project': function() {
         Modal.show('InviteUsersToProject', this.project);

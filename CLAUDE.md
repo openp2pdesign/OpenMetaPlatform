@@ -66,7 +66,7 @@ Checked on the server in every method, first, with `this.userId` (`app/server/li
 - `project.createdByID` and `createdBy` are set on insert only: no update changes them (an explicit `$set` is stripped).
 - `editProjectField` changes only `title`, `description`, `release`, `license` and the product's `editableProjectFields` (OMD: `community`, `designers`); any other field is a `Meteor.Error('invalid-field')`.
 - Comments (`updateDiscussion`): the author and the date come from the server (logged-in user, server time), never from the arguments.
-- Chat (`server/chat.js`, simple-chat's `canRead`, `canPost`, `requireLogin`, `usernameFromUser`, `nameFromUser`, `avatarFromUser`): only the readers of the room's project (`canReadProject`) receive its messages, join it and mark messages as received or viewed; only its editors can post, checked before the message is saved; joining, receipts and views need a logged-in user; usernames, display names and avatars (the Gravatar of the account's email, not the client-writable `profile.avatar`) come from the server.
+- Chat (`server/chat.js`, simple-chat's `canRead`, `canPost`, `requireLogin`, `usernameFromUser`, `nameFromUser`, `avatarFromUser`): only the readers of the room's project (`canReadProject`) receive its messages, join it and mark messages as received or viewed; only its editors can post, checked before the message is saved; joining, receipts and views need a logged-in user; usernames and display names come from the server; no picture is stored (`client/lib/user_circle.js` draws the circle with the initial).
 
 `tests/permissions.js` checks the methods, `tests/visibility.js` who reads what.
 

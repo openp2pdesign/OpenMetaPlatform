@@ -18,9 +18,7 @@
                     {{#if currentUser}}
                         <li class="nav-item">
                             {{#linkTo route="Login" class="nav-link"}}
-                                {{#with currentUserData}}
-                                    <img src={{profile.avatar}} class="rounded-circle" /> {{_ "me"}}
-                                {{/with}}
+                                <img src="{{userCircle}}" alt="" width="34" height="34"> {{_ "me"}}
                             {{/linkTo}}
                         </li>
                         <li class="nav-item">

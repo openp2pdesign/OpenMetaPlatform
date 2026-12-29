@@ -1,6 +1,7 @@
 // Load Pnotify
 import 'pnotify/dist/pnotify.css';
 import PNotify from 'pnotify';
+import { userCircle } from '../../../lib/user_circle.js';
 PNotify.prototype.options.styling = "bootstrap3";
 PNotify.prototype.options.styling = "fontawesome";
 
@@ -11,8 +12,9 @@ var myStack = {
 };
 
 Template.MasterLayout.helpers({
-    currentUserData: function() {
-        return Meteor.user();
+    userCircle: function() {
+        const user = Meteor.user();
+        return userCircle(user && user._id, user && user.username);
     },
 });
 

@@ -93,6 +93,134 @@
   color: var(--omp-shell-ink-2);
 }
 
+/* ---------------- the profile (client/templates/me) */
+.omp-profile {
+  max-width: var(--omp-look-profile-width);
+  margin: 0 auto;
+}
+.omp-profile-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+.omp-profile-top > h1 {
+  flex: 1 1 auto;
+  font-size: var(--omp-look-text-page);
+}
+.omp-profile-top > .omp-choices {
+  gap: 0.25rem;
+}
+.omp-profile-card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 1.125rem;
+  margin-top: 0.875rem;
+  padding: 1.125rem;
+}
+.omp-user-large {
+  width: var(--omp-look-user-large);
+  height: var(--omp-look-user-large);
+  font-size: var(--omp-look-text-help);
+}
+.omp-profile-who {
+  flex: 1;
+  min-width: 12.5rem;
+  overflow-wrap: anywhere;
+}
+.omp-profile-who > h2 {
+  font-size: var(--omp-look-text-title);
+  line-height: 1.33;
+}
+.omp-profile-who > p {
+  max-width: 52ch;
+  margin-top: 0.5rem;
+  color: var(--omp-look-ink-soft);
+  font-size: var(--omp-look-text-part);
+  line-height: 1.5;
+  white-space: pre-line;
+}
+.omp-profile-note {
+  margin-top: 0.5rem;
+}
+.omp-profile-note + .omp-shell-signout {
+  margin-top: 1.125rem;
+}
+.omp-profile-part {
+  margin-top: 1.625rem;
+}
+.omp-profile-title {
+  display: flex;
+  align-items: baseline;
+  margin-bottom: 0.5rem;
+}
+.omp-profile-title > h2 {
+  flex: 1;
+  font-size: var(--omp-look-text-part);
+}
+/* In a list, a name that is a link */
+.omp-row-link {
+  color: var(--omp-shell-ink);
+  font-size: var(--omp-look-text-part);
+  font-weight: var(--omp-shell-weight);
+  text-decoration: none;
+}
+.omp-row-link:hover,
+.omp-profile-discussion:hover .omp-row-link {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.omp-link-quiet {
+  color: var(--omp-look-ink-soft);
+  font-size: var(--omp-shell-text-2);
+  font-weight: inherit;
+}
+.omp-profile-discussion {
+  align-items: flex-start;
+  color: var(--omp-shell-ink);
+  text-decoration: none;
+}
+.omp-profile-discussion .omp-row-text > span {
+  display: block;
+}
+.omp-profile-last {
+  color: var(--omp-look-ink-soft);
+}
+/* Full, as the marker of a discussion */
+.omp-profile-bubble {
+  color: var(--omp-color-discuss);
+}
+.omp-profile-bubble > .omp-icon {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+.omp-profile-bubble svg {
+  fill: currentcolor;
+}
+.omp-profile-form {
+  display: grid;
+  gap: 0.875rem;
+  width: 100%;
+}
+.omp-account-form {
+  gap: 0.625rem;
+  padding: 0.75rem 0.875rem 0.875rem;
+  background: var(--omp-shell-surface);
+}
+.omp-profile-names {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+.omp-profile-names > * {
+  flex: 1 1 12.5rem;
+}
+.omp-form-buttons {
+  display: flex;
+  gap: 0.5rem;
+}
+
 @media (max-width: 1023.98px) {
   .omp-login {
     flex-direction: column;
@@ -147,5 +275,13 @@
     padding: 1.375rem 1.125rem 1.25rem;
     border-width: 1px 0;
     border-radius: 0;
+  }
+}
+@media (max-width: 767.98px), (pointer: coarse) {
+  .omp-profile-projects > .omp-row > .omp-row-link {
+    display: flex;
+    align-items: center;
+    min-height: 2.75rem;
+    margin-block: -0.625rem;
   }
 }

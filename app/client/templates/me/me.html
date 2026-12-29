@@ -1,65 +1,135 @@
+<!-- The user's profile (me.js). Every value is in imports/platform/look/look.css, the rules in pages.css. -->
 <template name="Me">
-    <div class="me">
-        <div class="row">
-            <div class="col-lg-12">
-                <h1>{{_ "my_profile"}}</h1>
+    <div class="omp-profile omp-ui">
+        {{#with user}}
+        <div class="omp-profile-top">
+            <h1>{{heading}}</h1>
+            <div class="omp-choices" role="group" aria-label="{{_ 'profile_looking'}}">
+                <button type="button" data-look="me" aria-pressed="{{mine}}">{{_ "profile_you"}}</button>
+                <button type="button" data-look="others" aria-pressed="{{others}}">{{_ "profile_others"}}</button>
             </div>
         </div>
-        <div class="row">
-            <div class="col-md-2">
-                        {{#with currentUserData}}
-                            <img src={{profile.avatar_large}} class="img-rounded img-fluid"/>
-                        {{/with}}
-                        <a href="http://en.gravatar.com/" target="_blank">
-                            <button type="button" class="btn btn-sm btn-primary change-avatar"><i class="fa fa-user" aria-hidden="true"></i> {{_ "change_my_avatar"}}</button>
-                        </a>
+        <section class="omp-box omp-profile-card" aria-label="{{heading}}">
+            {{#if editing}}
+            {{> ProfileForm user=user}}
+            {{else}}
+            <span class="omp-user omp-user-large" style="background-color: {{color}}" aria-hidden="true">{{initial}}</span>
+            <div class="omp-profile-who">
+                <h2>{{fullName}}</h2>
+                <div class="omp-muted">@{{username}}</div>
+                <p>{{profile.bio}}</p>
             </div>
-            <div class="col-md-8">
-                {{#with currentUserData}}
-                    <table class="table">
-                        <tbody>
-                            <tr>
-                                <td>{{_ "username"}}</td>
-                                <td>{{username}}</td>
-                            </tr>
-                            <tr>
-                                <td>{{_ "email"}}</td>
-                                <td>{{emails.[0].address}}</td>
-                            </tr>
-                            <tr>
-                                <td>{{_ "name"}}</td>
-                                <td>{{profile.firstName}}</td>
-                            </tr>
-                            <tr>
-                                <td>{{_ "surname"}}</td>
-                                <td>{{profile.lastName}}</td>
-                            </tr>
-                            <tr>
-                                <td>{{_ "bio"}}</td>
-                                <td>{{profile.bio}}</td>
-                            </tr>
-                        </tbody>
-                    </table>
-                {{/with}}
+            {{#if mine}}<button type="button" class="omp:btn omp-button-edit" id="edit-profile">{{> OmpIcon "ti ti-pencil"}} {{_ "edit"}}</button>{{/if}}
+            {{/if}}
+        </section>
+        <p class="omp-muted omp-profile-note">{{#if mine}}{{_ "profile_seen"}}{{else}}{{_ "profile_seen_projects"}}{{/if}}</p>
+
+        <section class="omp-profile-part" aria-labelledby="profile-projects">
+            <div class="omp-profile-title">
+                <h2 id="profile-projects">{{#if mine}}{{_ "profile_projects"}}{{else}}{{_ "profile_projects_shared"}}{{/if}}</h2>
+                {{#if mine}}{{#linkTo route="projectsList" class="omp-link omp-link-quiet"}}{{_ "profile_all_projects"}}{{/linkTo}}{{/if}}
             </div>
-            <div class="col-md-2">
-                <div class="row">
-                    <div class="col-lg-12">
-                        <button type="button" class="btn btn-sm btn-primary edit-user"><i class="fa fa-pencil-square-o"></i> {{_ "edit_my_profile"}}</button>
-                    </div>
+            <ul class="omp-box omp-rows omp-profile-projects">
+                {{#each project in projects}}
+                <li class="omp-row"><a href="{{pathFor 'projectsViz' data=project}}" class="omp-row-text omp-row-link">{{project.title}}</a><span class="omp-muted">{{day project.lastUpdatedAt}}</span></li>
+                {{else}}
+                <li class="omp-row omp-muted" role="status">{{#if ready}}{{_ "projects_none"}}{{else}}{{_ "projects_loading"}}{{/if}}</li>
+                {{/each}}
+            </ul>
+        </section>
+
+        {{#if mine}}
+        <section class="omp-profile-part" aria-labelledby="profile-discussions">
+            <div class="omp-profile-title"><h2 id="profile-discussions">{{_ "profile_discussions"}}</h2></div>
+            <ul class="omp-box omp-rows omp-profile-discussions">
+                {{#each discussion in discussions}}
+                <li>
+                    <a href="{{pathFor 'projectsViz' data=discussion.project}}" class="omp-row omp-profile-discussion">
+                    <span class="omp-profile-bubble">{{> OmpIcon "ti ti-message"}}</span>
+                    <span class="omp-row-text">
+                        <span class="omp-row-link">{{discussion.about}}</span>
+                        <span class="omp-profile-last">{{discussion.last}}</span>
+                        <span class="omp-muted">{{discussion.where}}</span>
+                    </span>
+                    </a>
+                </li>
+                {{else}}
+                <li class="omp-row omp-muted">{{#if ready}}{{_ "profile_no_discussions"}}{{else}}{{_ "loading"}}{{/if}}</li>
+                {{/each}}
+            </ul>
+        </section>
+
+        <section class="omp-profile-part" aria-labelledby="profile-account">
+            <div class="omp-profile-title"><h2 id="profile-account">{{_ "profile_account"}}</h2></div>
+            <div class="omp-box omp-rows">
+                <div class="omp-row">
+                    <div class="omp-row-text">{{_ "account_email"}}<div class="omp-muted">{{emails.[0].address}}</div></div>
+                    <button type="button" class="omp:btn" data-change="email" aria-expanded="{{open 'email'}}" aria-label="{{_ 'profile_change_email'}}">{{_ "profile_change"}}</button>
                 </div>
-                <div class="row">
-                    <div class="col-lg-12">
-                        <button type="button" class="btn btn-sm btn-warning change-password"><i class="fa fa-unlock" aria-hidden="true"></i> {{_ "change_my_password"}}</button>
-                    </div>
+                {{#if changing 'email'}}{{> AccountForm kind="email" user=user close=close}}{{/if}}
+                <div class="omp-row">
+                    <div class="omp-row-text">{{_ "password"}}</div>
+                    <button type="button" class="omp:btn" data-change="password" aria-expanded="{{open 'password'}}" aria-label="{{_ 'profile_change_password'}}">{{_ "profile_change"}}</button>
                 </div>
+                {{#if changing 'password'}}{{> AccountForm kind="password" user=user close=close}}{{/if}}
             </div>
-        </div>
-        <div class="row">
-            <!-- The list has the new look already, this page not yet -->
-            <div class="col-lg-12">
-                <div class="omp-look omp-ui">{{> ProjectsList}}</div>
-            </div>
-        </div>
+        </section>
+        {{/if}}
+        <div class="omp-muted omp-profile-note" role="status">{{note}}</div>
+        {{#if mine}}<button type="button" class="omp:btn omp-shell-signout">{{_ "profile_sign_out"}}</button>{{/if}}
+        {{/with}}
     </div>
+</template>
+
+<template name="ProfileForm">
+    <form class="omp-profile-form" id="profile-form">
+        <div class="omp-profile-names">
+            <div class="omp-field">
+                <label for="new-firstname">{{_ "name"}}</label>
+                <input class="omp:input" id="new-firstname" value="{{user.profile.firstName}}" autocomplete="given-name" required aria-invalid={{invalid}} aria-describedby="new-firstname-help">
+                <div class="omp-muted omp-wrong" id="new-firstname-help" aria-live="polite">{{#if invalid}}{{_ "account_write_firstName"}}{{/if}}</div>
+            </div>
+            <div class="omp-field">
+                <label for="new-lastname">{{_ "surname"}}</label>
+                <input class="omp:input" id="new-lastname" value="{{user.profile.lastName}}" autocomplete="family-name">
+            </div>
+        </div>
+        <div class="omp-field">
+            <label for="new-bio">{{_ "bio"}}</label>
+            <textarea class="omp:textarea" id="new-bio" rows="3">{{user.profile.bio}}</textarea>
+        </div>
+        <div role="alert">{{#if error}}<p class="omp-error">{{error}}</p>{{/if}}</div>
+        <div class="omp-form-buttons">
+            <button type="submit" class="omp:btn omp-button-edit" id="confirm">{{_ "shell_save"}}</button>
+            <button type="button" class="omp:btn" id="cancel">{{_ "cancel"}}</button>
+        </div>
+    </form>
+</template>
+
+<!-- A new e-mail, or a new password -->
+<template name="AccountForm">
+    <form class="omp-profile-form omp-account-form" id="{{kind}}-form" novalidate>
+        {{#if isEmail}}
+        <div class="omp-field">
+            <label for="new-email">{{_ "profile_new_email"}}</label>
+            <input class="omp:input" type="email" id="new-email" value="{{user.emails.[0].address}}" autocomplete="email">
+        </div>
+        {{else}}
+        <input type="text" autocomplete="username" value="{{user.username}}" hidden>
+        <div class="omp-field">
+            <label for="current-password">{{_ "profile_current_password"}}</label>
+            <input class="omp:input" type="password" id="current-password" autocomplete="current-password">
+        </div>
+        <div class="omp-field">
+            <label for="new-password">{{_ "account_new_password"}}</label>
+            <input class="omp:input" type="password" id="new-password" autocomplete="new-password" aria-describedby="new-password-help">
+            <div class="omp-muted" id="new-password-help">{{passwordHelp}}</div>
+        </div>
+        {{/if}}
+        <div role="alert">{{#if error}}<p class="omp-error">{{error}}</p>{{/if}}</div>
+        <div class="omp-form-buttons">
+            <button type="submit" class="omp:btn omp:btn-primary">{{_ "shell_save"}}</button>
+            <button type="button" class="omp:btn" data-cancel>{{_ "cancel"}}</button>
+        </div>
+    </form>
 </template>

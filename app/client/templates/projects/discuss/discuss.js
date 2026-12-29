@@ -20,9 +20,6 @@ Template.Discuss.helpers({
         var name = Meteor.user().profile.firstName + ' ' + Meteor.user().profile.lastName;
         return name;
     },
-    thisGravatar: function() {
-        return Meteor.user().profile.avatar;
-    },
 });
 
 /*****************************************************************************/

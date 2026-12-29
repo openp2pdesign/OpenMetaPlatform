@@ -42,7 +42,7 @@
         {{/if}}
         <div class="omp-chat-dock-body" role="tabpanel">
             {{#each room in shownRooms}}
-            {{> SimpleChatWindow roomId=room._id username=username name=fullName avatar=avatar showViewed=windowMarks loadMore=(_ "chat_load_more") inputTemplate="DiscussionInput"}}
+            {{> SimpleChatWindow roomId=room._id username=username name=fullName showViewed=windowMarks loadMore=(_ "chat_load_more") inputTemplate="DiscussionInput"}}
             {{/each}}
         </div>
         {{/if}}

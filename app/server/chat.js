@@ -6,10 +6,9 @@
 //   invited users and admins (simple-chat's canRead, 0.6.3; the others get an
 //   empty subscription and Meteor.Error('not-authorized'));
 // - posting in it needs canEditProject, checked before the message is saved.
-// Joining, receipts and views need a logged-in user, and usernames, display
-// names and avatars come from the server, not the client.
+// Joining, receipts and views need a logged-in user, and usernames and display
+// names come from the server, not the client.
 import { SimpleChat } from 'meteor/cesarve:simple-chat/config';
-import { Gravatar } from 'meteor/jparker:gravatar';
 import { canEditProject, canReadProject } from './lib/permissions.js';
 import { cleanDeletedProjectRoom } from './lib/project_chat.js';
 import { parseRoomId } from './lib/room_id.js';
@@ -32,15 +31,11 @@ SimpleChat.configure({
         }).join(' ');
         return name || user.username;
     },
-    // The Gravatar of the account's first email, the same URL that sign-up
-    // stores in profile.avatar (lib/accounts.js); not profile.avatar itself,
-    // which the client can change
-    avatarFromUser: function(user) {
-        var email = user.emails && user.emails[0] && user.emails[0].address;
-        return email ? Gravatar.imageUrl(email, {
-            size: 34,
-            default: 'identicon'
-        }) : undefined;
+    // No picture is stored: the chat draws a circle with the initial
+    // (client/lib/user_circle.js). Not left out: simple-chat would store the
+    // address that the client sends
+    avatarFromUser: function() {
+        return undefined;
     },
     // A page that had the room open closes: nothing stays of a room whose
     // project was deleted meanwhile

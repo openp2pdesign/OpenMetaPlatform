@@ -8,12 +8,18 @@ const { chromium } = require('playwright-core');
 const H = require('omp/helpers.js');
 
 const PEOPLE = ['anna', 'ben', 'carla', 'davide', 'elena'];
+// Name, surname, bio
+const PROFILES = {
+  anna: ['Anna', 'Riva', 'I grow vegetables, repair bikes and help neighbours start things together.'], ben: ['Ben', 'Costa', 'Electronics, radios and long evenings at the library.'],
+  carla: ['Carla', 'Neri', 'Teacher. I organise the open days.'], davide: ['Davide', 'Sala', 'Carpenter.'], elena: ['Elena', 'Moro', 'I run the workshops for the children.']
+};
 const day = n => new Date(Date.now() - n * 24 * 3600 * 1000);
 const PROJECTS = [{
   title: 'Community garden', description: 'A garden that the neighbours build, water and eat from together', owner: 'anna', invited: ['ben', 'carla'], when: 0, by: 'anna',
   notes: [['Raised beds', 'Six beds, 80 cm apart. The two near the wall stay for the children of the school.'], ['Watering rota', 'Two people a day, early in the morning. In August everybody waters in the evening too.'],
     ['Compost', 'Three bins, turned monthly. No cooked food, or the rats come back.'], ['Tool shed', 'Next to the library door. The key is at the desk.'], ['Open day', 'First Sunday of May, from 10 to 16. Carla prepares the invitation.']],
-  chat: [['anna', 'Good morning! I am moving the raised beds on the plan.'], ['ben', 'Fine, I will do the watering rota meanwhile.'], ['carla', 'Can we meet on Thursday about the open day?']]
+  chat: [['anna', 'Good morning! I am moving the raised beds on the plan.'], ['ben', 'Fine, I will do the watering rota meanwhile.'], ['carla', 'Can we meet on Thursday about the open day?']],
+  about: { 'Raised beds': [['ben', 'Is 60 cm between the beds enough for the wheelbarrow?'], ['anna', 'No, I will make it 80.']], 'Watering rota': [['anna', 'I can do Mondays.'], ['carla', 'Who waters in August, when most people are away?']] }
 }, {
   title: 'Repair evenings', description: 'Once a month we repair bikes, lamps and radios at the library', owner: 'ben', invited: ['anna', 'davide'], when: 1, by: 'ben',
   notes: [['What we repair', 'Bikes, lamps, radios and small kitchen machines. No washing machines.'], ['Spare parts', 'A list on the wall, one box for each kind.'], ['The next evening', 'Second Friday of January, at 18.']], chat: [['ben', 'Who brings the soldering irons?']]
@@ -37,6 +43,7 @@ const PROJECTS = [{
     if (known) pages[name] = p; else { await p.context().close(); pages[name] = await H.register(b, name); }
   }));
   const call = (name, ...args) => pages[name].evaluate(a => Meteor.callAsync(...a), args);
+  for (const name of PEOPLE) for (const [i, field] of ['FirstName', 'LastName', 'Bio'].entries()) await call(name, 'updateUser' + field, await pages[name].evaluate(() => Meteor.userId()), PROFILES[name][i]);
   const client = await H.mongodb().MongoClient.connect(H.mongoUrl); const projects = client.db().collection('projects');
   const ids = Object.fromEntries(await Promise.all(PEOPLE.map(async name => [name, await pages[name].evaluate(() => Meteor.userId())])));
   const hasNotes = await pages.anna.evaluate(() => 'notes' in require('/lib/product.js').productItems);
@@ -49,6 +56,12 @@ const PROJECTS = [{
     await call(example.owner, 'updateInvitedUsersToProject', id, example.invited);
     if (hasNotes) for (const [name, text] of example.notes) await call(example.by, 'addItem', id, 'notes', { title: name, text: text });
     for (const [name, text] of example.chat) await call(name, 'SimpleChat.newMessage', text, id + '-project', name, null, name);
+    // Messages about one note
+    const { notes = [] } = await projects.findOne({ _id: id });
+    for (const [title, messages] of Object.entries(example.about || {})) {
+      const note = notes.find(n => n.title === title);
+      if (note) for (const [name, text] of messages) await call(name, 'SimpleChat.newMessage', text, id + '-' + note._id, name, null, name);
+    }
     await projects.updateOne({ _id: id }, { $set: { lastUpdatedAt: day(example.when) } });
     console.log(example.title + ': ' + H.base + '/projects/' + id);
   }

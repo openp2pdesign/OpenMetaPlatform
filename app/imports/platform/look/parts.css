@@ -121,6 +121,7 @@
 /* A field with its name above; what it is for, or what is wrong, below */
 .omp-field {
   display: grid;
+  align-content: start;
   gap: 0.25rem;
   min-width: 0;
 }

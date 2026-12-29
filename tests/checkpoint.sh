@@ -16,7 +16,7 @@
 # Platform scripts: the vendored CSS files exist (APP), permissions.js,
 # visibility.js, settings.js, assets.js, actions.js, networks.js (the app must
 # run with ANALYSIS_URL: see tests/README.md), realtime-items.js, presence.js,
-# chat-dock.js, redraw.js (checks), and for a product with "layout": "shell" the
+# chat-dock.js, redraw.js, projects-list.js (checks), and for a product with "layout": "shell" the
 # shell's: shell.js, shell-edit.js, shell-notice.js, shell-leave.js,
 # shell-dialog.js, shell-pages.js, shell-header.js (checks); chat-trace.js, security.js,
 # security2.js, routes.js (traces). Then the product's own scripts, listed in its tests/app/suite.json
@@ -91,7 +91,7 @@ for t in permissions visibility settings assets actions networks; do
 done
 # Real-time collaboration (platform 0.4): the item operations, presence and the
 # form rules, the chat dock, the redraw helper
-for t in realtime-items presence chat-dock redraw; do
+for t in realtime-items presence chat-dock redraw projects-list; do
   run 600 "$tests/$t.js" "$L/$t.json"; check "$t" "$L/$t.txt"
 done
 # The shell, for a product that uses it (its chat and presence: chat-dock.js and

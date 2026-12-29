@@ -12,7 +12,10 @@ Template.OmpHeaderHome.helpers({
     home: () => Meteor.userId() ? 'projectsList' : 'home',
     projects: () => !!Meteor.userId(),
     // On the page of the projects itself
-    here: () => Router.current() && Router.current().route.getName() === 'projectsList'
+    here: function() {
+        const { route } = Router.current() || {};
+        return !!route && route.getName() === 'projectsList';
+    }
 });
 
 Template.OmpAccountMenu.helpers({

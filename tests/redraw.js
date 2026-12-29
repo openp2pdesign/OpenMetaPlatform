@@ -40,7 +40,7 @@ const stats = p => p.evaluate(() => require('/client/lib/redraw.js').redrawStats
   const pid = await callIn(A, 'createProject');
   await callIn(A, 'updateInvitedUsersToProject', pid, [nameB]);
   await A.goto(base + '/projects/' + pid);
-  await A.waitForSelector('.omp-presence-list', { timeout: 30000 });
+  await A.waitForSelector('.omp-presence-user', { timeout: 30000 });
   await A.waitForTimeout(2000);
   const first = await stats(A);
   console.log('project ' + pid + ', redraws on the page: ' + first.active);
@@ -51,7 +51,7 @@ const stats = p => p.evaluate(() => require('/client/lib/redraw.js').redrawStats
       await A.evaluate(() => Router.go('/projects'));
       await A.waitForTimeout(800);
       await A.evaluate(pid => Router.go('/projects/' + pid), pid);
-      await A.waitForSelector('.omp-presence-list', { timeout: 20000 });
+      await A.waitForSelector('.omp-presence-user', { timeout: 20000 });
       await A.waitForTimeout(1200);
       counts.push((await stats(A)).active);
     }
@@ -60,7 +60,7 @@ const stats = p => p.evaluate(() => require('/client/lib/redraw.js').redrawStats
   {
     const s0 = await stats(A);
     await B.goto(base + '/projects/' + pid);
-    await B.waitForSelector('.omp-presence-list', { timeout: 30000 });
+    await B.waitForSelector('.omp-presence-user', { timeout: 30000 });
     await callIn(B, 'SimpleChat.newMessage', 'a message', pid + '-project', nameB, '', nameB, null);
     await wait(2000);
     const s1 = await stats(A);

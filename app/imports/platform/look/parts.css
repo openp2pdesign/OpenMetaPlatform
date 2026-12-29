@@ -253,7 +253,7 @@
   max-width: var(--omp-look-page-width);
   margin: 0 auto;
 }
-.omp-page h1 {
+.omp-page-column h1 {
   font-size: var(--omp-look-text-page);
 }
 
@@ -318,6 +318,9 @@
 
 /* ---------------- a phone, and touch */
 @media (max-width: 767.98px), (pointer: coarse) {
+  .omp-choices > button {
+    min-height: calc(10 * var(--omp-shell-size));
+  }
   .omp-ui {
     /* iOS zooms into a field with smaller text */
     --font-size-min: 1rem;

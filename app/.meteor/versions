@@ -63,7 +63,6 @@ mongo@2.6.2
 mongo-decimal@0.2.0
 mongo-dev-server@1.1.1
 mongo-id@1.0.10
-natestrauser:font-awesome@4.6.3
 npm-mongo@6.18.1
 observe-sequence@2.0.1
 ordered-dict@1.2.1

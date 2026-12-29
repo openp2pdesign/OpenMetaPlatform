@@ -16,7 +16,6 @@ standard-minifier-js@3.3.0    # JS minifier run for production mode
 ecmascript@0.19.2              # Enable ECMAScript2015+ syntax in app code
 shell-server@0.7.2            # Server-side component of the `meteor shell` command
 accounts-password@3.3.4
-natestrauser:font-awesome
 useraccounts:bootstrap
 dynamic-import@0.8.2
 alanning:roles@4.0.0

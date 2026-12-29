@@ -29,9 +29,8 @@ const newPage = async b => (await b.newContext()).newPage();
 
 // Waits until Meteor has started on the page and is connected to the server, however long the bundle takes to load
 // (up to `timeout` ms). Before anything that uses Meteor in the page: never a fixed time after goto().
-// It does not wait for the page's "load" event, nor do the helpers' goto() (DOM_READY): the icon font's stylesheet comes
-// from a CDN (natestrauser:font-awesome), and when that connection stalls "load" never comes, though the page works:
-// goto() then fails after 30 seconds.
+// It does not wait for the page's "load" event, nor do the helpers' goto() (DOM_READY): a file from another site that
+// stalls (a product's map) would hold it back, though the page works.
 const DOM_READY = { waitUntil: 'domcontentloaded' };
 const ready = (p, timeout = 60000) => p.waitForFunction(() => {
   const M = window.Meteor; return document.readyState !== 'loading' && !!M && !!M.status && M.status().connected && !!(window.Package || {})['accounts-password'];

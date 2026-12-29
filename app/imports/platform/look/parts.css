@@ -68,11 +68,11 @@
 }
 /* A button that is neither the main one (omp:btn-primary, in the product's colour), nor Save, nor only an icon: white, a
    thin border */
-.omp-look .omp\:btn:not(.omp\:btn-ghost, .omp\:btn-primary, .omp-shell-save) {
+.omp-look .omp\:btn:not(.omp\:btn-ghost, .omp\:btn-primary, .omp-shell-save, .omp-button-edit) {
   border-color: var(--omp-shell-field);
   background: var(--color-base-100);
 }
-.omp-look .omp\:btn:not(.omp\:btn-ghost, .omp\:btn-primary, .omp-shell-save):hover {
+.omp-look .omp\:btn:not(.omp\:btn-ghost, .omp\:btn-primary, .omp-shell-save, .omp-button-edit):hover {
   background: var(--omp-shell-surface);
 }
 .omp-look .omp\:btn-ghost:hover {
@@ -81,6 +81,15 @@
 }
 .omp-look .omp\:btn-square .omp-icon {
   color: var(--omp-look-icon);
+}
+/* Edit, and Save what was edited (--omp-color-edit) */
+.omp-look .omp-button-edit {
+  border-color: transparent;
+  background: var(--omp-color-edit);
+  color: var(--omp-color-on-edit);
+}
+.omp-look .omp-button-edit:hover {
+  background: color-mix(in srgb, var(--omp-color-edit), #000 8%);
 }
 .omp-look .omp\:badge-outline {
   border-color: var(--omp-shell-field);
@@ -107,6 +116,69 @@
 }
 .omp-choices > [aria-pressed="true"] {
   background: var(--omp-look-on);
+}
+
+/* A field with its name above; what it is for, or what is wrong, below */
+.omp-field {
+  display: grid;
+  gap: 0.25rem;
+  min-width: 0;
+}
+.omp-field > label {
+  color: var(--omp-shell-ink-2);
+  font-size: var(--omp-shell-text-2);
+  font-weight: var(--omp-shell-weight);
+}
+.omp-field > :is(input, textarea) {
+  width: 100%;
+}
+.omp-field > textarea {
+  padding-block: 0.3125rem;
+  line-height: 1.55;
+}
+.omp-field > [aria-invalid="true"] {
+  --input-color: var(--omp-look-error);
+}
+.omp-field > .omp-wrong {
+  color: var(--omp-look-error);
+}
+/* What went wrong in a whole form (role="alert") */
+.omp-error {
+  padding: 0.5rem 0.625rem;
+  border-radius: var(--omp-look-radius);
+  background: var(--omp-look-error-paper);
+  color: var(--omp-look-error);
+}
+/* A link in a text, or a button that looks like one */
+.omp-link {
+  position: relative;
+  color: var(--omp-shell-ink);
+  font-weight: var(--omp-shell-weight);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+/* ---------------- a white box, and a list in it */
+.omp-box {
+  border: 1px solid var(--omp-look-list);
+  border-radius: var(--omp-look-radius-box);
+  background: var(--color-base-100);
+}
+.omp-rows > * + * {
+  border-top: 1px solid var(--omp-look-rows);
+}
+.omp-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 3rem;
+  padding: 0.625rem 0.75rem 0.625rem 0.875rem;
+}
+.omp-row-text {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 /* ---------------- tabs: a line under the one that is open (role="tab", or a link with aria-current) */
@@ -229,6 +301,14 @@
   display: flex;
   gap: 0.5rem;
 }
+.omp-header-links [aria-current="page"] {
+  background: var(--omp-shell-surface-2);
+}
+.omp-header-name {
+  color: var(--omp-shell-ink);
+  font-size: var(--omp-look-text-part);
+  font-weight: var(--omp-shell-weight);
+}
 .omp-header .omp-menu > summary {
   display: grid;
   place-items: center;
@@ -325,6 +405,12 @@
     /* iOS zooms into a field with smaller text */
     --font-size-min: 1rem;
   }
+  /* A link in a text is as tall as a finger, without moving the text */
+  .omp-link::before {
+    content: "";
+    position: absolute;
+    inset: -0.8125rem -0.375rem;
+  }
   .omp-header .omp-menu > summary {
     min-width: 2.75rem;
     min-height: 2.75rem;
@@ -337,7 +423,8 @@
 }
 @media (max-width: 767.98px) {
   .omp-header-projects:not(.omp-header-here),
-  .omp-header-links {
+  .omp-header-links:not(.omp-header-anonymous),
+  .omp-header-home-page {
     display: none;
   }
   .omp-page > main {

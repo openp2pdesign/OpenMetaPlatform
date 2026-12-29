@@ -25,7 +25,7 @@ async function login(b, user) {
   p.on('console', m => { if (/^Exception (in|from)/.test(m.text()) || m.type() === 'error' && !/unload/.test(m.text())) errs.push(user + ' ' + m.text().slice(0, 150)); });
   await p.goto(base + '/login'); await p.waitForSelector('#at-field-username_and_email');
   await p.fill('#at-field-username_and_email', user); await p.fill('#at-field-password', password);
-  await p.click('#at-btn'); await p.waitForURL('**/me', { timeout: 15000 });
+  await p.click('#at-btn'); await p.waitForURL('**/projects/list', { timeout: 15000 });
   return p;
 }
 let omd = true, M = '#activity-modal', W = M + ' .modal-content';

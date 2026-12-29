@@ -10,7 +10,7 @@
         {{else}}
         {{> BrandName}}
         {{/if}}
-        {{#if projects}}<span class="omp-header-projects {{#if here}}omp-header-here{{/if}}">{{_ "look_projects"}}</span>{{/if}}
+        {{#if projects}}<span class="omp-header-projects {{#if here}}omp-header-here{{/if}}">{{_ "look_projects"}}</span>{{else}}{{#if brand.logo}}<span class="omp-header-name">{{brand.name}}</span>{{/if}}{{/if}}
     {{/linkTo}}
     </nav>
 </template>

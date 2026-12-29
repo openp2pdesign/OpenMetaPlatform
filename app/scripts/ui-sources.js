@@ -21,9 +21,9 @@ const usesShell = () => {
     const manifest = path.join(slot, 'product.json');
     return fs.existsSync(manifest) && JSON.parse(fs.readFileSync(manifest, 'utf8')).layout === 'shell';
 };
-// The look of the platform's new pages (its values, parts.css, projects.css, and templates): for every product
+// The look of the platform's new pages (its values, parts.css, projects.css, pages.css, and templates): for every product
 const look = path.join(app, 'imports', 'platform', 'look');
-const LOOK_CSS = ['look.css', 'parts.css', 'projects.css'].map(name => path.join(look, name));
+const LOOK_CSS = ['look.css', 'parts.css', 'projects.css', 'pages.css'].map(name => path.join(look, name));
 // Not read, at the slot's root; and the build's own output
 const SLOT_EXCLUDED = ['node_modules', 'tests', 'public'];
 const CLIENT_EXCLUDED = [path.join(client, 'lib', 'ui')];

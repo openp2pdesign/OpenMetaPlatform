@@ -40,12 +40,12 @@ const ready = (p, timeout = 60000) => p.waitForFunction(() => {
 // logged-in page. makePage: how to open the page (default newPage).
 async function register(b, name, makePage = newPage) {
   const p = await makePage(b);
-  await p.goto(env.base + '/login', DOM_READY); await p.click('#at-signUp'); await p.waitForSelector('#at-field-password_again');
-  for (const id of await p.$$eval('.at-form input:not([type=hidden])', e => e.map(x => x.id))) {
+  await p.goto(env.base + '/login', DOM_READY); await p.click('#at-signUp'); await p.waitForSelector('#at-field-firstName');
+  for (const id of await p.$$eval('#at-pwd-form .omp-field input', e => e.map(x => x.id))) {
     const f = id.replace('at-field-', '');
     await p.fill('#' + id, f.startsWith('password') ? password : f === 'email' ? name + '@example.com' : f === 'username' ? name : 'X');
   }
-  await p.click('#at-btn'); await p.waitForURL('**/me', DOM_READY); await p.waitForTimeout(1000);
+  await p.click('#at-btn'); await p.waitForURL('**/projects/list', DOM_READY); await p.waitForTimeout(1000);
   return p;
 }
 // Signs up a new user and returns its id (its browser context is closed)
@@ -58,7 +58,7 @@ async function login(b, user, makePage = newPage) {
   const p = await makePage(b);
   await p.goto(env.base + '/login', DOM_READY); await p.waitForSelector('#at-field-username_and_email');
   await p.fill('#at-field-username_and_email', user); await p.fill('#at-field-password', password);
-  await p.click('#at-btn'); await p.waitForURL('**/me', DOM_READY); await p.waitForTimeout(1000); return p;
+  await p.click('#at-btn'); await p.waitForURL('**/projects/list', DOM_READY); await p.waitForTimeout(1000); return p;
 }
 // A logged-out page, once Meteor has started
 async function anonymous(b) {

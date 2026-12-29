@@ -79,7 +79,7 @@ const get = async u => { const r = await fetch(u); return { status: r.status, ty
   await p.goto(base + '/help'); await p.waitForTimeout(1500);
   await p.goto(base + '/login'); await p.waitForSelector('#at-field-username_and_email');
   await p.fill('#at-field-username_and_email', adminUser); await p.fill('#at-field-password', password);
-  await p.click('#at-btn'); await p.waitForURL('**/me'); await p.waitForTimeout(1000);
+  await p.click('#at-btn'); await p.waitForURL('**/projects/list'); await p.waitForTimeout(1000);
   const pid = await p.evaluate(() => new Promise(r => Meteor.call('createProject', (e, x) => r(x))));
   await p.goto(base + '/projects/' + pid); await p.waitForTimeout(4000);
   const logo = await p.$eval('nav img', i => [i.getAttribute('src'), i.naturalWidth > 0]).catch(() => null);

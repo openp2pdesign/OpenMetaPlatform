@@ -1,6 +1,6 @@
 /* The look of the platform: every colour, size, corner and shadow of the new pages, in this one file. To change the
    look, change the values here; the other files use the names only (parts.css: buttons, fields, menus, the header...;
-   ../shell/shell.css: the project page; client/templates/.../list.css: the projects).
+   ../shell/shell.css: the project page; projects.css: the projects; pages.css: the other pages).
    The values are those of the author's mockup (December 2026).
 
    - What belongs to a product is not here: its main colour, fonts and logo are in its tokens.json. A product without a
@@ -53,6 +53,12 @@
   --omp-user-9: #a21caf;
 
   /* ---------------- text */
+  /* The text of the pages that are read (Home, Help, Profile): softer than --omp-shell-ink, and darker for long texts */
+  --omp-look-ink-soft: #3a4068;
+  --omp-look-ink-read: #2c3259;
+  /* What is wrong, in a form */
+  --omp-look-error: #a3212f;
+  --omp-look-error-paper: #fbf1f3;
   --omp-shell-weight: 500;
   --omp-shell-text: 0.8125rem;
   --omp-shell-text-2: 0.75rem;
@@ -61,6 +67,17 @@
   --omp-look-text-item: 1rem;
   --omp-look-text-title: 1.125rem;
   --omp-look-text-page: 1.25rem;
+
+  /* The other pages. Home: its title, its description; the title of Help and of the sign-in page's product; a title in
+     Help; the texts that are read; the titles of Profile's parts */
+  --omp-look-text-home: 2.625rem;
+  --omp-look-text-home-2: 1.1875rem;
+  --omp-look-text-help: 1.625rem;
+  --omp-look-text-product: 1.75rem;
+  --omp-look-text-section: 1.1875rem;
+  --omp-look-text-lead: 1.0625rem;
+  --omp-look-text-read: 0.9375rem;
+  --omp-look-text-part: 0.875rem;
 
   /* ---------------- corners, shadows, lines */
   --omp-look-radius: 0.25rem;
@@ -82,6 +99,19 @@
   --omp-shell-header: 3rem;
   --omp-look-title: 3rem;
   --omp-look-page-width: 65rem;
+  /* The widths of the other pages: Home, Help and its list of contents, Admin and its settings, Profile, the sign-in form */
+  --omp-look-home-width: 70rem;
+  --omp-look-help-width: 62.5rem;
+  --omp-look-contents: 12.5rem;
+  --omp-look-admin-width: 60rem;
+  --omp-look-settings-width: 40rem;
+  --omp-look-profile-width: 45rem;
+  --omp-look-login-width: 23.75rem;
+  /* The product's logo on the sign-in page; a person on their profile, and in Admin; a tall button or field */
+  --omp-look-logo: 4.5rem;
+  --omp-look-user-large: 4.5rem;
+  --omp-look-user-admin: 1.75rem;
+  --omp-look-control-large: 2.25rem;
   /* The project page: the panel and its tabs, the sidebar (a tablet's rail below), the narrow bar that opens the
      panel, the phone's bottom bar and sheet */
   --omp-shell-panel: 320px;
@@ -99,6 +129,11 @@
     --omp-shell-panel: 340px;
   }
 }
+@media (max-width: 1023.98px) {
+  :root {
+    --omp-look-login-width: 27.5rem;
+  }
+}
 /* A phone, and wherever there is touch: 44px, larger text (16px in a field, or iOS zooms into it: parts.css) */
 @media (max-width: 767.98px), (pointer: coarse) {
   :root {
@@ -108,6 +143,15 @@
     --omp-shell-text-2: 0.8125rem;
     --omp-look-text-control: 0.875rem;
     --omp-shell-size: 0.275rem;
+    --omp-look-control-large: 2.875rem;
+  }
+}
+@media (max-width: 767.98px) {
+  :root {
+    --omp-look-text-home: 2rem;
+    --omp-look-text-home-2: 1.0625rem;
+    --omp-look-text-product: 1.3125rem;
+    --omp-look-logo: 2.75rem;
   }
 }
 

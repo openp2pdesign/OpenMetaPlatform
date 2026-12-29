@@ -1,6 +1,6 @@
 <template name="AppHelp">
     {{#if productPages.help}}
-        {{> Template.dynamic template=productPages.help}}
+        <div class="container">{{> Template.dynamic template=productPages.help}}</div>
     {{else}}
     <div class="app-help">
         <h1>{{_ "help"}}</h1>

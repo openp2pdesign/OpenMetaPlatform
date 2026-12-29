@@ -1,15 +1,17 @@
-<!-- The layout of the new look's pages (MasterLayout: the pages that are not rebuilt yet; imports/platform/shell/: the
-     project page) -->
+<!-- The layout of every page but the project's (imports/platform/shell/; MasterLayout: the classic project page). The
+     header is .omp-ui (the reset area); a page of the platform has omp-ui on its own root, because a product's Home and
+     Help (pages, in the contract) may be written with Bootstrap. -->
 <template name="PageLayout">
-    <div class="omp-look omp-page omp-ui">
-        <header class="omp-header">
-            {{> OmpHeaderHome}}
+    <div class="omp-look omp-page">
+        <header class="omp-header omp-ui">
+            {{#unless at "Login"}}{{> OmpHeaderHome}}{{/unless}}
             <span class="omp-header-title"></span>
-            <nav class="omp-header-links" aria-label="{{_ 'look_site'}}">
-                {{#linkTo route="AppHelp" class="omp:btn omp:btn-ghost"}}{{_ "help"}}{{/linkTo}}
-                {{#if isInRole 'admin'}}{{#linkTo route="admin" class="omp:btn omp:btn-ghost"}}{{_ "admin"}}{{/linkTo}}{{/if}}
+            <nav class="omp-header-links {{#unless currentUser}}omp-header-anonymous{{/unless}}" aria-label="{{_ 'look_site'}}">
+                {{#linkTo route="AppHelp" class="omp:btn omp:btn-ghost" aria-current=(current "AppHelp")}}{{_ "help"}}{{/linkTo}}
+                {{#if isInRole 'admin'}}{{#linkTo route="admin" class="omp:btn omp:btn-ghost" aria-current=(current "admin")}}{{_ "admin"}}{{/linkTo}}{{/if}}
+                {{#unless currentUser}}{{#unless at "Login"}}{{#linkTo route="Login" class=signInClass}}{{_ "account_sign_in"}}{{/linkTo}}{{/unless}}{{/unless}}
             </nav>
-            {{> OmpAccountMenu}}
+            {{#if currentUser}}{{> OmpAccountMenu}}{{/if}}
         </header>
         <main tabindex="-1">
             {{> yield}}

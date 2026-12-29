@@ -3,7 +3,8 @@ import { layoutName } from './layout_name.js';
 import productInfo from '/imports/product/product.json';
 
 Router.configure({
-    layoutTemplate: 'MasterLayout',
+    // The new look (client/templates/layouts/page_layout)
+    layoutTemplate: 'PageLayout',
     loadingTemplate: 'Loading',
     notFoundTemplate: 'NotFound'
 });
@@ -11,8 +12,6 @@ Router.configure({
 Router.route('projects/list', {
     name: 'projectsList',
     controller: 'ListController',
-    // The new look (client/templates/layouts/page_layout)
-    layoutTemplate: 'PageLayout',
     where: 'client'
 });
 
@@ -24,8 +23,8 @@ Router.route('projects/:_id', {
     },
     where: 'client',
     // A product with "layout": "shell": the shell's layout and project page
-    // (imports/platform/shell/) instead of MasterLayout and ProjectsViz
-    ...(layoutName(productInfo) === 'shell' ? { layoutTemplate: 'Shell', template: 'ShellProject' } : {})
+    // (imports/platform/shell/) instead of MasterLayout and ProjectsViz (the classic page, in Bootstrap)
+    ...(layoutName(productInfo) === 'shell' ? { layoutTemplate: 'Shell', template: 'ShellProject' } : { layoutTemplate: 'MasterLayout' })
 });
 
 
@@ -72,10 +71,9 @@ Router.route('help', {
 Router.route('/login', {
     name: 'Login',
     template: 'Login',
-    layoutTemplate: 'MasterLayout',
     onBeforeAction: function() {
         if (Meteor.userId()) {
-            Router.go('me');
+            Router.go('projectsList');
         } else {
             this.next();
         }

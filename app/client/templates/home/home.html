@@ -1,6 +1,6 @@
 <template name="Home">
     {{#if productPages.home}}
-        {{> Template.dynamic template=productPages.home}}
+        <div class="container">{{> Template.dynamic template=productPages.home}}</div>
     {{else}}
     <div class="home">
         <div class="row">

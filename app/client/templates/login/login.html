@@ -1,6 +1,39 @@
+<!-- Sign in, create an account, ask for a new password, choose it (the link in the e-mail): one form, by its mode
+     (login.js). Every value is in imports/platform/look/look.css, the rules in pages.css. -->
 <template name="Login">
-  <div class="login">
-    <h1>{{_ "sign_in"}}</h1>
-    {{> atForm}}
-  </div>
+    <div class="omp-login omp-ui">
+        <section class="omp-login-product" aria-label="{{_ 'account_about' name=brand.name}}">
+            {{#if brand.logo}}<img src="{{brand.logo.small}}" alt="">{{/if}}
+            <h2>{{> BrandName}}</h2>
+            <p>{{brand.description}}</p>
+        </section>
+        <section class="omp-login-form omp-box">
+            <h1>{{_ mode.title}}</h1>
+            {{#if intro}}<p class="omp-login-intro">{{intro}}</p>{{/if}}
+            <div role="alert">{{#if error}}<p class="omp-error">{{error}}</p>{{/if}}</div>
+            {{#if mode.fields}}
+            <form id="at-pwd-form" novalidate>
+                {{#each field in fields}}
+                <div class="omp-field {{#if field.half}}omp-login-half{{/if}}">
+                    <label for="at-field-{{field._id}}">{{_ field.label}}</label>
+                    <input class="omp:input" id="at-field-{{field._id}}" name="{{field._id}}" type={{field.type}} autocomplete={{field.autocomplete}} autocapitalize="off" spellcheck="false" aria-invalid={{field.invalid}} aria-describedby="at-help-{{field._id}}">
+                    <div class="omp-muted {{#if field.invalid}}omp-wrong{{/if}}" id="at-help-{{field._id}}" aria-live="polite">{{field.text}}</div>
+                </div>
+                {{/each}}
+                {{#if mode.password}}
+                <label class="omp-login-show"><input type="checkbox" class="omp-login-see" checked={{seen}}> {{_ "account_show_password"}}</label>
+                {{/if}}
+                <button type="submit" class="omp:btn omp:btn-primary" id="at-btn" aria-busy="{{busy}}">{{_ mode.button}}</button>
+                {{#if mode.terms}}
+                <p class="omp-muted">{{_ "account_terms"}} <a href="{{pathFor 'TOSPage'}}" target="_blank" class="omp-link">{{_ "terms_of_service"}}</a> {{_ "account_terms_and"}} <a href="{{pathFor 'PrivacyPage'}}" target="_blank" class="omp-link">{{_ "privacy_policy"}}</a>.</p>
+                {{/if}}
+            </form>
+            {{/if}}
+            <div class="omp-login-links">
+                {{#each link in mode.links}}
+                <span>{{#if link.before}}{{_ link.before}} {{/if}}<button type="button" class="omp-link" id="{{link.id}}" data-mode="{{link.mode}}">{{_ link.text}}</button></span>
+                {{/each}}
+            </div>
+        </section>
+    </div>
 </template>

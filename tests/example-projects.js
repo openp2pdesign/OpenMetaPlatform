@@ -54,13 +54,12 @@ const PROJECTS = [{
     const { title, description } = await projects.findOne({ _id: id });
     await call(example.owner, 'updateProjectFields', id, { title: { from: title, to: example.title }, description: { from: description, to: example.description } });
     await call(example.owner, 'updateInvitedUsersToProject', id, example.invited);
-    if (hasNotes) for (const [name, text] of example.notes) await call(example.by, 'addItem', id, 'notes', { title: name, text: text });
+    const noteIds = {};
+    if (hasNotes) for (const [name, text] of example.notes) noteIds[name] = (await call(example.by, 'addItem', id, 'notes', { title: name, text: text })).itemId;
     for (const [name, text] of example.chat) await call(name, 'SimpleChat.newMessage', text, id + '-project', name, null, name);
     // Messages about one note
-    const { notes = [] } = await projects.findOne({ _id: id });
     for (const [title, messages] of Object.entries(example.about || {})) {
-      const note = notes.find(n => n.title === title);
-      if (note) for (const [name, text] of messages) await call(name, 'SimpleChat.newMessage', text, id + '-' + note._id, name, null, name);
+      if (noteIds[title]) for (const [name, text] of messages) await call(name, 'SimpleChat.newMessage', text, id + '-' + noteIds[title], name, null, name);
     }
     await projects.updateOne({ _id: id }, { $set: { lastUpdatedAt: day(example.when) } });
     console.log(example.title + ': ' + H.base + '/projects/' + id);

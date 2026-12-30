@@ -13,7 +13,7 @@ const check = (what, got, want) => {
 (async () => {
   const b = await chromium.launch({ channel: 'chrome' });
   const mc = await mongodb().MongoClient.connect(mongoUrl), db = mc.db(), users = db.collection('users');
-  const t = Date.now().toString(36), names = ['adma' + t, 'admb' + t], title = 'Admin test ' + t;
+  const t = Date.now().toString(36), names = ['adma' + t, 'admb' + t, 'admc' + t, 'admd' + t], title = 'Admin test ' + t;
   const call = (p, ...a) => p.evaluate(x => Meteor.callAsync(...x), a);
   const user = name => users.findOne({ username: name });
   try {
@@ -58,6 +58,35 @@ const check = (what, got, want) => {
     await menu('.delete-project'); await admin.click('.modal .btn-danger'); await closed(); await admin.waitForTimeout(500);
     check('Delete a project', [await db.collection('projects').countDocuments({ _id: pid }), await focus()], [0, 'MAIN']);
     await open('', names[1]); await menu('.delete-user'); await admin.click('.modal .btn-danger'); await closed(); check('Delete a person', await users.countDocuments({ username: names[1] }), 0);
+
+    // The last admin, on the server. C and D are the only admins for a moment: the others' roles are put back
+    const roles = db.collection('role-assignment'), C = await register(b, names[2]), D = await register(b, names[3]);
+    const c = (await user(names[2]))._id, d = (await user(names[3]))._id;
+    const tried = (p, ...a) => p.evaluate(x => Meteor.callAsync(...x).then(() => 'done', e => e.error), a);
+    const left = async () => (await roles.find({ 'role._id': 'admin' }).toArray()).length;
+    await call(admin, 'addAdmin', c); await call(admin, 'addAdmin', d);
+    const others = await roles.find({ 'role._id': 'admin', 'user._id': { $nin: [c, d] } }).toArray();
+    const ghost = { _id: 'ghost' + t, user: { _id: 'nobody' + t }, role: { _id: 'admin' }, inheritedRoles: [{ _id: 'admin' }], scope: null };
+    try {
+      await roles.deleteMany({ _id: { $in: others.map(r => r._id) } });
+      const each = [];
+      for (let i = 0; i < 10; i++) {
+        const got = await Promise.all([tried(C, 'deleteAdmin', d), tried(D, 'deleteAdmin', c)]);
+        each.push([...got].sort().join() + ' ' + await left());
+        if (i < 9) await tried(got[0] === 'done' ? C : D, 'addAdmin', got[0] === 'done' ? d : c);
+      }
+      check('two admins remove each other at the same moment, 10 times: one stays', [...new Set(each)], ['done,not-authorized 1']);
+      const [last, id] = await roles.countDocuments({ 'user._id': c, 'role._id': 'admin' }) ? [C, c] : [D, d];
+      await roles.insertOne(ghost);
+      check('the last admin keeps the role and is not deleted (a role of nobody does not count)', [await tried(last, 'deleteAdmin', id), await tried(last, 'deleteUser', id), await users.countDocuments({ _id: id })], ['last-admin', 'last-admin', 1]);
+      await roles.deleteOne({ _id: ghost._id });
+      await tried(last, 'addAdmin', id === c ? d : c);
+      const got = await Promise.all([tried(C, 'deleteUser', d), tried(D, 'deleteUser', c)]);
+      check('two admins delete each other at the same moment: one stays', [got.filter(r => r === 'done').length, await users.countDocuments({ _id: { $in: [c, d] } }), await left()], [1, 1, 1]);
+    } finally {
+      await roles.deleteOne({ _id: ghost._id });
+      if (others.length) await roles.insertMany(others);
+    }
     check('no page errors', errors, []);
   } finally {
     const mine = { username: { $in: names } }, left = await users.find(mine).toArray();

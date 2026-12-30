@@ -13,6 +13,7 @@
 //   only the history of who edited it: it gives no rights.
 // - Delete a project, change who is invited: its owner or an admin.
 // - Admin methods: admins only. A user's profile: the user or an admin.
+// - There is always an admin: the last one is not removed, by nobody.
 import { Projects } from '../../lib/collections/projects.js';
 import { InvitedUsersToProjects } from '../../lib/collections/invited_users_to_projects.js';
 
@@ -36,6 +37,29 @@ export const requireAdmin = async function(userId) {
     if (!userId || !await Roles.userIsInRoleAsync(userId, 'admin')) {
         throw notAuthorized('Only admins can do this.');
     }
+};
+
+// Takes away the admin role of a user, or the user (remove() does it), unless
+// that is the last admin: 'last-admin'. One at a time, and the caller's own
+// role is checked when its turn comes: two admins who remove each other at the
+// same moment can't both do it. The queue is in this process: the app runs as
+// one (docker-compose.yml).
+let removals = Promise.resolve();
+export const removeUnlessLastAdmin = function(userId, targetUserId, remove) {
+    const removal = removals.then(async function() {
+        await requireAdmin(userId);
+        if (await isAdmin(targetUserId)) {
+            const others = (await Meteor.roleAssignment.find({ 'role._id': 'admin' }).fetchAsync())
+                .map(assignment => assignment.user._id).filter(id => id !== targetUserId);
+            // Only users who exist: a role may be left of one who doesn't
+            if (!await Meteor.users.findOneAsync({ '_id': { $in: others } }, { fields: { '_id': 1 } })) {
+                throw new Meteor.Error('last-admin', 'This is the only admin. Make another person admin first.');
+            }
+        }
+        await remove();
+    });
+    removals = removal.catch(() => {});
+    return removal;
 };
 
 // Throws unless the user calling the method is the user to change, or an admin.

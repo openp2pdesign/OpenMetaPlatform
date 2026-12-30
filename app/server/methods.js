@@ -19,7 +19,7 @@ import { removeProjectChat } from './lib/project_chat.js';
 import { recordInvitations, removeProjectInvitations } from './lib/project_invitations.js';
 import { removeNetworkResults } from './lib/network_results.js';
 import { parseRoomId } from './lib/room_id.js';
-import { requireLoggedIn, requireAdmin, requireSelfOrAdmin, requireProjectEditor, requireProjectOwnerOrAdmin, projectMemberIds } from './lib/permissions.js';
+import { requireLoggedIn, requireAdmin, removeUnlessLastAdmin, requireSelfOrAdmin, requireProjectEditor, requireProjectOwnerOrAdmin, projectMemberIds } from './lib/permissions.js';
 import { initialProject, editableProjectFields as productEditableFields, removeProjectData, discussionTarget, discussionAdded } from './product.js';
 import { settingsFields } from '../lib/product.js';
 let diff = require('deep-diff');
@@ -52,8 +52,7 @@ Meteor.methods({
     },
     'deleteAdmin': async function(userId) {
         check(userId, String);
-        await requireAdmin(this.userId);
-        await Roles.removeUsersFromRolesAsync(userId, 'admin');
+        await removeUnlessLastAdmin(this.userId, userId, () => Roles.removeUsersFromRolesAsync(userId, 'admin'));
     },
     'addAdmin': async function(userId) {
         check(userId, String);
@@ -62,13 +61,14 @@ Meteor.methods({
     },
     'deleteUser': async function(userId) {
         check(userId, String);
-        await requireAdmin(this.userId);
-        await Meteor.users.removeAsync({
-            '_id': userId
-        });
-        // Its role assignments too (alanning:roles doesn't remove them)
-        await Meteor.roleAssignment.removeAsync({
-            'user._id': userId
+        await removeUnlessLastAdmin(this.userId, userId, async function() {
+            await Meteor.users.removeAsync({
+                '_id': userId
+            });
+            // Its role assignments too (alanning:roles doesn't remove them)
+            await Meteor.roleAssignment.removeAsync({
+                'user._id': userId
+            });
         });
     },
     'updateUserFirstName': async function(userId, newFirstName) {

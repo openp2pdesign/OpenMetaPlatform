@@ -1,3 +1,6 @@
+// (not import: it makes the file strict, and the controller is a global)
+const { rememberPage } = require('../return_to.js');
+
 AdminController = RouteController.extend({
 
     // A place to put your subscriptions
@@ -56,6 +59,7 @@ AdminController = RouteController.extend({
             }
         } else {
             if (isAdminPath) {
+                rememberPage();
                 Router.go('home');
                 return;
             }

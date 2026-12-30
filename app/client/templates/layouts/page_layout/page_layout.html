@@ -4,14 +4,16 @@
 <template name="PageLayout">
     <div class="omp-look omp-page">
         <header class="omp-header omp-ui">
+            {{#if currentUser}}
+            {{> OmpHeaderSite}}
+            {{> OmpAccountMenu}}
+            {{else}}
             {{#unless at "Login"}}{{> OmpHeaderHome}}{{/unless}}
-            <span class="omp-header-title"></span>
-            <nav class="omp-header-links {{#unless currentUser}}omp-header-anonymous{{/unless}}" aria-label="{{_ 'look_site'}}">
-                {{#linkTo route="AppHelp" class="omp:btn omp:btn-ghost" aria-current=(current "AppHelp")}}{{_ "help"}}{{/linkTo}}
-                {{#if isInRole 'admin'}}{{#linkTo route="admin" class="omp:btn omp:btn-ghost" aria-current=(current "admin")}}{{_ "admin"}}{{/linkTo}}{{/if}}
-                {{#unless currentUser}}{{#unless at "Login"}}{{#linkTo route="Login" class=signInClass}}{{_ "account_sign_in"}}{{/linkTo}}{{/unless}}{{/unless}}
+            <nav class="omp-header-links" aria-label="{{_ 'look_site'}}">
+                {{#linkTo route="AppHelp" class="omp:btn omp:btn-ghost"}}{{_ "help"}}{{/linkTo}}
+                {{#unless at "Login"}}{{#linkTo route="Login" class=signInClass}}{{_ "account_sign_in"}}{{/linkTo}}{{/unless}}
             </nav>
-            {{#if currentUser}}{{> OmpAccountMenu}}{{/if}}
+            {{/if}}
         </header>
         <main tabindex="-1">
             {{> yield}}

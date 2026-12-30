@@ -1,4 +1,5 @@
 import { Template } from 'meteor/templating';
+import { signOut } from '../../../../lib/return_to.js';
 
 const at = function(name) {
     const { route } = Router.current() || {};
@@ -7,11 +8,10 @@ const at = function(name) {
 
 Template.PageLayout.helpers({
     at: at,
-    current: name => at(name) ? 'page' : null,
     // On a phone, Home has its own large button
     signInClass: () => 'omp:btn' + (at('home') ? ' omp-header-home-page' : '')
 });
 
 Template.PageLayout.events({
-    'click .omp-shell-signout': () => Meteor.logout(() => Router.go('/'))
+    'click .omp-shell-signout': () => signOut()
 });

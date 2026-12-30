@@ -35,8 +35,8 @@ if (!T.usesShell) { console.log('This product does not use the shell'); process.
     check('Stay: the same page, the text', !(await asked(A)) && at(A) === here && await A.inputValue(F) === 'Half a title');
     await A.click(BRAND); await ask(A); await A.click('.omp-shell-ask-discard');
     check('Discard: it leaves, nothing is saved', (await gone(A, '/projects/list')).after !== null && await stored(pid, 'title') === 'Community garden');
-    await T.openPage(A, pid); await openForm(A, 'heading'); await A.fill(F, 'Saved on leaving'); await A.click('.omp-shell-account summary'); await A.click('.omp-shell-account a[href="/projects/list"]'); await ask(A); await A.click('.omp-shell-ask-save');
-    check('Save (from the account menu): it is saved, then it leaves', (await gone(A, '/projects/list')).after !== null && await stored(pid, 'title') === 'Saved on leaving');
+    await T.openPage(A, pid); await openForm(A, 'heading'); await A.fill(F, 'Saved on leaving'); await A.click('.omp-header-pages a[href="/projects/list"]'); await ask(A); await A.click('.omp-shell-ask-save');
+    check('Save (from Projects in the bar): it is saved, then it leaves', (await gone(A, '/projects/list')).after !== null && await stored(pid, 'title') === 'Saved on leaving');
     // A conflict on that Save: it stays
     await T.openPage(A, pid); await openForm(A, 'description'); await A.fill(D, 'Mine'); await A.evaluate(() => Meteor.disconnect());
     await db.collection('projects').updateOne({ _id: pid }, { $set: { description: 'Theirs' } }); await A.click(BRAND); await ask(A); await A.click('.omp-shell-ask-save'); await A.evaluate(() => Meteor.reconnect());

@@ -58,6 +58,13 @@ const check = (what, got, want) => {
     check('a wrong password: one sentence, that does not say what is wrong', await alert(q), 'The username, the email or the password is not right.');
     await fill(q, { username_and_email: email, password }); await q.press('#at-field-password', 'Enter');
     check('sign in with the e-mail, with Enter', await inProjects(q), true);
+    // A link opened without an account: after the sign-in, that page; the time after, and after a sign-out, the projects
+    const signIn = async w => { await w.click('.omp-header-links a[href="/login"]'); await w.waitForSelector('#at-pwd-form'); await fill(w, { username_and_email: name, password }); await w.click('#at-btn'); };
+    const w = await newPage(b), out = async () => { await w.click('.omp-shell-account summary'); await w.click('.omp-shell-account .omp-shell-signout'); await w.waitForSelector('.omp-header-links a[href="/login"]'); await drawn(w); };
+    await w.goto(base + '/me?from=link', DOM_READY); await ready(w); await w.waitForURL(base + '/'); await signIn(w);
+    check('a link opened before the sign-in: then that page', await w.waitForURL('**/me?from=link', { ...DOM_READY, timeout: 15000 }).then(() => true, () => false), true);
+    await out(); check('Sign out: the home page', new URL(w.url()).pathname, '/'); await signIn(w);
+    check('after a sign-out: the projects', await inProjects(w), true); await w.context().close();
 
     // I forgot my password
     const r = await open();

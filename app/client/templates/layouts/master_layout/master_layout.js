@@ -1,6 +1,7 @@
 // Load Pnotify
 import 'pnotify/dist/pnotify.css';
 import PNotify from 'pnotify';
+import { signOut } from '../../../../lib/return_to.js';
 import { userCircle } from '../../../lib/user_circle.js';
 PNotify.prototype.options.styling = "bootstrap3";
 PNotify.prototype.options.styling = "fontawesome";
@@ -21,9 +22,7 @@ Template.MasterLayout.helpers({
 Template.MasterLayout.events({
     'click #signout': function(event) {
         event.preventDefault();
-        Meteor.logout(function() {
-            Router.go('/');
-        });
+        signOut();
     },
     'click .create-project': function(event, template) {
         event.preventDefault();

@@ -1,4 +1,5 @@
 import { Projects } from './collections/projects.js'
+import { takeRememberedPage } from './return_to.js';
 import { layoutName } from './layout_name.js';
 import productInfo from '/imports/product/product.json';
 
@@ -73,7 +74,8 @@ Router.route('/login', {
     template: 'Login',
     onBeforeAction: function() {
         if (Meteor.userId()) {
-            Router.go('projectsList');
+            // The page they came for, or else the projects
+            Router.go(takeRememberedPage() || 'projectsList');
         } else {
             this.next();
         }

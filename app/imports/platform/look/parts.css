@@ -278,17 +278,29 @@
   color: var(--omp-shell-ink-2);
   text-decoration: none;
 }
-.omp-header-home:hover .omp-header-projects {
-  text-decoration: underline;
-}
-.omp-header-here {
-  color: var(--omp-shell-ink);
-  font-weight: var(--omp-shell-weight);
-}
 .omp-header-home > img {
   width: auto;
   max-width: 8rem;
   height: 1.75rem;
+}
+/* A phone's: where one is, and the menu of the pages */
+.omp-header-menu,
+.omp-header-title {
+  display: none;
+}
+.omp-header-menu > ul {
+  right: auto;
+  left: 0;
+}
+.omp-header-menu > summary > .omp-icon {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+.omp-header-menu [aria-current] {
+  background: var(--omp-shell-surface-2);
+}
+.omp-header .omp-shell-account {
+  margin-left: auto;
 }
 .omp-header-title {
   flex: 1;
@@ -298,12 +310,53 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* The pages: links as high as the header, a light background when pointed at, a line under the one that is open */
+.omp-header-pages {
+  display: flex;
+  gap: 0.125rem;
+  align-self: stretch;
+  /* (the logo's box is wider than the logo) */
+  margin-left: -0.625rem;
+}
+.omp-header-pages > a {
+  display: flex;
+  position: relative;
+  z-index: 0;
+  align-items: center;
+  padding: 0 var(--omp-look-nav-space);
+  color: var(--omp-shell-ink-2);
+  font-size: var(--omp-look-text-nav);
+  font-weight: 400;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.omp-header-pages > a::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0.5rem 0;
+  border-radius: var(--omp-look-radius);
+}
+.omp-header-pages > a:hover::before {
+  background: var(--omp-shell-surface-2);
+}
+.omp-header-pages > [aria-current] {
+  color: var(--omp-shell-ink);
+  font-weight: var(--omp-shell-weight);
+}
+.omp-header-pages > [aria-current]::after {
+  content: "";
+  position: absolute;
+  right: var(--omp-look-nav-space);
+  bottom: -1px;
+  left: var(--omp-look-nav-space);
+  height: 2px;
+  background: var(--color-primary);
+}
 .omp-header-links {
   display: flex;
   gap: 0.5rem;
-}
-.omp-header-links [aria-current="page"] {
-  background: var(--omp-shell-surface-2);
+  margin-left: auto;
 }
 .omp-header-name {
   color: var(--omp-shell-ink);
@@ -504,10 +557,23 @@
   }
 }
 @media (max-width: 767.98px) {
-  .omp-header-projects:not(.omp-header-here),
-  .omp-header-links:not(.omp-header-anonymous),
+  .omp-header-pages,
   .omp-header-home-page {
     display: none;
+  }
+  .omp-header-menu,
+  .omp-header-title {
+    display: block;
+  }
+  .omp-header:has(.omp-header-menu) {
+    gap: 0;
+    padding: 0 0.625rem 0 0.25rem;
+  }
+  .omp-header-menu ~ .omp-header-home {
+    justify-content: center;
+  }
+  .omp-header-title {
+    margin-right: 0.5rem;
   }
   .omp-page > main {
     padding: 1rem 0.75rem 5rem;

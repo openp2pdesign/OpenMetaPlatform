@@ -4,11 +4,8 @@
 <template name="Shell">
     <div class="omp-look omp-shell">
         <header class="omp-header omp-shell-header omp-ui" inert={{behind}}>
-            {{> OmpHeaderHome}}
-            {{#if project}}<span class="omp-header-projects omp-shell-header-arrow">{{> OmpIcon "ti ti-chevron-right"}}</span>{{/if}}
-            <span class="omp-header-title">{{project.title}}</span>
+            {{> OmpHeaderSite}}
             <div class="omp-shell-people">
-                {{> OmpAccountMenu user=me}}
                 <ul class="omp-presence-list omp:flex omp:gap-1" aria-label="{{_ 'presence_here_now'}}">
                     {{#each user in others}}
                     <li class="omp-presence-user omp-user" style="background-color: {{user.color}}" title="@{{user.username}}" data-user-id="{{user.userId}}"><span aria-hidden="true">{{user.initial}}</span><span class="omp:sr-only">@{{user.username}}</span></li>
@@ -19,6 +16,7 @@
             {{#if project}}
             <button type="button" class="omp-shell-chat-button" data-open-panel="chat" aria-label="{{_ 'chat_button'}}" aria-controls="omp-shell-panel">{{> OmpIcon "ti ti-message"}}{{> ShellDot}}</button>
             {{/if}}
+            {{> OmpAccountMenu user=me}}
         </header>
         <div class="omp-shell-body">
             {{> yield}}

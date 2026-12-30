@@ -26,7 +26,7 @@
         </nav>
         <div class="omp-shell-center {{openSection.class}} {{#if grid}}omp-shell-grid{{/if}}" inert={{behind}}>
             <div class="omp-shell-title omp-ui">
-                <p class="omp-shell-crumbs"><span class="omp-shell-crumb-icon">{{> OmpIcon openSection.icon}}</span><span>{{_ openSection.name}}</span>{{> OmpIcon "ti ti-chevron-right"}}<span class="omp-shell-crumb-icon">{{> OmpIcon openView.icon}}</span><strong>{{_ openView.label}}</strong></p>
+                <p class="omp-shell-crumbs"><span class="omp-shell-crumb-project" title="{{project.title}}">{{project.title}}</span><span class="omp-shell-crumb-arrow">{{> OmpIcon "ti ti-chevron-right"}}</span><span class="omp-shell-crumb-icon">{{> OmpIcon openSection.icon}}</span><span>{{_ openSection.name}}</span>{{> OmpIcon "ti ti-chevron-right"}}<span class="omp-shell-crumb-icon">{{> OmpIcon openView.icon}}</span><strong>{{_ openView.label}}</strong></p>
             </div>
             <nav class="omp-shell-tabbar omp-tabs omp-ui" aria-label="{{_ openSection.name}}">
                 {{#each view in openSection.views}}

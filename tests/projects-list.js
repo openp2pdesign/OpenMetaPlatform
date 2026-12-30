@@ -52,7 +52,7 @@ const { wait, until, call } = T;
   for (const [w, h, touch] of [[1440, 900, false], [820, 1180, true], [390, 844, true]]) {
     const c = await b.newContext({ viewport: { width: w, height: h }, hasTouch: touch, isMobile: touch }); const p = await c.newPage(); await p.goto(T.base + '/', T.DOM_READY); await T.loginWithToken(p, token); await open(p);
     check(w + ': not wider than the screen', await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
-    if (touch) { await p.click('.omp-project summary'); await wait(200); const small = await p.$$eval('#create-project-button, .omp-projects-search, .omp-choices button, .omp-header summary, .omp-project summary, .omp-project .omp-menu[open] li > *', e => e.map(x => [x.textContent.trim() || x.className, Math.round(x.getBoundingClientRect().height)]).filter(x => x[1] < 44)); check(w + ': what is touched is 44px high', !small.length, small); }
+    if (touch) { await p.click('.omp-project summary'); await wait(200); const small = await p.$$eval('#create-project-button, .omp-projects-search, .omp-choices button, .omp-header summary, .omp-project summary, .omp-project .omp-menu[open] li > *', e => e.filter(x => x.checkVisibility()).map(x => [x.textContent.trim() || x.className, Math.round(x.getBoundingClientRect().height)]).filter(x => x[1] < 44)); check(w + ': what is touched is 44px high', !small.length, small); }
     if (w === 390 && T.usesShell) { await p.keyboard.press('Escape'); await p.click('#create-project-button'); await ready(p, w); }
     await c.close();
   }

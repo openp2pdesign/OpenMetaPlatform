@@ -95,6 +95,9 @@
   --omp-shell-button: 1.5rem;
   --omp-look-user: 1.625rem;
   --omp-look-user-small: 1.5rem;
+  /* A link of the header: its text, and the space at its sides */
+  --omp-look-text-nav: 0.875rem;
+  --omp-look-nav-space: 0.75rem;
   /* The header; the line with a view's title; the projects' page */
   --omp-shell-header: 3rem;
   --omp-look-title: 3rem;

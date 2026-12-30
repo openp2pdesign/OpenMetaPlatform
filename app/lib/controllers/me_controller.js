@@ -1,3 +1,6 @@
+// (not import: it makes the file strict, and the controller is a global)
+const { rememberPage } = require('../return_to.js');
+
 MeController = RouteController.extend({
 
     // A place to put your subscriptions
@@ -36,6 +39,7 @@ MeController = RouteController.extend({
             if (!!loggedInUser) {
                 this.next();
             } else {
+                rememberPage();
                 Router.go('home');
             }
     },

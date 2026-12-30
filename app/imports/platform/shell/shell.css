@@ -53,6 +53,16 @@
   display: flex;
   color: var(--omp-group-ink);
 }
+/* A long name gives its room to the others */
+.omp-shell-crumb-project {
+  flex-shrink: 1000;
+  min-width: 3rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.omp-shell-crumb-arrow {
+  display: flex;
+}
 .omp-shell-crumbs > strong {
   overflow: hidden;
   color: var(--omp-shell-ink);
@@ -311,7 +321,10 @@
 .omp-shell-people {
   display: flex;
   align-items: center;
-  gap: 0.25rem;
+  margin-left: auto;
+}
+.omp-shell-people ~ .omp-shell-account {
+  margin-left: 0;
 }
 /* The people that don't fit (layout.js) */
 .omp-shell-people-more {
@@ -320,10 +333,6 @@
 }
 .omp-shell-people > ul:not(:has(li)) {
   display: none;
-}
-.omp-shell-header-arrow {
-  margin-inline: -0.3125rem;
-  color: var(--omp-look-icon);
 }
 /* (the second is a phone's, in the header) */
 .omp-shell-panel-toggle,
@@ -825,6 +834,11 @@ button.omp-discuss-button:hover {
   }
   .omp-shell-chat-button {
     display: grid;
+  }
+  /* The project is in the header */
+  .omp-shell-crumb-project,
+  .omp-shell-crumb-arrow {
+    display: none;
   }
   .omp-shell-title {
     height: 3.25rem;

@@ -17,7 +17,7 @@
      one is: the project, or the page -->
 <template name="OmpHeaderSite">
     <details class="omp-menu omp-header-menu">
-        <summary aria-label="{{_ 'look_menu'}}" title="{{_ 'look_menu'}}">{{> OmpIcon "ti ti-menu-2"}}</summary>
+        <summary aria-label="{{_ 'look_menu'}}" data-tip="{{_ 'look_menu'}}">{{> OmpIcon "ti ti-menu-2"}}</summary>
         <ul>
             {{#each page in pages}}
             <li><a href="{{pathFor route=page.route}}" aria-current={{current page}}>{{_ page.name}}</a></li>
@@ -36,7 +36,7 @@
 <!-- The user: their initial, and what is theirs. user (optional): of the people here (client/lib/presence.js) -->
 <template name="OmpAccountMenu">
     <details class="omp-menu omp-shell-account">
-        <summary aria-label="{{_ 'shell_menu'}}" title="{{_ 'shell_menu'}}">
+        <summary aria-label="{{_ 'shell_menu'}}" data-tip="{{_ 'shell_menu'}}">
             {{#if currentUser}}
             <span class="omp-user {{#if user}}omp-presence-user{{/if}}" style="background-color: {{color}}" title={{title}} data-user-id="{{currentUser._id}}"><span aria-hidden="true">{{initial}}</span></span>
             {{else}}

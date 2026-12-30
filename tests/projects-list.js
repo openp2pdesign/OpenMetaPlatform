@@ -4,6 +4,7 @@
 // - the search, All / Mine / Shared with me, and what is said when nothing is found or there is nothing yet;
 // - New project opens its Overview, with the title selected in its field, also on a phone; the menu: Invite actors and Delete open their windows for the owner, not for who is invited; a
 //   deleted project leaves the list; Escape closes the menu and gives the focus back;
+// - the tooltips;
 // - at 1440, 820 and 390 pixels the page is not wider than the screen; with touch, what is pressed is 44 pixels high.
 const T = require('./omp/shell.js');
 const { wait, until, call } = T;
@@ -48,6 +49,15 @@ const { wait, until, call } = T;
   }
   await open(A);
   check('it is in the list, first', (await titles(A)).join() === 'Title...,Repairs', await titles(A));
+  // Tooltips: with the mouse and with the keyboard, on what has only an icon, an initial or a short date
+  const tip = async () => { const r = await until(() => A.$$eval('.tooltip.omp-tip.show', e => e.map(x => x.textContent.trim()).join('|')), 1500); await wait(200); return r.v; };
+  const TIPS = [['.omp-shell-account summary', /^Your account$/], [row(shared) + ' summary', /^More for Repairs$/], [row(shared) + ' .omp-project-people li >> nth=0', new RegExp('^@' + names[1] + '$')], [row(shared) + ' time', /^\d{1,2} \w+ \d{4}, \d\d:\d\d$/]];
+  for (const [selector, want] of TIPS) {
+    await A.hover(selector); const mouse = await tip(); await A.mouse.move(5, 400); await wait(300); const left = await A.$$eval('.tooltip', e => e.length);
+    await A.focus(selector); const keys = await tip(); await A.keyboard.press('Escape'); await wait(300); const closed = await A.$$eval('.tooltip', e => e.length); await A.evaluate(() => document.activeElement.blur());
+    check('tooltip of ' + selector.replace(/^\[.*?\] /, '') + ': mouse and keyboard; it goes', want.test(mouse) && mouse === keys && !left && !closed, { mouse, keys, left, closed });
+  }
+  check('every icon, circle and date of a row can be reached with the keyboard, and none has a title', await A.$$eval(row(shared) + ' :is(summary, .omp-user, time)', e => e.length >= 4 && e.every(x => x.tabIndex === 0 && x.dataset.tip && !x.title)));
   const token = await A.evaluate(() => localStorage.getItem('Meteor.loginToken'));
   for (const [w, h, touch] of [[1440, 900, false], [820, 1180, true], [390, 844, true]]) {
     const c = await b.newContext({ viewport: { width: w, height: h }, hasTouch: touch, isMobile: touch }); const p = await c.newPage(); await p.goto(T.base + '/', T.DOM_READY); await T.loginWithToken(p, token); await open(p);

@@ -246,6 +246,15 @@
   background: var(--omp-shell-surface-2);
 }
 
+/* ---------------- tooltips: data-tip="..." (tips.js), Bootstrap's, outside the page's root */
+.omp-tip {
+  --bs-tooltip-bg: var(--omp-shell-ink);
+  --bs-tooltip-color: var(--color-base-100);
+  --bs-tooltip-font-size: var(--omp-look-text-control);
+  --bs-tooltip-opacity: 1;
+  --bs-tooltip-border-radius: var(--omp-look-radius);
+}
+
 /* ---------------- people */
 .omp-user {
   display: grid;

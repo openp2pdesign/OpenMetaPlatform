@@ -31,21 +31,21 @@
         </div>
         <div class="omp-project-counts">
             {{#each count in counts}}
-            <span class="{{count.class}}" title="{{count.text}}">{{> OmpIcon count.icon}}<span aria-hidden="true">{{count.number}}</span><span class="omp:sr-only">{{count.text}}</span></span>
+            <span class="{{count.class}}" data-tip="{{count.text}}" tabindex="0">{{> OmpIcon count.icon}}<span aria-hidden="true">{{count.number}}</span><span class="omp:sr-only">{{count.text}}</span></span>
             {{/each}}
         </div>
         <ul class="omp-project-people" aria-label="{{_ 'projects_people'}}">
             {{#each user in people}}
-            <li class="omp-user" style="background-color: {{user.color}}" title="@{{user.username}}"><span aria-hidden="true">{{user.initial}}</span><span class="omp:sr-only">@{{user.username}}</span></li>
+            <li class="omp-user" style="background-color: {{user.color}}" data-tip="@{{user.username}}" tabindex="0"><span aria-hidden="true">{{user.initial}}</span><span class="omp:sr-only">@{{user.username}}</span></li>
             {{/each}}
-            {{#if morePeople}}<li class="omp-user omp-project-more" title="{{morePeople.names}}"><span aria-hidden="true">+{{morePeople.number}}</span><span class="omp:sr-only">{{morePeople.names}}</span></li>{{/if}}
+            {{#if morePeople}}<li class="omp-user omp-project-more" data-tip="{{morePeople.names}}" tabindex="0"><span aria-hidden="true">+{{morePeople.number}}</span><span class="omp:sr-only">{{morePeople.names}}</span></li>{{/if}}
         </ul>
         <div class="omp-project-when">
-            <time datetime="{{iso}}" title="{{exact}}">{{day}}</time>
+            <time datetime="{{iso}}" data-tip="{{exact}}" tabindex="0">{{day}}</time>
             <span>{{by}}</span>
         </div>
         <details class="omp-menu omp-project-menu">
-            <summary class="omp:btn omp:btn-ghost omp:btn-square" aria-label="{{menuLabel}}" title="{{menuLabel}}">{{> OmpIcon "ti ti-dots"}}</summary>
+            <summary class="omp:btn omp:btn-ghost omp:btn-square" aria-label="{{menuLabel}}" data-tip="{{menuLabel}}">{{> OmpIcon "ti ti-dots"}}</summary>
             <ul>
                 <li>{{#linkTo route="projectsViz" data=project}}{{> OmpIcon "ti ti-arrow-right"}} {{_ "projects_open"}}{{/linkTo}}</li>
                 {{#if canManage}}

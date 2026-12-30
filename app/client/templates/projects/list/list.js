@@ -106,7 +106,7 @@ Template.ProjectRow.helpers({
         return this.project.lastUpdatedAt ? moment(this.project.lastUpdatedAt).toISOString() : '';
     },
     exact: function() {
-        return moment(this.project.lastUpdatedAt).format('DD-MM-YYYY HH:mm');
+        return moment(this.project.lastUpdatedAt).format('D MMMM YYYY, HH:mm');
     },
     day: function() {
         return dayOf(this.project.lastUpdatedAt);

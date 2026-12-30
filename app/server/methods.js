@@ -420,7 +420,7 @@ Meteor.methods({
                 "username": users[user]
             });
             if (!invitedUser) {
-                throw new Meteor.Error('user-not-found', 'There is no user ' + users[user] + '.');
+                throw new Meteor.Error('user-not-found', 'There is no actor ' + users[user] + '.');
             }
             usersObjects.push({
                 "username": users[user],
@@ -454,7 +454,7 @@ Meteor.methods({
             }
         }
         if (!saved) {
-            throw new Meteor.Error('busy', 'The invited users are being changed by others: try again.');
+            throw new Meteor.Error('busy', 'The invited actors are being changed by others: try again.');
         }
         console.log("Invited users to project", projectId, "updated successfully.");
     },

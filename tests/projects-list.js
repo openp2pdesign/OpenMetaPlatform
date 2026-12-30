@@ -2,7 +2,7 @@
 // Usage: BASE=http://localhost:3100 tests/run projects-list.js [out.json]   (a dev database: it signs users up)
 // - one list with one's own projects and those one is invited to, the last changed first; a stranger's are not there;
 // - the search, All / Mine / Shared with me, and what is said when nothing is found or there is nothing yet;
-// - New project opens its Overview, with the title selected in its field, also on a phone; the menu: Invite people and Delete open their windows for the owner, not for who is invited; a
+// - New project opens its Overview, with the title selected in its field, also on a phone; the menu: Invite actors and Delete open their windows for the owner, not for who is invited; a
 //   deleted project leaves the list; Escape closes the menu and gives the focus back;
 // - at 1440, 820 and 390 pixels the page is not wider than the screen; with touch, what is pressed is 44 pixels high.
 const T = require('./omp/shell.js');
@@ -27,10 +27,10 @@ const { wait, until, call } = T;
   await A.fill('.omp-projects-search', 'LAMPS'); await wait(150); check('the search looks in the description too', (await titles(A)).join() === 'Repairs', await titles(A));
   await A.fill('.omp-projects-search', 'zzz'); await wait(150); check('nothing found', await none(A) === 'No projects found.', await none(A)); await A.fill('.omp-projects-search', '');  await wait(150);
   const row = id => `[data-project-id="${id}"]`, items = async (p, id) => { await p.click(row(id) + ' summary'); await wait(100); return p.$$eval(row(id) + ' .omp-menu li', e => e.map(x => x.textContent.trim()).join()); };
-  check('the menu of the owner', await items(A, own) === 'Open,Invite people,Delete');
+  check('the menu of the owner', await items(A, own) === 'Open,Invite actors,Delete');
   await A.keyboard.press('Escape'); check('Escape closes it, the focus is on its button', await A.evaluate(s => !document.querySelector('.omp-menu[open]') && document.activeElement === document.querySelector(s), row(own) + ' summary'));
   check('the menu of who is invited: Open only', await items(A, shared) === 'Open'); await A.keyboard.press('Escape');
-  await items(A, own); await A.click(row(own) + ' .invite-project'); check('Invite people opens its window', !!(await until(() => A.$('.modal.show'), 5000)).after); await wait(400);
+  await items(A, own); await A.click(row(own) + ' .invite-project'); check('Invite actors opens its window', !!(await until(() => A.$('.modal.show'), 5000)).after); await wait(400);
   await A.click('.modal.show [data-bs-dismiss=modal]'); await until(async () => !(await A.$('.modal.show, .modal-backdrop')), 5000);
   await items(A, own); await A.click(row(own) + ' .delete-project'); await A.waitForSelector('.modal.show .btn-danger'); await wait(400); await A.click('.modal.show .btn-danger');
   check('Delete asks, then the project leaves the list', !!(await until(async () => (await titles(A)).join() === 'Repairs', 6000)).after, await titles(A)); await wait(600);

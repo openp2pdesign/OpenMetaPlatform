@@ -53,7 +53,7 @@ export const removeUnlessLastAdmin = function(userId, targetUserId, remove) {
                 .map(assignment => assignment.user._id).filter(id => id !== targetUserId);
             // Only users who exist: a role may be left of one who doesn't
             if (!await Meteor.users.findOneAsync({ '_id': { $in: others } }, { fields: { '_id': 1 } })) {
-                throw new Meteor.Error('last-admin', 'This is the only admin. Make another person admin first.');
+                throw new Meteor.Error('last-admin', 'This is the only admin. Make another actor admin first.');
             }
         }
         await remove();

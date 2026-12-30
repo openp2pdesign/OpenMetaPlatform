@@ -29,7 +29,7 @@ const check = (what, got, want) => {
 
     // People
     await open('', names[0]);
-    check('People is the first tab', await admin.innerText('.omp-tabs [aria-current=page]'), 'People');
+    check('Actors is the first tab', await admin.innerText('.omp-tabs [aria-current=page]'), 'Actors');
     check('the search finds one person, with their projects', [await rows(), await admin.innerText('.omp-admin-count'), (await admin.innerText('.omp-row-text')).includes('@' + names[0] + ', ' + names[0] + '@example.com')], [1, '1 project', true]);
     await menu('.edit-user'); await admin.fill('#new-firstname', 'Ada'); await admin.fill('#new-bio', 'Hello'); await admin.fill('#new-email', names[1] + '@example.com'); await admin.click('#confirm');
     const refused = await (await admin.waitForSelector('.modal .omp-error')).innerText();
@@ -38,16 +38,16 @@ const check = (what, got, want) => {
     const { profile } = await user(names[0]); check('Edit: saved, and the focus is back', [profile.firstName, profile.bio, await focus()], ['Ada', 'Hello', 'SUMMARY']);
     const isAdmin = async name => await db.collection('role-assignment').countDocuments({ 'user._id': (await user(name))._id, 'role._id': 'admin' });
     await menu('.edit-admin'); check('Make admin', [await isAdmin(names[0]), await note()], [1, 'Ada X is an admin now.']);
-    await menu('.delete-user'); check('an admin is not deleted', [await admin.$$eval('.modal', e => e.length), await note()], [0, 'Remove this person as admin first.']);
+    await menu('.delete-user'); check('an admin is not deleted', [await admin.$$eval('.modal', e => e.length), await note()], [0, 'Remove this actor as admin first.']);
     await menu('.edit-admin'); check('Remove as admin', [await isAdmin(names[0]), await note()], [0, 'Ada X is not an admin any more.']);
 
     // Projects, and the invitations
     await open('?tab=projects', title);
-    check('the search finds one project', [await rows(), await admin.innerText('.omp-admin-projects .omp-row-text .omp-muted')], [1, '@' + names[0] + ', 1 person']);
+    check('the search finds one project', [await rows(), await admin.innerText('.omp-admin-projects .omp-row-text .omp-muted')], [1, '@' + names[0] + ', 1 actor']);
     const invited = async () => ((await db.collection('invited_users_to_projects').findOne({ projectId: pid })) || { users: [] }).users.map(u => u.username);
     await menu('.invite-project'); await admin.waitForSelector('#confirm:not([disabled])');
     await admin.fill('#new-user-invited', 'nobody' + t); await admin.press('#new-user-invited', 'Enter'); await admin.click('#confirm');
-    check('Invite: an unknown name is refused, the window stays', [(await (await admin.waitForSelector('.modal .omp-error')).innerText()).includes('There is no user nobody' + t), await invited()], [true, []]);
+    check('Invite: an unknown name is refused, the window stays', [(await (await admin.waitForSelector('.modal .omp-error')).innerText()).includes('There is no actor nobody' + t), await invited()], [true, []]);
     await admin.click('[data-remove]'); await admin.fill('#new-user-invited', '@' + names[1]); await admin.click('#confirm'); await closed();
     check('Invite: the name in the field is invited too', await invited(), [names[1]]);
     await menu('.invite-project'); await admin.click('[data-remove="' + names[1] + '"]'); await admin.click('.modal [data-bs-dismiss=modal].btn'); await closed();

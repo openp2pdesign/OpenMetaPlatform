@@ -4,9 +4,9 @@ import { Template } from 'meteor/templating';
 import { Tracker } from 'meteor/tracker';
 import { projectPage } from '/client/product.js';
 import { openProjectPage } from '/client/templates/projects/viz/project_page.js';
-import { currentProject, currentProjectId, setCurrentProject } from '/client/lib/current_project.js';
+import { currentProject, currentProjectId, setCurrentProject, takeNewProject } from '/client/lib/current_project.js';
 import { dockState } from '/client/lib/chat_dock.js';
-import { itemOfField, productItem, newItem, select, clearSelection, unsavedChanges, asking, stay } from './details.js';
+import { itemOfField, productItem, newItem, select, editTitle, clearSelection, unsavedChanges, asking, stay } from './details.js';
 import { panelLabel } from './layout.js';
 import { sections, activeView, activeSection, onGrid, showView, showSection, isFolded, foldSection, openFirstView, TABS, panelTab, panelOpen, panelFolded, foldPanel, sheetOpen, panelOpener, openPanel, closePanel, chatShown, isWide } from './state.js';
 import { newMessages } from './chat.js';
@@ -27,11 +27,12 @@ Template.ShellProject.onCreated(function() {
     openProjectPage(this);
     // Another project: its first view, the panel closed, nothing selected
     this.autorun(function() {
-        currentProjectId();
+        const projectId = currentProjectId();
         Tracker.nonreactive(function() {
             openFirstView();
             closePanel();
             clearSelection();
+            if (takeNewProject(projectId)) editTitle();
         });
     });
 });

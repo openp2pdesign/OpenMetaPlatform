@@ -2,7 +2,7 @@
 // Usage: BASE=http://localhost:3100 tests/run projects-list.js [out.json]   (a dev database: it signs users up)
 // - one list with one's own projects and those one is invited to, the last changed first; a stranger's are not there;
 // - the search, All / Mine / Shared with me, and what is said when nothing is found or there is nothing yet;
-// - New project opens it; the menu: Invite people and Delete open their windows for the owner, not for who is invited; a
+// - New project opens its Overview, with the title selected in its field, also on a phone; the menu: Invite people and Delete open their windows for the owner, not for who is invited; a
 //   deleted project leaves the list; Escape closes the menu and gives the focus back;
 // - at 1440, 820 and 390 pixels the page is not wider than the screen; with touch, what is pressed is 44 pixels high.
 const T = require('./omp/shell.js');
@@ -35,13 +35,25 @@ const { wait, until, call } = T;
   await items(A, own); await A.click(row(own) + ' .delete-project'); await A.waitForSelector('.modal.show .btn-danger'); await wait(400); await A.click('.modal.show .btn-danger');
   check('Delete asks, then the project leaves the list', !!(await until(async () => (await titles(A)).join() === 'Repairs', 6000)).after, await titles(A)); await wait(600);
   await A.click('#create-project-button'); await until(() => new RegExp('/projects/\\w{17}').test(A.url()), 8000);
-  check('New project makes one and opens it', /\/projects\/\w{17}/.test(A.url()), A.url()); await open(A);
+  check('New project makes one and opens it', /\/projects\/\w{17}/.test(A.url()), A.url());
+  // The shell only: the title is selected in its field, and what is typed takes its place
+  const ready = async (p, w) => {
+    const s = () => p.evaluate(() => { const e = document.activeElement; return { view: new URL(location).searchParams.get('view'), overview: !!document.querySelector('#view-overview'), field: e.getAttribute('data-field'), selected: e.value ? e.value.slice(e.selectionStart, e.selectionEnd) : '' }; });
+    await until(async () => (await s()).field === 'title', 6000); await wait(600); const now = await s();
+    check(w + ': a new project opens on its Overview, the title ready to edit', now.view === 'overview' && now.overview && now.field === 'title' && now.selected === 'Title...', now);
+  };
+  if (T.usesShell) {
+    await ready(A, 1440); await A.keyboard.type('Brand new'); await A.keyboard.press('Enter'); check('the new title is saved', !!(await until(async () => /Brand new/.test(await A.title()), 5000)).after, await A.title());
+    const pid = new URL(A.url()).pathname.split('/').pop(); await call(A, 'updateProjectFields', pid, { title: { from: 'Brand new', to: 'Title...' } });
+  }
+  await open(A);
   check('it is in the list, first', (await titles(A)).join() === 'Title...,Repairs', await titles(A));
   const token = await A.evaluate(() => localStorage.getItem('Meteor.loginToken'));
   for (const [w, h, touch] of [[1440, 900, false], [820, 1180, true], [390, 844, true]]) {
     const c = await b.newContext({ viewport: { width: w, height: h }, hasTouch: touch, isMobile: touch }); const p = await c.newPage(); await p.goto(T.base + '/', T.DOM_READY); await T.loginWithToken(p, token); await open(p);
     check(w + ': not wider than the screen', await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
-    if (touch) { await p.click('.omp-project summary'); await wait(100); const small = await p.$$eval('#create-project-button, .omp-projects-search, .omp-choices button, .omp-header summary, .omp-project summary, .omp-project .omp-menu[open] li > *', e => e.map(x => [x.textContent.trim() || x.className, Math.round(x.getBoundingClientRect().height)]).filter(x => x[1] < 44)); check(w + ': what is touched is 44px high', !small.length, small); }
+    if (touch) { await p.click('.omp-project summary'); await wait(200); const small = await p.$$eval('#create-project-button, .omp-projects-search, .omp-choices button, .omp-header summary, .omp-project summary, .omp-project .omp-menu[open] li > *', e => e.map(x => [x.textContent.trim() || x.className, Math.round(x.getBoundingClientRect().height)]).filter(x => x[1] < 44)); check(w + ': what is touched is 44px high', !small.length, small); }
+    if (w === 390 && T.usesShell) { await p.keyboard.press('Escape'); await p.click('#create-project-button'); await ready(p, w); }
     await c.close();
   }
   check('no page errors', !pageErrors.length, pageErrors.slice(0, 5));

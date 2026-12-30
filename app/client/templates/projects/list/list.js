@@ -11,7 +11,9 @@ import PNotify from 'pnotify';
 // the pages that still have tables
 import 'datatables.net-bs5/css/dataTables.bootstrap5.css';
 import { productItems } from '../../../../lib/product.js';
+import { overviewView, viewAddress } from '../../../../lib/project_views.js';
 import { VIEW_GROUPS } from '../../../../lib/view_groups.js';
+import { setNewProject } from '../../../lib/current_project.js';
 import { openWindow } from '../../../lib/window.js';
 import { isMine, myProjects, peopleOf, dayOf } from '../../../lib/my_projects.js';
 
@@ -74,7 +76,10 @@ Template.ProjectsList.events({
     'click [data-filter]': (event, instance) => instance.filter.set(event.currentTarget.getAttribute('data-filter')),
     'click #create-project-button': function() {
         Meteor.callAsync('createProject').then(
-            projectId => Router.go('projectsViz', { _id: projectId }),
+            function(projectId) {
+                setNewProject(projectId);
+                Router.go('projectsViz', { _id: projectId }, { query: 'view=' + viewAddress(overviewView) });
+            },
             () => notifyError(i18n.__('projects_create_error')));
     }
 });

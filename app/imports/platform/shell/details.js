@@ -120,6 +120,18 @@ export const select = function(item) {
         show(item);
     }
 };
+// A new project: its title, ready to be written over (nobody else is here yet:
+// the field can have the focus)
+export const editTitle = function() {
+    select(itemOfField('title'));
+    // (twice: after the form's onRendered, which fills the fields)
+    Tracker.afterFlush(() => Tracker.afterFlush(function() {
+        const field = document.querySelector('.omp-shell-form [data-field="title"]');
+        if (!field) return;
+        field.focus();
+        field.select();
+    }));
+};
 // Something that closes the form for good (leave.js): go() now, or after the
 // question (key: its text). The form is gone before go(): nothing is unsaved
 export const whenSaved = function(key, go) {

@@ -18,6 +18,16 @@ export const currentProjectId = function() {
     return currentId.get();
 };
 
+// The project just made with "New project": its page opens on its Overview (the
+// address says it) with the title ready to edit, once (shell/project.js)
+let madeId = null;
+export const setNewProject = projectId => { madeId = projectId; };
+export const takeNewProject = function(projectId) {
+    if (!projectId || projectId !== madeId) return false;
+    madeId = null;
+    return true;
+};
+
 // The id of the product's item selected in the shell's Details tab, or null
 // (reactive; imports/platform/shell/details.js sets it)
 const selectedId = new ReactiveVar(null);

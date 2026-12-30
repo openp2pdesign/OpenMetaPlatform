@@ -54,13 +54,15 @@ const { wait, until, call } = T;
   check('it is in the list, first', (await titles(A)).join() === 'Title...,Repairs', await titles(A));
   // Tooltips: with the mouse and with the keyboard, on what has only an icon, an initial or a short date
   const tip = async () => { const r = await until(() => A.$$eval('.tooltip.omp-tip.show', e => e.map(x => x.textContent.trim()).join('|')), 1500); await wait(200); return r.v; };
-  const TIPS = [['.omp-shell-account summary', /^Your account$/], [row(shared) + ' summary', /^More for Repairs$/], [row(shared) + ' .omp-project-people li >> nth=0', new RegExp('^@' + names[1] + '$')], [row(shared) + ' time', /^\d{1,2} \w+ \d{4}, \d\d:\d\d$/]];
+  const TIPS = [['.omp-shell-account summary', /^Your account$/], [row(shared) + ' summary', /^More for Repairs$/], [row(shared) + ' .omp-project-people', new RegExp('^@' + names[1] + ', @' + names[0] + '$')], [row(shared) + ' time', /^\d{1,2} \w+ \d{4}, \d\d:\d\d$/]];
   for (const [selector, want] of TIPS) {
     await A.hover(selector); const mouse = await tip(); await A.mouse.move(5, 400); await wait(300); const left = await A.$$eval('.tooltip', e => e.length);
-    await A.focus(selector); const keys = await tip(); await A.keyboard.press('Escape'); await wait(300); const closed = await A.$$eval('.tooltip', e => e.length); await A.evaluate(() => document.activeElement.blur());
-    check('tooltip of ' + selector.replace(/^\[.*?\] /, '') + ': mouse and keyboard; it goes', want.test(mouse) && mouse === keys && !left && !closed, { mouse, keys, left, closed });
+    const date = selector.endsWith(' time');
+    await A.focus(selector); const keys = date ? mouse : await tip(); await A.keyboard.press('Escape'); await wait(300); const closed = await A.$$eval('.tooltip', e => e.length); await A.evaluate(() => document.activeElement.blur());
+    check('tooltip of ' + selector.replace(/^\[.*?\] /, '') + ': mouse' + (date ? '' : ' and keyboard') + '; it goes', want.test(mouse) && mouse === keys && !left && !closed, { mouse, keys, left, closed });
   }
-  check('every icon, circle and date of a row can be reached with the keyboard, and none has a title', await A.$$eval(row(shared) + ' :is(summary, .omp-user, time)', e => e.length >= 4 && e.every(x => x.tabIndex === 0 && x.dataset.tip && !x.title)));
+  const access = await A.$eval(row(shared), e => { const q = s => e.querySelector(s), people = q('.omp-project-people'); return { stops: [...e.querySelectorAll('.omp-project-people, .omp-project-people *, time, time *')].filter(x => x.tabIndex === 0).length, circles: people.children.length, label: people.getAttribute('aria-label'), date: q('time .omp\\:sr-only').textContent === q('time').dataset.tip, day: q('time [aria-hidden=true]').textContent }; });
+  check('one stop of the Tab key for the circles, none for the date; a screen reader gets the names and the full date', access.stops === 1 && access.circles === 2 && access.label === `Actors: @${names[1]}, @${names[0]}` && access.date && access.day === 'Today', access);
   const token = await A.evaluate(() => localStorage.getItem('Meteor.loginToken'));
   for (const [w, h, touch] of [[1440, 900, false], [820, 1180, true], [390, 844, true]]) {
     const c = await b.newContext({ viewport: { width: w, height: h }, hasTouch: touch, isMobile: touch }); const p = await c.newPage(); await p.goto(T.base + '/', T.DOM_READY); await T.loginWithToken(p, token); await open(p);

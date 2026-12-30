@@ -34,14 +34,16 @@
             <span class="{{count.class}}" data-tip="{{count.text}}" tabindex="0">{{> OmpIcon count.icon}}<span aria-hidden="true">{{count.number}}</span><span class="omp:sr-only">{{count.text}}</span></span>
             {{/each}}
         </div>
-        <ul class="omp-project-people" aria-label="{{_ 'projects_people'}}">
+        <!-- One stop of the Tab key, with all the names -->
+        <div class="omp-project-people" role="img" aria-label="{{_ 'projects_people'}}: {{names}}" data-tip="{{names}}" tabindex="0">
             {{#each user in people}}
-            <li class="omp-user" style="background-color: {{user.color}}" data-tip="@{{user.username}}" tabindex="0"><span aria-hidden="true">{{user.initial}}</span><span class="omp:sr-only">@{{user.username}}</span></li>
+            <span class="omp-user" style="background-color: {{user.color}}">{{user.initial}}</span>
             {{/each}}
-            {{#if morePeople}}<li class="omp-user omp-project-more" data-tip="{{morePeople.names}}" tabindex="0"><span aria-hidden="true">+{{morePeople.number}}</span><span class="omp:sr-only">{{morePeople.names}}</span></li>{{/if}}
-        </ul>
+            {{#if morePeople}}<span class="omp-user omp-project-more">+{{morePeople}}</span>{{/if}}
+        </div>
         <div class="omp-project-when">
-            <time datetime="{{iso}}" data-tip="{{exact}}" tabindex="0">{{day}}</time>
+            <!-- The full date: in the tooltip of the mouse, and in the text for a screen reader -->
+            <time datetime="{{iso}}" data-tip="{{exact}}"><span aria-hidden="true">{{day}}</span><span class="omp:sr-only">{{exact}}</span></time>
             <span>{{by}}</span>
         </div>
         <details class="omp-menu omp-project-menu">

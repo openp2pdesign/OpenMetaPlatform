@@ -99,8 +99,11 @@ Template.ProjectRow.helpers({
         return peopleOf(this.project).slice(0, PEOPLE);
     },
     morePeople: function() {
-        const more = peopleOf(this.project).slice(PEOPLE);
-        return more.length ? { number: more.length, names: more.map(user => '@' + user.username).join(', ') } : null;
+        return Math.max(0, peopleOf(this.project).length - PEOPLE);
+    },
+    // Of everybody, also those who are only a number
+    names: function() {
+        return peopleOf(this.project).map(user => '@' + user.username).join(', ');
     },
     iso: function() {
         return this.project.lastUpdatedAt ? moment(this.project.lastUpdatedAt).toISOString() : '';

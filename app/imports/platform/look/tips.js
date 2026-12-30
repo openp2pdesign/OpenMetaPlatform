@@ -1,6 +1,7 @@
 // The tooltips of the new look: data-tip="..." on what has only an icon, an
 // initial or a short date. Bootstrap's own, with the mouse and with the
-// keyboard (what is not a button needs tabindex="0"). Not title="...": the
+// keyboard (what is not a button needs tabindex="0", once for a group; without
+// it, as on a date, a screen reader needs the text in the page). Not title="...": the
 // browser shows it to the mouse only. A button has its aria-label too.
 import { Meteor } from 'meteor/meteor';
 // The same file as client/lib/bootstrap.js

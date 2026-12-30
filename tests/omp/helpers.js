@@ -75,6 +75,18 @@ async function loginWithToken(p, token) {
   await p.evaluate(t => new Promise((r, j) => Meteor.loginWithToken(t, e => e ? j(e) : r())), token);
 }
 
+// The contrast (WCAG) of the text of an element on its own background, also while it is pointed at: [now, pointed at]
+async function contrast(p, selector) {
+  const read = () => p.$eval(selector, e => {
+    // The colours as drawn (computed styles may be written oklch(...))
+    const x = document.createElement('canvas').getContext('2d', { willReadFrequently: true }), { backgroundColor, color } = getComputedStyle(e);
+    const light = c => { x.fillStyle = c; x.fillRect(0, 0, 1, 1); return [...x.getImageData(0, 0, 1, 1).data].slice(0, 3).map(v => v / 255).map(v => v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4).reduce((t, v, i) => t + v * [0.2126, 0.7152, 0.0722][i], 0); };
+    const [a, b] = [light(backgroundColor), light(color)].sort((m, n) => n - m); return Math.round((a + 0.05) / (b + 0.05) * 100) / 100;
+  });
+  await p.mouse.move(1, 1); await p.waitForTimeout(400); const now = await read();
+  await p.hover(selector); await p.waitForTimeout(400); return [now, await read()];
+}
+
 // Where scripts put their screenshots: SCREENSHOTS, or else tests/traces/screenshots/ (not in git); made if missing
 const screenshotsDir = path.resolve(process.env.SCREENSHOTS || path.join(env.testsDir, 'traces/screenshots'));
 fs.mkdirSync(screenshotsDir, { recursive: true });
@@ -83,4 +95,4 @@ fs.mkdirSync(screenshotsDir, { recursive: true });
 const manifest = path.join(env.productDir, 'product.json');
 const usesShell = fs.existsSync(manifest) && JSON.parse(fs.readFileSync(manifest, 'utf8')).layout === 'shell';
 
-module.exports = { ...env, DOM_READY, usesShell, adminUser, password, mongodb, screenshotsDir, newPage, register, registerId, login, anonymous, ready, loginWithPassword, loginWithToken };
+module.exports = { ...env, DOM_READY, usesShell, adminUser, password, mongodb, screenshotsDir, newPage, contrast, register, registerId, login, anonymous, ready, loginWithPassword, loginWithToken };

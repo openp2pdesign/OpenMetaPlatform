@@ -44,7 +44,7 @@ Every Tailwind and daisyUI class starts with `omp:`, in the platform's templates
 | `--color-warning` | | `status.warning` | `#ffc107` | default | default |
 | `--color-warning-content` | | `status.on-warning` | `#000000` | default | default |
 | `--color-error` | | `status.error` | `#dc3545` | default | default |
-| `--color-error-content` | | `status.on-error` | `#000000` | default | default |
+| `--color-error-content` | | `status.on-error` | `#ffffff` | default | default |
 | `--radius-box` (cards, modals) | | `radius.box` | `--omp-look-radius-box` | default | default |
 | `--radius-field` (buttons, inputs) | | `radius.field` | `--omp-look-radius` | default | default |
 | `--radius-selector` (badges, checkboxes) | | `radius.selector` | `--omp-look-radius` | default | default |

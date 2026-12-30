@@ -33,7 +33,8 @@ const MAPPING = [
     { variable: '--color-warning', missing: 'status.warning', fallback: '#ffc107' },
     { variable: '--color-warning-content', missing: 'status.on-warning', fallback: '#000000' },
     { variable: '--color-error', missing: 'status.error', fallback: '#dc3545' },
-    { variable: '--color-error-content', missing: 'status.on-error', fallback: '#000000' },
+    // (white on this red is 4.53:1: a lighter red would be too light)
+    { variable: '--color-error-content', missing: 'status.on-error', fallback: '#ffffff' },
     { variable: '--radius-box', missing: 'radius.box', fallback: 'var(--omp-look-radius-box)' },
     { variable: '--radius-field', missing: 'radius.field', fallback: 'var(--omp-look-radius)' },
     { variable: '--radius-selector', missing: 'radius.selector', fallback: 'var(--omp-look-radius)' },

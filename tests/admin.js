@@ -55,9 +55,10 @@ const check = (what, got, want) => {
     await menu('.invite-project'); await admin.click('[data-remove="' + names[1] + '"]'); await admin.click('#confirm'); await closed();
     check('Invite: one is removed', await invited(), []);
     await menu('.delete-project'); await admin.waitForFunction(() => document.activeElement.closest('.modal'));  await admin.keyboard.press('Escape'); await closed(); check('Delete a project: Escape does nothing', await db.collection('projects').countDocuments({ _id: pid }), 1);
-    await menu('.delete-project'); await admin.click('.modal .btn-danger'); await closed(); await admin.waitForTimeout(500);
+    const legible = async () => { const e = await admin.$eval('.modal .btn-danger', x => getComputedStyle(x).color); const c = await H.contrast(admin, '.modal .btn-danger'); return [e, c.every(x => x >= 4.5)]; };
+    await menu('.delete-project'); check('Delete a project: white on red, at least 4.5:1, also when pointed at', await legible(), ['rgb(255, 255, 255)', true]); await admin.click('.modal .btn-danger'); await closed(); await admin.waitForTimeout(500);
     check('Delete a project', [await db.collection('projects').countDocuments({ _id: pid }), await focus()], [0, 'MAIN']);
-    await open('', names[1]); await menu('.delete-user'); await admin.click('.modal .btn-danger'); await closed(); check('Delete a person', await users.countDocuments({ username: names[1] }), 0);
+    await open('', names[1]); await menu('.delete-user'); check('Delete a person: the same', await legible(), ['rgb(255, 255, 255)', true]); await admin.click('.modal .btn-danger'); await closed(); check('Delete a person', await users.countDocuments({ username: names[1] }), 0);
 
     // The last admin, on the server. C and D are the only admins for a moment: the others' roles are put back
     const roles = db.collection('role-assignment'), C = await register(b, names[2]), D = await register(b, names[3]);

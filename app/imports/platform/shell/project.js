@@ -25,7 +25,7 @@ const dismiss = function() {
 
 Template.ShellProject.onCreated(function() {
     openProjectPage(this);
-    // Another project: its first view, the panel closed, nothing selected
+    // Another project: the view of its address, or its Overview, the panel closed, nothing selected
     this.autorun(function() {
         const projectId = currentProjectId();
         Tracker.nonreactive(function() {

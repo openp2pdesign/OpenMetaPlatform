@@ -45,7 +45,9 @@ const open = async (p, url) => { await p.goto(H.base + url); await p.waitForSele
     await p.goto(H.base + '/'); await H.loginWithToken(p, token);
     await open(p, page);
     const opener = phone ? '.omp-shell-panel-button' : '.omp-shell-panel-toggle';
-    is('opens on the product\'s first view', !(await p.$('#view-overview')) && !!(await p.$('.omp-shell-main > section')));
+    is('without a view in the address: the Overview', !!(await p.$('#view-overview')));
+    const other = await p.evaluate(() => { const { views } = require('/imports/platform/shell/state.js'); const v = views[1]; return [v.id, v.slug]; });
+    await open(p, page + '?view=' + other[1]); is('an address with a view opens it', !!(await p.$('#' + other[0])) && !(await p.$('#view-overview')), other[1]); await open(p, page);
     is('no sideways scroll', await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     is('panel ' + (desktop ? 'shown' : 'closed'), await visible(p, '#omp-shell-panel') === desktop); await shot('closed');
     if (!desktop) { await p.click(opener); await p.waitForTimeout(200); is('panel opens', await visible(p, '#omp-shell-panel')); await shot('panel-details'); }

@@ -42,10 +42,8 @@ export const sections = viewGroups(parts).concat({
 }).map(section => Object.assign({ class: 'omp-group-' + section.id }, section));
 export const views = sections.flatMap(section => section.views);
 
-// A project opens on the product's first view (without any, the overview)
-const firstOfProduct = byOrder(projectPage.tabs)[0];
-const firstView = firstOfProduct ? firstOfProduct.id : overviewView.id;
-const active = new ReactiveVar(firstView);
+// A project opens on its Overview, whatever the product
+const active = new ReactiveVar(overviewView.id);
 export const activeView = () => views.find(view => view.id === active.get());
 const sectionOf = id => sections.find(section => section.views.some(view => view.id === id));
 export const activeSection = () => sectionOf(active.get());
@@ -73,11 +71,11 @@ export const showView = function(id) {
     url.searchParams.set('view', activeView().slug);
     window.history.replaceState(window.history.state, '', url);
 };
-// When a project opens: the view of the address, or else the first
+// When a project opens: the view of the address, or else the Overview
 export const openFirstView = function() {
     const slug = new URLSearchParams(window.location.search).get('view');
     const asked = views.find(view => view.slug === slug);
-    active.set(asked ? asked.id : firstView);
+    active.set(asked ? asked.id : overviewView.id);
 };
 
 // ---------------- the panel

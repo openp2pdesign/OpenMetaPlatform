@@ -28,6 +28,9 @@ const { wait, until, call } = T;
   await A.fill('.omp-projects-search', 'LAMPS'); await wait(150); check('the search looks in the description too', (await titles(A)).join() === 'Repairs', await titles(A));
   await A.fill('.omp-projects-search', 'zzz'); await wait(150); check('nothing found', await none(A) === 'No projects found.', await none(A)); await A.fill('.omp-projects-search', '');  await wait(150);
   const row = id => `[data-project-id="${id}"]`, items = async (p, id) => { await p.click(row(id) + ' summary'); await wait(100); return p.$$eval(row(id) + ' .omp-menu li', e => e.map(x => x.textContent.trim()).join()); };
+  if (T.usesShell) {
+    await A.click(row(shared) + ' .omp-project-name > a'); check('a project of the list opens on its Overview', !!(await until(() => A.$('#view-overview'), 8000)).after, A.url()); await open(A);
+  }
   check('the menu of the owner', await items(A, own) === 'Open,Invite actors,Delete');
   await A.keyboard.press('Escape'); check('Escape closes it, the focus is on its button', await A.evaluate(s => !document.querySelector('.omp-menu[open]') && document.activeElement === document.querySelector(s), row(own) + ' summary'));
   check('the menu of who is invited: Open only', await items(A, shared) === 'Open'); await A.keyboard.press('Escape');

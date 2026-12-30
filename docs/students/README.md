@@ -85,7 +85,7 @@ meteor run
 
 `bin/use-product` checks your product and clones it into the platform's product slot, `app/imports/product/`. The first `meteor npm install` and `meteor run` take several minutes.
 
-Open <http://localhost:3000/>, sign up (the first account becomes admin). Create a project: **My projects** in the navbar, then the **+** button. On the project page, it opens on the Notes: add one with **New note**, and select it to edit it in the panel on the right (on a small screen, the panel opens over the page). The browser tab's title is your mark and title (e.g. `✦✦✦My Tool`). Stop the app with Ctrl-C.
+Open <http://localhost:3000/>, sign up (the first account becomes admin). Create a project: **My projects** in the navbar, then the **+** button. It opens on its Overview, with the title ready to edit. Go to the Notes in the sidebar: add one with **New note**, and select it to edit it in the panel on the right (on a small screen, the panel opens over the page). The browser tab's title is your mark and title (e.g. `✦✦✦My Tool`). Stop the app with Ctrl-C.
 
 ### 6. Check it
 
